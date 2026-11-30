@@ -68,18 +68,18 @@
     "@playwright/test": "^1.65.1",
     "@tailwindcss/postcss": "^4",
     "@types/canvas-confetti": "^1.9.0",
-    "@types/node": "^24.19.2",
+    "@types/node": "^24.19.4",
     "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "docx": "^9.15.3",
+    "docx": "^9.16.1",
     "dotenv": "^18.0.10",
     "eslint": "^10",
     "eslint-config-next": "16.4.6",
-    "marked": "^18.2.0",
+    "marked": "^18.3.0",
     "tailwindcss": "^4",
     "tsx": "^4.23.15",
     "typescript": "^5",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.2"
   }
 }
