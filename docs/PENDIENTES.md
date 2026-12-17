@@ -413,3 +413,52 @@ No se tocan hasta poder reproducirlos; el código no muestra el defecto.
 Registrados para no re-discutirlos: **rankings entre escuelas** (excluidos a
 propósito por privacidad de menores), **app móvil nativa** (hoy es PWA) e
 **internacionalización** (la app es en español).
+
+## Recorrido del ciclo central (2026-12-17): hallazgos abiertos
+
+Los tres graves (límites de las pruebas físicas, sincronización de la asistencia y foto en la
+carta nueva) ya están corregidos. Queda:
+
+- [ ] Marcar ausente a alguien "sin confirmar" toma dos toques.
+- [ ] Guardar una observación en vivo no muestra confirmación.
+- [ ] "Volver a la plantilla", al terminar de evaluar, lleva a "Hoy".
+- [ ] La sesión cerrada no muestra el resumen de asistencia y todavía ofrece "Cancelar evento".
+- [ ] La misma evaluación muestra OVR/MEN distintos al DT y a la familia (probable bonus por
+      asistencia, sin verificar); no se explica en pantalla.
+- [ ] Familia con 4G lenta: pantalla en blanco 2,4 s y carga completa 5,9 s (servidor local).
+- [ ] La lista de asistencia usa solo eventos de puntero: no se podría marcar con teclado (según
+      el código, sin probar).
+- [ ] Menores: "Iniciar sesión" se confunde con el acceso, "acá" en el texto, título de
+      Plantilla pegado a los botones en móvil.
+- [ ] Sin recorrer: escuela (alta, solicitudes, cobros) y super admin.
+
+Límites conocidos de la sincronización de asistencia: dos pestañas abiertas en el mismo evento
+pueden pisarse la cola; "Pasar lista" no limpia `justificado` al marcar presente.
+
+## Recorrido del ERP (2026-12-17): escuela, familia y super admin
+
+Probado en el entorno QA. Nada de esto está corregido.
+
+**Graves (dinero)**
+
+- [ ] La bandeja de pagos no muestra de qué jugador es cada pago: se aprueba a ciegas.
+- [ ] Cambiar en Membresías el estado de una cuota que tiene un `Pago` aprobado deja el pago como
+      "Aprobado", la cuota "Pendiente" y sin poder volver a cobrarse (la aplicación sigue activa).
+- [ ] Marcar "Pagada" en Membresías no crea un `Pago`: la plata entra por dos caminos, uno sin
+      libro. Revertirla borra fecha y medio con un clic, sin confirmación.
+- [ ] "Guardar cobro" permite cambiar el monto de una cuota ya pagada (según el código).
+
+**Faltantes del producto**
+
+- [ ] La familia no ve a qué cuenta o número pagar.
+- [ ] Sin recibo ni estado de cuenta; lo cobrado desde Membresías no aparece en su historial.
+- [ ] Morosos: sin contacto ni recordatorio a la familia; solo permite bloquear.
+- [ ] La plataforma no registra lo que cada escuela paga por usarla (plan, vencimiento).
+
+**Menores**
+
+- [ ] Montos sin símbolo de moneda; la auditoría muestra códigos, sin persona ni escuela.
+- [ ] Insignia "Plata" casi ilegible en tema claro; "Dirección" mezcla voseo y tuteo
+      ("Bloqueá", "Tilda las cuotas... dinos cómo y desde cuándo queda en revisión").
+- [ ] La historia de la carta le dice al chico "Bajó a Plata (-18)".
+- [ ] Sin recorrer: alta de eventos, anuncios, branding, descuentos, guardar un egreso.
