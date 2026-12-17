@@ -44,6 +44,7 @@ export default async function EvaluarPage({
           posicion: detalle.posicion,
           dorsal: detalle.dorsal ?? undefined,
           genero: detalle.genero,
+          ...detalle.retrato,
         }}
       />
     </div>

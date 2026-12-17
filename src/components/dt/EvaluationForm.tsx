@@ -19,6 +19,7 @@ import {
   medidasTecnicas,
   tituloBloqueTecnico,
 } from "@/lib/medidas-tecnicas";
+import { LIMITES_MEDIDAS, type MedidaFisica } from "@/lib/limites-medidas";
 import type { ActionResult } from "@/lib/action-result";
 import type { ResultadoStats } from "@/lib/stats-engine";
 import type { PlayerCardData, Posicion, Genero } from "@/types";
@@ -33,11 +34,13 @@ interface JugadorMin {
   posicion: Posicion;
   dorsal?: number;
   genero: Genero | null;
+  fotoUrl: PlayerCardData["fotoUrl"];
+  avatarConfig?: PlayerCardData["avatarConfig"];
 }
 
 // Cada prueba lleva CÓMO se mide: sin eso, dos DT miden distinto y las cartas
 // dejan de ser comparables entre sí, que es todo el sentido del sistema.
-const FISICAS: [string, string, string, string][] = [
+const FISICAS: [MedidaFisica, string, string, string][] = [
   [
     "sprint30mSeg",
     "Sprint 30 m (seg)",
@@ -136,11 +139,11 @@ export function EvaluationForm({ jugador }: { jugador: JugadorMin }) {
         fis: resultado.fis,
       },
       men: resultado.men,
-      fotoUrl: null,
+      fotoUrl: jugador.fotoUrl,
+      avatarConfig: jugador.avatarConfig,
       dorsal: jugador.dorsal,
-      // La carta recién nacida se dibuja sin `avatarConfig`, así que el avatar
-      // sale del seed: sin el género acá, la jugadora vería un avatar masculino
-      // justo en el momento que más se mira la carta.
+      // Sin foto ni avatar elegido, el avatar sale del seed: sin el género acá,
+      // la jugadora vería un avatar masculino.
       genero: jugador.genero,
     };
     return (
@@ -178,7 +181,7 @@ export function EvaluationForm({ jugador }: { jugador: JugadorMin }) {
           {FISICAS.map(([name, label, ph, ayuda]) => (
             <div key={name}>
               <label className="mb-1 block text-xs text-muted">{label}</label>
-              <input name={name} type="number" step="0.01" min="0" placeholder={ph} required className={input} />
+              <input name={name} type="number" step="0.01" min={LIMITES_MEDIDAS[name].min} max={LIMITES_MEDIDAS[name].max} placeholder={ph} required className={input} />
               <p className="mt-1 text-[11px] leading-snug text-muted">{ayuda}</p>
             </div>
           ))}

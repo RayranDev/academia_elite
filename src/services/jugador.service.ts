@@ -13,6 +13,7 @@ import { obtenerEscuela } from "@/repositories/escuela.repository";
 import { listarEvaluacionesJugador } from "@/repositories/evaluacion.repository";
 import { cuotasImpagasDeJugadores } from "@/repositories/membresia.repository";
 import { aPlayerCardData } from "@/lib/mappers/player-card";
+import { parseAvatarConfig } from "@/lib/avatar/config";
 import { aGenero } from "@/lib/mappers/genero";
 import { aHistoriaCarta, type HistoriaCartaItemDTO } from "@/lib/mappers/historia-carta";
 import { evaluacionVencida } from "@/lib/evaluacion";
@@ -57,7 +58,7 @@ export interface PlantillaItemDTO {
  * API `/api/archivos/foto` igual reautoriza al staff con consentimiento). Sin
  * consentimiento devuelve null → la carta usa el avatar. `?v=` es cache-buster.
  */
-function fotoCartaUrl(j: {
+export function fotoCartaUrl(j: {
   id: string;
   fotoUrl: string | null;
   consentimientoFoto: boolean;
@@ -198,6 +199,8 @@ export interface DetalleJugadorDTO {
   dorsal: number | null;
   /** Alimenta el avatar de la carta que se dibuja al terminar de evaluar. */
   genero: Genero | null;
+  /** Retrato para esa misma carta: también sirve en la primera evaluación. */
+  retrato: Pick<PlayerCardData, "fotoUrl" | "avatarConfig">;
   categoriaNombre: string;
   estado: string;
   card: PlayerCardData | null;
@@ -262,6 +265,10 @@ export async function obtenerDetalleJugadorDt(
     posicion: jugador.posicion as Posicion,
     dorsal: jugador.dorsal,
     genero: aGenero(jugador.genero),
+    retrato: {
+      fotoUrl: fotoCartaUrl(jugador),
+      avatarConfig: parseAvatarConfig(jugador.avatarConfig),
+    },
     categoriaNombre: jugador.categoria.nombre,
     estado: jugador.estado,
     card: stats ? aPlayerCardData(jugador, stats, fotoCartaUrl(jugador)) : null,

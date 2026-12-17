@@ -1,23 +1,25 @@
 import { z } from "zod";
 import { textoSeguro } from "@/lib/validators/sanitizar";
+import { LIMITES_MEDIDAS, type MedidaFisica } from "@/lib/limites-medidas";
 
 const nota = z
   .coerce.number()
   .min(1, { error: "Mínimo 1." })
   .max(10, { error: "Máximo 10." });
 
-const medidaFisica = z.coerce
-  .number()
-  .positive({ error: "Debe ser un número positivo." })
-  .max(1000);
+function medidaFisica(medida: MedidaFisica) {
+  const { min, max, prueba, unidad } = LIMITES_MEDIDAS[medida];
+  const error = `${prueba}: debe estar entre ${min} y ${max} ${unidad}. Revisa el valor.`;
+  return z.coerce.number({ error }).min(min, { error }).max(max, { error });
+}
 
 export const evaluacionSchema = z.object({
   jugadorId: z.string().min(1),
   // Físicas (medidas reales)
-  sprint30mSeg: medidaFisica,
-  saltoVerticalCm: medidaFisica,
-  agilidadIllinoisSeg: medidaFisica,
-  resistenciaYoyoNivel: medidaFisica,
+  sprint30mSeg: medidaFisica("sprint30mSeg"),
+  saltoVerticalCm: medidaFisica("saltoVerticalCm"),
+  agilidadIllinoisSeg: medidaFisica("agilidadIllinoisSeg"),
+  resistenciaYoyoNivel: medidaFisica("resistenciaYoyoNivel"),
   // Técnicas (1-10)
   controlBalon: nota,
   pase: nota,
