@@ -29,12 +29,15 @@ export function CierreSesion({
   estadoDe,
   notaInicial,
   esPartido,
+  pendientes,
 }: {
   eventoId: string;
   filas: ConvocadoSesionDTO[];
   estadoDe: (c: ConvocadoSesionDTO) => EstadoAsistencia;
   notaInicial: string | null;
   esPartido: boolean;
+  /** Marcas de asistencia que todavía no llegaron al servidor. */
+  pendientes: number;
 }) {
   const router = useRouter();
   const [nota, setNota] = useState(notaInicial ?? "");
@@ -237,11 +240,18 @@ export function CierreSesion({
         </p>
       )}
 
+      {pendientes > 0 && (
+        <p role="status" className="text-sm text-alerta">
+          Marcas de asistencia sin sincronizar: {pendientes}. Se envían solas al
+          volver la señal; después podrás cerrar la sesión.
+        </p>
+      )}
+
       <Button
         type="button"
         size="lg"
         className="w-full"
-        disabled={pending}
+        disabled={pending || pendientes > 0}
         onClick={cerrar}
       >
         {pending ? "Guardando…" : "Confirmar y guardar"}

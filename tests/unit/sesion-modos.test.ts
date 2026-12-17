@@ -38,7 +38,10 @@ const { db, evento, jugador, statActual, publicarResultadoYNotificar } =
         // por defecto, ningún jugador fuera de los convocados.
         findMany: vi.fn(async (_args: unknown) => [] as { id: string }[]),
       },
-      asistencia: { upsert: vi.fn(async () => ({})) },
+      asistencia: {
+        upsert: vi.fn(async () => ({})),
+        findFirst: vi.fn(async () => null as Record<string, unknown> | null),
+      },
       jugadorConvocado: { upsert: vi.fn(async () => ({})) },
       estadisticaPartido: {
         findUnique: vi.fn(async () => statActual),
@@ -80,6 +83,7 @@ import {
   fijarTarjetasJugador,
   crearObservacion,
 } from "@/services/sesion.service";
+import { registrarAsistencias } from "@/repositories/evento.repository";
 
 const dt: AuthContext = {
   userId: "u-dt",
@@ -177,6 +181,56 @@ describe("corrección posterior al cierre", () => {
     const arg = argDe(db.asistencia.upsert);
     expect(arg.update.marcadoAt).toBeInstanceOf(Date);
     expect(arg.update.corregidoAt).toBeUndefined();
+  });
+});
+
+describe("marca demorada (venía sin señal)", () => {
+  const HORA = 60 * 60 * 1000;
+  const marcar = (antiguedadMs: number) =>
+    marcarAsistenciaUnitaria(dt, {
+      eventoId: "ev1",
+      jugadorId: "j1",
+      estado: "AUSENTE",
+      antiguedadMs,
+    });
+  const registrada = (haceMs: number) => ({
+    presente: true,
+    justificado: false,
+    llegoTarde: false,
+    salioAntes: false,
+    marcadoAt: new Date(Date.now() - haceMs),
+    corregidoAt: null,
+  });
+
+  it("no pisa un registro posterior y devuelve el vigente", async () => {
+    db.asistencia.findFirst.mockResolvedValueOnce(registrada(HORA));
+    const vigente = await marcar(2 * HORA);
+    expect(vigente).toMatchObject({ estado: "PRESENTE" });
+    expect(db.asistencia.upsert).not.toHaveBeenCalled();
+  });
+
+  it("se guarda con la hora del toque si lo registrado es anterior", async () => {
+    db.asistencia.findFirst.mockResolvedValueOnce(registrada(3 * HORA));
+    expect(await marcar(2 * HORA)).toBeNull();
+    const guardada = argDe(db.asistencia.upsert).update.marcadoAt as Date;
+    expect(Date.now() - guardada.getTime()).toBeGreaterThanOrEqual(2 * HORA);
+  });
+
+  it("un toque en vivo no consulta lo anterior", async () => {
+    await marcar(500);
+    expect(db.asistencia.findFirst).not.toHaveBeenCalled();
+    expect(db.asistencia.upsert).toHaveBeenCalled();
+  });
+});
+
+describe("pasar lista desde el evento", () => {
+  it("guarda la hora, para que una marca vieja no la pise", async () => {
+    await registrarAsistencias("esc1", "ev1", [
+      { jugadorId: "j1", presente: true },
+    ]);
+    const arg = argDe(db.asistencia.upsert);
+    expect(arg.update.marcadoAt).toBeInstanceOf(Date);
+    expect(arg.create.marcadoAt).toBeInstanceOf(Date);
   });
 });
 

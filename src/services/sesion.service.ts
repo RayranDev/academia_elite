@@ -4,6 +4,7 @@ import { categoriasDelDt } from "@/services/dt-scope";
 import {
   obtenerEvento,
   upsertAsistencia,
+  obtenerAsistencia,
   marcarSesionIniciada,
   reprogramarEventoAAhora,
   cerrarSesionEvento,
@@ -224,9 +225,22 @@ export async function obtenerSesionDt(
   };
 }
 
+/** Desde esta antigüedad, una marca se considera demorada (venía sin señal). */
+const MARCA_DEMORADA_MS = 60_000;
+
+export interface MarcaVigente {
+  estado: EstadoAsistencia;
+  llegoTarde: boolean;
+  salioAntes: boolean;
+}
+
 /**
  * Marca la asistencia de UN jugador (un toque = una escritura). Si el evento ya
  * estaba cerrado, la marca se registra como CORRECCIÓN (queda quién y cuándo).
+ *
+ * Una marca demorada no pisa lo que se haya registrado después de tocarla: en
+ * ese caso no se escribe y se devuelve lo vigente. La demora viaja como
+ * antigüedad, no como hora, para no depender del reloj del teléfono.
  */
 export async function marcarAsistenciaUnitaria(
   ctx: AuthContext,
@@ -236,17 +250,42 @@ export async function marcarAsistenciaUnitaria(
     estado: EstadoAsistencia;
     llegoTarde?: boolean;
     salioAntes?: boolean;
+    antiguedadMs?: number;
   },
-): Promise<void> {
+): Promise<MarcaVigente | null> {
   const { evento, escuelaId } = await eventoDelDt(ctx, input.eventoId);
   await exigirParticipantesDelEvento(escuelaId, evento, [input.jugadorId]);
+
+  const antiguedad = input.antiguedadMs ?? 0;
+  const marcadaEn = new Date(Date.now() - antiguedad);
+  if (antiguedad >= MARCA_DEMORADA_MS) {
+    const actual = await obtenerAsistencia(escuelaId, evento.id, input.jugadorId);
+    const ultima = Math.max(
+      actual?.marcadoAt?.getTime() ?? 0,
+      actual?.corregidoAt?.getTime() ?? 0,
+    );
+    if (actual && ultima > marcadaEn.getTime()) {
+      return {
+        estado: actual.presente
+          ? "PRESENTE"
+          : actual.justificado
+            ? "JUSTIFICADO"
+            : "AUSENTE",
+        llegoTarde: actual.llegoTarde,
+        salioAntes: actual.salioAntes,
+      };
+    }
+  }
+
   await upsertAsistencia(escuelaId, evento.id, input.jugadorId, {
     ...mapearEstado(input.estado),
     llegoTarde: input.llegoTarde ?? false,
     salioAntes: input.salioAntes ?? false,
     esCorreccion: !!evento.sesionCerradaAt,
     corregidoPorId: ctx.userId,
+    marcadaEn,
   });
+  return null;
 }
 
 /** Arranca el cronómetro. Re-entrar al modo NO lo resetea. */

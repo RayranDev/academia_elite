@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { marcarAsistenciaAction } from "@/actions/sesion.actions";
+import { vaciarCola } from "@/lib/cola-sincronizacion";
 
 export type EstadoAsistencia = "PRESENTE" | "AUSENTE" | "JUSTIFICADO";
 
@@ -12,7 +13,11 @@ export interface MarcaAsistencia {
   salioAntes: boolean;
 }
 
-const BACKOFF_MS = [1000, 3000, 8000];
+/** Cada cuánto se reintenta lo pendiente, por si el evento `online` no llega. */
+const REINTENTO_PERIODICO_MS = 30_000;
+
+/** `marcadaEn` es la hora del toque: el servidor la usa para no pisar algo más nuevo. */
+type MarcaEnCola = MarcaAsistencia & { marcadaEn: number };
 
 /**
  * Asistencia con guardado optimista (PLAN-UX-DT PR-3 §3.3).
@@ -20,8 +25,13 @@ const BACKOFF_MS = [1000, 3000, 8000];
  * En cancha la señal es irregular, así que el toque NO espera al servidor: la UI
  * se actualiza al instante y la marca entra en una cola que se procesa en serie.
  * Si falla, reintenta con backoff y queda pendiente; `pendientes` alimenta el
- * chip "sin sincronizar". La cola se persiste en sessionStorage para sobrevivir
- * un refresh: salir del modo nunca pierde datos.
+ * chip "sin sincronizar". Lo pendiente se reintenta al volver la señal, al
+ * volver a la pestaña y cada 30 s. La cola se persiste en localStorage para
+ * sobrevivir un refresh o el cierre de la pestaña.
+ *
+ * Como una marca puede llegar días después, el servidor la descarta si hay un
+ * registro posterior, y acá se muestra ese registro con un `aviso`. Lo que el
+ * servidor rechaza queda en `rechazo` hasta que el DT lo descarte.
  */
 export function useAsistenciaOptimista(
   eventoId: string,
@@ -29,78 +39,176 @@ export function useAsistenciaOptimista(
 ) {
   const [marcas, setMarcas] = useState<Map<string, MarcaAsistencia>>(inicial);
   const [pendientes, setPendientes] = useState(0);
+  const [rechazo, setRechazo] = useState<{
+    jugadorId: string;
+    error: string;
+  } | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
 
-  const cola = useRef<MarcaAsistencia[]>([]);
+  const cola = useRef<MarcaEnCola[]>([]);
+  const rechazadas = useRef(new Set<MarcaEnCola>());
   const procesando = useRef(false);
+  const activo = useRef(true);
   const claveStorage = `sesion:${eventoId}:cola`;
 
+  // Al salir de la pantalla el envío se detiene: otra instancia toma la cola
+  // guardada, y esta no debe reintentar valores viejos ni reescribirla.
+  useEffect(() => {
+    activo.current = true;
+    return () => {
+      activo.current = false;
+    };
+  }, []);
+
+  const guardar = useCallback(() => {
+    setPendientes(cola.current.length);
+    localStorage.setItem(claveStorage, JSON.stringify(cola.current));
+  }, [claveStorage]);
+
   const sincronizar = useCallback(() => {
-    if (procesando.current) return;
+    if (procesando.current || cola.current.length === 0) return;
     procesando.current = true;
 
-    void (async () => {
-      // Se refleja acá (y no en el efecto de rehidratación) para no llamar a
-      // setState de forma síncrona dentro de un efecto.
-      setPendientes(cola.current.length);
-      while (cola.current.length > 0) {
-        const marca = cola.current[0];
-        let enviado = false;
-
-        for (let intento = 0; intento <= BACKOFF_MS.length; intento++) {
-          const res = await marcarAsistenciaAction({ eventoId, ...marca }).catch(
-            () => ({ ok: false as const, error: "sin conexión" }),
-          );
-          if (res.ok) {
-            enviado = true;
-            break;
+    void vaciarCola<MarcaEnCola>({
+      leer: () => (activo.current ? cola.current : []),
+      quitar: (marca) => {
+        if (!activo.current) return;
+        cola.current = cola.current.filter((m) => m !== marca);
+        guardar();
+      },
+      enviar: async (marca) => {
+        const { marcadaEn, ...datos } = marca;
+        try {
+          const res = await marcarAsistenciaAction({
+            eventoId,
+            ...datos,
+            antiguedadMs: Math.max(0, Date.now() - marcadaEn),
+          });
+          if (!res.ok) {
+            rechazadas.current.add(marca);
+            setRechazo({ jugadorId: marca.jugadorId, error: res.error });
+            return "RECHAZADO";
           }
-          const espera = BACKOFF_MS[intento];
-          if (espera === undefined) break;
-          await new Promise((r) => setTimeout(r, espera));
+          rechazadas.current.delete(marca);
+          if (rechazadas.current.size === 0) setRechazo(null);
+
+          const vigente = res.data?.vigente;
+          // Si mientras tanto hubo un toque nuevo, manda ese. Si lo vigente
+          // coincide (un reenvío de esta misma marca), no hay nada que avisar.
+          if (
+            vigente &&
+            cola.current.includes(marca) &&
+            (vigente.estado !== marca.estado ||
+              vigente.llegoTarde !== marca.llegoTarde ||
+              vigente.salioAntes !== marca.salioAntes)
+          ) {
+            const { jugadorId } = marca;
+            setMarcas((prev) =>
+              new Map(prev).set(jugadorId, { jugadorId, ...vigente }),
+            );
+            setAviso(
+              "Había un registro más reciente de asistencia y se conservó ese.",
+            );
+          }
+          return "ENVIADO";
+        } catch {
+          return "SIN_CONEXION";
         }
-
-        // Se agotaron los reintentos: queda pendiente y se corta el bucle para
-        // no quemar la batería reintentando en vano. Vuelve con el próximo toque.
-        if (!enviado) break;
-
-        cola.current.shift();
-        setPendientes(cola.current.length);
-        sessionStorage.setItem(claveStorage, JSON.stringify(cola.current));
-      }
+      },
+    }).finally(() => {
       procesando.current = false;
-    })();
-  }, [eventoId, claveStorage]);
+    });
+  }, [eventoId, guardar]);
 
-  // Rehidrata lo que quedó sin sincronizar de una sesión anterior.
+  // Rehidrata lo que quedó sin sincronizar de una visita anterior. La pantalla
+  // lo muestra hasta que el servidor confirme o indique algo más reciente.
   useEffect(() => {
-    const crudo = sessionStorage.getItem(claveStorage);
+    const crudo = localStorage.getItem(claveStorage);
     if (!crudo) return;
+    let guardadas: MarcaEnCola[];
     try {
-      const guardadas = JSON.parse(crudo) as MarcaAsistencia[];
-      if (guardadas.length === 0) return;
-      cola.current = guardadas;
-      // `sincronizar` publica el contador desde su async: no se toca estado
-      // de forma síncrona dentro del efecto.
-      sincronizar();
+      guardadas = JSON.parse(crudo) as MarcaEnCola[];
     } catch {
-      sessionStorage.removeItem(claveStorage);
+      localStorage.removeItem(claveStorage);
+      return;
     }
+    guardadas = guardadas.filter((m) => typeof m.marcadaEn === "number");
+    if (guardadas.length === 0) return;
+    cola.current = guardadas;
+    // localStorage solo existe en el cliente: leerlo en el `useState` inicial
+    // rompería la hidratación.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setMarcas((prev) => {
+      const siguiente = new Map(prev);
+      for (const { jugadorId, estado, llegoTarde, salioAntes } of guardadas) {
+        siguiente.set(jugadorId, { jugadorId, estado, llegoTarde, salioAntes });
+      }
+      return siguiente;
+    });
+    setPendientes(guardadas.length);
+    sincronizar();
   }, [claveStorage, sincronizar]);
+
+  useEffect(() => {
+    const alVolver = () => {
+      if (document.visibilityState === "visible") sincronizar();
+    };
+    window.addEventListener("online", sincronizar);
+    document.addEventListener("visibilitychange", alVolver);
+    const reloj = window.setInterval(sincronizar, REINTENTO_PERIODICO_MS);
+    return () => {
+      window.removeEventListener("online", sincronizar);
+      document.removeEventListener("visibilitychange", alVolver);
+      window.clearInterval(reloj);
+    };
+  }, [sincronizar]);
 
   const marcar = useCallback(
     (marca: MarcaAsistencia) => {
       setMarcas((prev) => new Map(prev).set(marca.jugadorId, marca));
+      setAviso(null);
+      // El toque nuevo reemplaza al rechazado: su error ya no corresponde.
+      for (const m of rechazadas.current) {
+        if (m.jugadorId === marca.jugadorId) rechazadas.current.delete(m);
+      }
+      if (rechazadas.current.size === 0) setRechazo(null);
       // Una sola marca pendiente por jugador: el último toque manda.
       cola.current = [
         ...cola.current.filter((m) => m.jugadorId !== marca.jugadorId),
-        marca,
+        { ...marca, marcadaEn: Date.now() },
       ];
-      setPendientes(cola.current.length);
-      sessionStorage.setItem(claveStorage, JSON.stringify(cola.current));
+      guardar();
       sincronizar();
     },
-    [claveStorage, sincronizar],
+    [guardar, sincronizar],
   );
 
-  return { marcas, marcar, pendientes };
+  /** Saca de la cola lo que el servidor rechaza y vuelve a lo que él tiene. */
+  const descartarRechazadas = useCallback(() => {
+    const fuera = cola.current.filter((m) => rechazadas.current.has(m));
+    cola.current = cola.current.filter((m) => !rechazadas.current.has(m));
+    rechazadas.current.clear();
+    setMarcas((prev) => {
+      const siguiente = new Map(prev);
+      for (const { jugadorId } of fuera) {
+        const delServidor = inicial.get(jugadorId);
+        if (delServidor) siguiente.set(jugadorId, delServidor);
+        else siguiente.delete(jugadorId);
+      }
+      return siguiente;
+    });
+    setRechazo(null);
+    guardar();
+    sincronizar();
+  }, [inicial, guardar, sincronizar]);
+
+  return {
+    marcas,
+    marcar,
+    pendientes,
+    rechazo,
+    aviso,
+    sincronizar,
+    descartarRechazadas,
+  };
 }

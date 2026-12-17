@@ -22,17 +22,18 @@ const marcarSchema = idsSchema.extend({
   estado: z.enum(["PRESENTE", "AUSENTE", "JUSTIFICADO"]),
   llegoTarde: z.boolean().optional(),
   salioAntes: z.boolean().optional(),
+  antiguedadMs: z.number().min(0).optional(),
 });
 
 export async function marcarAsistenciaAction(
   input: z.infer<typeof marcarSchema>,
-): Promise<ActionResult> {
+): Promise<ActionResult<{ vigente: sesion.MarcaVigente | null }>> {
   try {
     const ctx = await requireAuthContext();
     const datos = marcarSchema.parse(input);
-    await sesion.marcarAsistenciaUnitaria(ctx, datos);
+    const vigente = await sesion.marcarAsistenciaUnitaria(ctx, datos);
     revalidatePath(`/dt/eventos/${datos.eventoId}`);
-    return { ok: true };
+    return { ok: true, data: { vigente } };
   } catch (e) {
     return mapError(e);
   }

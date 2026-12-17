@@ -34,7 +34,7 @@ const CICLO: Record<EstadoAsistencia, EstadoAsistencia> = {
  * Modo Sesión: el evento como flujo guiado en vez de una página de secciones
  * (PLAN-UX-DT PR-3). Posee el estado de asistencia porque los tres pasos lo
  * comparten. La lista NUNCA se congela: el botón "Lista" vuelve al paso 1 en
- * cualquier momento. Salir no pierde nada: todo se guardó toque a toque.
+ * cualquier momento. Lo que no se haya enviado se avisa antes de salir.
  */
 export function ModoSesion({ sesion }: { sesion: SesionDTO }) {
   const router = useRouter();
@@ -59,10 +59,27 @@ export function ModoSesion({ sesion }: { sesion: SesionDTO }) {
     return m;
   }, [sesion.convocados]);
 
-  const { marcas, marcar, pendientes } = useAsistenciaOptimista(
-    sesion.eventoId,
-    inicial,
-  );
+  const {
+    marcas,
+    marcar,
+    pendientes,
+    rechazo,
+    aviso,
+    sincronizar,
+    descartarRechazadas,
+  } = useAsistenciaOptimista(sesion.eventoId, inicial);
+
+  // Solo esta pantalla envía la cola: salir con marcas pendientes se avisa.
+  const [confirmarSalida, setConfirmarSalida] = useState(false);
+  const salir = () => router.push(`/dt/eventos/${sesion.eventoId}`);
+  const jugadorRechazado = rechazo
+    ? sesion.convocados.find((c) => c.jugadorId === rechazo.jugadorId)
+    : undefined;
+
+  // Antes de cerrar conviene que no quede nada en el teléfono.
+  useEffect(() => {
+    if (paso === "CIERRE") sincronizar();
+  }, [paso, sincronizar]);
 
   // Arranca el cronómetro al entrar. Idempotente: el server solo lo fija si
   // todavía era null, así que reentrar no lo resetea.
@@ -195,7 +212,9 @@ export function ModoSesion({ sesion }: { sesion: SesionDTO }) {
           )}
           <button
             type="button"
-            onClick={() => router.push(`/dt/eventos/${sesion.eventoId}`)}
+            onClick={() =>
+              pendientes > 0 ? setConfirmarSalida(true) : salir()
+            }
             aria-label="Salir de la sesión"
             className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-muted"
           >
@@ -224,6 +243,53 @@ export function ModoSesion({ sesion }: { sesion: SesionDTO }) {
       </nav>
 
       <main className="flex-1 p-4">
+        {confirmarSalida && pendientes > 0 && (
+          <div role="alert" className="mb-3 rounded-lg border border-subtle p-3">
+            <p className="text-sm text-alerta">
+              Marcas de asistencia sin enviar: {pendientes}. Quedan en este
+              teléfono y se envían cuando vuelvas a abrir la sesión.
+            </p>
+            <div className="flex gap-4">
+              <button
+                type="button"
+                onClick={() => setConfirmarSalida(false)}
+                className="min-h-11 text-sm font-semibold text-brand"
+              >
+                Quedarme
+              </button>
+              <button
+                type="button"
+                onClick={salir}
+                className="min-h-11 text-sm font-semibold text-muted"
+              >
+                Salir de todas formas
+              </button>
+            </div>
+          </div>
+        )}
+        {rechazo && (
+          <div role="alert" className="mb-3 rounded-lg border border-subtle p-3">
+            <p className="text-sm text-alerta">
+              No se pudo guardar la asistencia
+              {jugadorRechazado
+                ? ` de ${jugadorRechazado.nombre} ${jugadorRechazado.apellido}`
+                : ""}
+              : {rechazo.error}
+            </p>
+            <button
+              type="button"
+              onClick={descartarRechazadas}
+              className="min-h-11 text-sm font-semibold text-brand"
+            >
+              Descartar lo rechazado
+            </button>
+          </div>
+        )}
+        {aviso && (
+          <p role="status" className="mb-3 text-sm text-muted">
+            {aviso}
+          </p>
+        )}
         {paso === "LISTA" && (
           <ListaViva
             eventoId={sesion.eventoId}
@@ -303,6 +369,7 @@ export function ModoSesion({ sesion }: { sesion: SesionDTO }) {
             estadoDe={(c) => estadoDe(c).estado}
             notaInicial={sesion.notaSesion}
             esPartido={esPartido}
+            pendientes={pendientes}
           />
         )}
       </main>

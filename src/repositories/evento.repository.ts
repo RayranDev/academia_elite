@@ -259,12 +259,15 @@ export async function registrarAsistencias(
     // tenant-global: upsert por clave única evento+jugador; evento ya tenant-scoped en el service
     await db.asistencia.upsert({
       where: { eventoId_jugadorId: { eventoId, jugadorId: r.jugadorId } },
-      update: { presente: r.presente },
+      // `marcadoAt` permite descartar después una marca vieja que llegue tarde
+      // desde un teléfono sin señal.
+      update: { presente: r.presente, marcadoAt: new Date() },
       create: {
         escuelaId,
         eventoId,
         jugadorId: r.jugadorId,
         presente: r.presente,
+        marcadoAt: new Date(),
       },
     });
   }
@@ -284,6 +287,14 @@ export function cargarResultado(
 
 // --- Modo Sesión (PLAN-UX-DT PR-1) ---
 
+export function obtenerAsistencia(
+  escuelaId: string,
+  eventoId: string,
+  jugadorId: string,
+) {
+  return db.asistencia.findFirst({ where: { escuelaId, eventoId, jugadorId } });
+}
+
 /** Upsert de UNA marca de asistencia (guardado optimista, un toque = una escritura). */
 export async function upsertAsistencia(
   escuelaId: string,
@@ -297,19 +308,20 @@ export async function upsertAsistencia(
     agregadoEnCancha?: boolean;
     esCorreccion?: boolean; // true si el evento ya estaba cerrado
     corregidoPorId?: string;
+    marcadaEn?: Date; // cuándo se tocó, si la marca llega con demora
   },
 ): Promise<void> {
-  const { esCorreccion, corregidoPorId, ...campos } = data;
+  const { esCorreccion, corregidoPorId, marcadaEn = new Date(), ...campos } = data;
   // tenant-global: upsert por clave única evento+jugador; el evento ya viene
   // tenant-scoped y validado contra las categorías del DT en el service.
   await db.asistencia.upsert({
     where: { eventoId_jugadorId: { eventoId, jugadorId } },
-    create: { escuelaId, eventoId, jugadorId, ...campos, marcadoAt: new Date() },
+    create: { escuelaId, eventoId, jugadorId, ...campos, marcadoAt: marcadaEn },
     update: {
       ...campos,
       ...(esCorreccion
-        ? { corregidoAt: new Date(), corregidoPorId }
-        : { marcadoAt: new Date() }),
+        ? { corregidoAt: marcadaEn, corregidoPorId }
+        : { marcadoAt: marcadaEn }),
     },
   });
 }
