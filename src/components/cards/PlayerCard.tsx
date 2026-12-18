@@ -6,9 +6,9 @@ import {
   useMotionValue,
   useSpring,
   useTransform,
-  useReducedMotion,
 } from "framer-motion";
 import { cn } from "@/lib/cn";
+import { useMovimientoReducido } from "@/lib/use-movimiento-reducido";
 import { CountUp } from "@/components/cards/CountUp";
 import { PlayerAvatar } from "@/components/avatar/PlayerAvatar";
 import { capasDeEfecto, suprimeNivel } from "@/lib/cartas/efectos";
@@ -115,7 +115,7 @@ export function PlayerCard({
   reveal = false,
   className,
 }: PlayerCardProps) {
-  const reduce = useReducedMotion();
+  const reduce = useMovimientoReducido();
   const ref = useRef<HTMLDivElement>(null);
   // El marco de nivel se asigna automáticamente por OVR, pero el morado de
   // Héroe es un fondo ESPECIAL: solo aplica si está desbloqueado y equipado;

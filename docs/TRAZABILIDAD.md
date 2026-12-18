@@ -2576,6 +2576,19 @@ cobranza, gastos y comunicación, con las mismas cuentas y el mismo enlace.
 - El respaldo lógico (`scripts/backup-db.ts`) omitía cinco tablas (conceptos,
   pagos y rangos físicos): se agregaron.
 
+## 70. Tema claro perdido con "reducir movimiento" (2026-12-18)
+
+Con esa opción activada en el celular, la portada y la ficha del jugador fallaban
+al hidratar (React #418), se volvían a montar y perdían el tema claro.
+
+- Causa: `useReducedMotion` de framer-motion lee la preferencia ya en el primer
+  render del navegador, y el marcado de la carta y de `Reveal` dependía de ella.
+- Arreglo: `src/lib/use-movimiento-reducido.ts`, que coincide con el servidor y
+  aplica la preferencia después de hidratar.
+- Prueba: `tests/e2e/12-movimiento-reducido.spec.ts`.
+
+---
+
 ## Observaciones abiertas (no bloquean, registradas para no perderlas)
 
 > Sin observaciones abiertas. La de `auth.ts` (mover el provider Credentials a

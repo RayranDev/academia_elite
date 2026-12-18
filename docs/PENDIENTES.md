@@ -440,6 +440,7 @@ carta nueva) ya están corregidos. Queda:
 - [ ] Menores: "Iniciar sesión" se confunde con el acceso, "acá" en el texto, título de
       Plantilla pegado a los botones en móvil.
 - [ ] Sin recorrer: escuela (alta, solicitudes, cobros) y super admin.
+- [ ] El historial de evaluaciones del DT muestra el nivel como "HEROE", sin tilde.
 
 Límites conocidos de la sincronización de asistencia: dos pestañas abiertas en el mismo evento
 pueden pisarse la cola; "Pasar lista" no limpia `justificado` al marcar presente.
