@@ -2560,6 +2560,22 @@ No había forma de mostrarle a una familia cómo cambió su hijo entre dos fecha
 
 ---
 
+## 69. Escuela demo para el lanzamiento (2026-12-18)
+
+La demo publicada (`/e/elite`) tenía textos de otro país y fechas viejas. Se
+reconstruyó en producción como **Club Deportivo La Cantera**: 24 jugadores, unas
+diez semanas de entrenamientos y partidos, tres evaluaciones por jugador,
+cobranza, gastos y comunicación, con las mismas cuentas y el mismo enlace.
+
+- `scripts/demo/reconstruir.ts` borra y crea SOLO esa escuela, en una
+  transacción; simula por defecto y contra la base real exige confirmación.
+- Antes de ejecutarlo se sacó un respaldo completo y las otras escuelas quedaron
+  intactas.
+- La página pública de una escuela ya no muestra el enlace "Contacto" si no hay
+  ningún contacto cargado.
+- El respaldo lógico (`scripts/backup-db.ts`) omitía cinco tablas (conceptos,
+  pagos y rangos físicos): se agregaron.
+
 ## Observaciones abiertas (no bloquean, registradas para no perderlas)
 
 > Sin observaciones abiertas. La de `auth.ts` (mover el provider Credentials a

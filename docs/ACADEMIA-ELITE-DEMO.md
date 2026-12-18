@@ -9,6 +9,29 @@
 
 ---
 
+## Reconstruir la demo publicada (`/e/elite`)
+
+La escuela que se muestra hacia afuera se llama **Club Deportivo La Cantera**:
+unas diez semanas de entrenamientos, partidos, tres evaluaciones por jugador,
+cobranza, gastos y comunicación, con las mismas cuentas de abajo.
+
+```bash
+npx tsx scripts/demo/reconstruir.ts --esquema=qa --ejecutar   # ensayo en QA
+npx tsx scripts/demo/reconstruir.ts                           # qué haría en la base real
+npx tsx scripts/demo/reconstruir.ts --ejecutar --confirmar=elite
+```
+
+- Solo toca la escuela demo, en una transacción. Se niega si hay cuentas con
+  correo real.
+- Las fechas son relativas al día en que se corre: conviene rehacerla justo antes
+  de grabar.
+- Si ya se grabó el ingreso del personaje de marca, **no volver a correrlo**:
+  borraría su avance (por eso exige `--borrar-cuentas-extra`).
+
+El resto de este documento describe la demo que crea `db:seed` en bases de prueba.
+
+---
+
 ## 🔑 Accesos
 
 Contraseñas en `credenciales.md` (raíz del proyecto, local, no se sube al repo).
