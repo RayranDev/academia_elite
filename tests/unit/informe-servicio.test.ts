@@ -186,7 +186,23 @@ describe("contenido del informe", () => {
     ]);
     const informe = await obtenerInforme(familia, "j1", rango);
     expect(informe.objetivos).toEqual([
-      { stat: "OVR", meta: 55, hasta: "2026-05-01", cumplido: true },
+      { stat: "OVR", meta: 55, actual: 60, hasta: "2026-05-01", cumplido: true },
     ]);
+  });
+
+  it("arma la historia de la media y de cada prueba, una por día y hasta el cierre", async () => {
+    listarEvaluaciones.mockResolvedValue([
+      evaluacion("2026-03-10T15:00:00Z", 5.4, 60),
+      evaluacion("2026-09-10T15:00:00Z", 5.3, 64),
+      // Se repitió el mismo día: vale la última.
+      evaluacion("2026-09-10T20:00:00Z", 5.1, 66),
+      evaluacion("2026-12-01T15:00:00Z", 4.9, 70),
+    ]);
+    const informe = await obtenerInforme(familia, "j1", rango);
+    expect(informe.evolucion).toEqual([
+      { dia: "2026-03-10", ovr: 60 },
+      { dia: "2026-09-10", ovr: 66 },
+    ]);
+    expect(informe.fisicas[0]).toMatchObject({ serie: [5.4, 5.1], menorEsMejor: true });
   });
 });

@@ -53,7 +53,9 @@ export interface InformeDTO {
   /** No hubo evaluación dentro del período: se muestra la última anterior. */
   sinEvaluacionNueva: boolean;
   carta: Comparacion[];
-  fisicas: (Comparacion & { unidad: string })[];
+  /** La media en cada evaluación hasta el cierre del período (máximo 8). */
+  evolucion: { dia: string; ovr: number }[];
+  fisicas: (Comparacion & { unidad: string; serie: number[]; menorEsMejor: boolean })[];
   tecnicas: Comparacion[];
   actitud: Comparacion[];
   asistencia: {
@@ -63,7 +65,7 @@ export interface InformeDTO {
   };
   partidos: { jugados: number; goles: number; asistencias: number };
   logros: { nombre: string; dia: string }[];
-  objetivos: { stat: string; meta: number; hasta: string; cumplido: boolean }[];
+  objetivos: { stat: string; meta: number; actual: number; hasta: string; cumplido: boolean }[];
   comentarios: { texto: string; dia: string }[];
 }
 
@@ -150,6 +152,10 @@ export async function obtenerInforme(
   const elegidas = elegirEvaluaciones(conStats, desde, hasta);
   const antes = elegidas.inicio;
   const ahora = elegidas.fin;
+  // Una por día (la última) y solo las recientes, para que se pueda leer.
+  const historia = [
+    ...new Map(conStats.filter((e) => e.dia <= hasta).map((e) => [e.dia, e])).values(),
+  ].slice(-8);
 
   const escudo = escuela?.logoUrl ? `/api/archivos/escudo/${escuelaId}` : undefined;
   const carta = (e: typeof ahora): CartaInformeDTO | null =>
@@ -164,7 +170,7 @@ export async function obtenerInforme(
     presentes: filas.filter((a) => a.presente).length,
     total: filas.length,
   });
-  // 2) El cierre del partido guarda una fila por convocado: quien fue marcado
+  // El cierre del partido guarda una fila por convocado: quien fue marcado
   // ausente (y no anotó nada) no lo jugó.
   const ausente = new Set(asistencias.filter((a) => !a.presente).map((a) => a.eventoId));
   const jugados = estadisticas.filter(
@@ -199,11 +205,14 @@ export async function obtenerInforme(
           ),
         )
       : [],
+    evolucion: historia.map((e) => ({ dia: e.dia, ovr: e.statsCalculados!.ovr })),
     fisicas: ahora
       ? PRUEBAS_FISICAS.map((p) => ({
           ...comparar(LIMITES_MEDIDAS[p].prueba, antes?.[p] ?? null, ahora[p], INVERSO_PRUEBA[p]),
           // "de nivel" sirve en una frase ("entre 1 y 20 de nivel"), no como rótulo.
           unidad: LIMITES_MEDIDAS[p].unidad.replace(/^de /, ""),
+          serie: historia.map((e) => e[p]),
+          menorEsMejor: INVERSO_PRUEBA[p],
         }))
       : [],
     tecnicas: ahora
@@ -229,11 +238,13 @@ export async function obtenerInforme(
       .map((o) => {
         const limite = diaDeISO(o.fechaLimite.toISOString());
         const corte = limite < hasta ? limite : hasta;
+        const actual = puntajeAl(o.stat, corte);
         return {
           stat: o.stat,
           meta: o.valorMeta,
+          actual,
           hasta: limite,
-          cumplido: o.estado === "CUMPLIDO" || puntajeAl(o.stat, corte) >= o.valorMeta,
+          cumplido: o.estado === "CUMPLIDO" || actual >= o.valorMeta,
         };
       })
       .filter((o) => o.hasta >= desde && (o.cumplido || o.hasta >= hoy)),

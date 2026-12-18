@@ -197,6 +197,13 @@ equipo y viven en [ACADEMIA-ELITE-DEMO.md](ACADEMIA-ELITE-DEMO.md), no acá.
 Lo ven la escuela, el DT (de sus categorías) y la familia (de sus hijos). Por
 defecto muestra los últimos 90 días; se puede elegir otro rango.
 
+- Es un informe gráfico: la media y "donde más creció" arriba, las dos cartas, un
+  radar (antes contra ahora), la curva de la media, las pruebas físicas, puntos
+  "antes → ahora" para técnica y actitud, y barras de asistencia. Al imprimirlo,
+  el informe habitual cabe en una hoja.
+- La curva muestra hasta las últimas 8 evaluaciones (también las anteriores al
+  rango, con el punto vacío). La línea de cada prueba física aparece desde la
+  tercera evaluación, y en ella **más arriba es mejor**.
 - Compara al jugador **solo consigo mismo**: no hay promedios ni rankings.
 - "Antes" es la última evaluación anterior al rango (o la primera dentro de él) y
   "Ahora", la última hasta la fecha final. Las mejoras van en verde; una baja no

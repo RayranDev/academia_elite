@@ -2540,6 +2540,10 @@ No había forma de mostrarle a una familia cómo cambió su hijo entre dos fecha
 - No necesitó cambios de esquema. El comentario del DT es una observación visible para la
   familia, sin evento.
 - CI venía en rojo por un aviso crítico de `cross-spawn` (transitivo); se actualizó el lockfile.
+- Rediseño gráfico (2026-12-18): las tablas pasan a radar, curva de la media, fichas por prueba
+  física y puntos "antes → ahora". SVG generado en el servidor (sin librerías) para que
+  imprima igual que en pantalla; la geometría es pura (`src/lib/informe-graficos.ts`). La
+  curva se dibuja en dos anchos porque una sola, achicada al celular, no se leía.
 
 ## Observaciones abiertas (no bloquean, registradas para no perderlas)
 
