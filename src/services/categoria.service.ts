@@ -64,7 +64,7 @@ export async function crearCategoriaEscuela(
   requireRole(ctx, ["ESCUELA_ADMIN"]);
   const escuelaId = requireEscuela(ctx);
 
-  const grupo = grupoEdadSemilla(data.anioDesde, data.anioHasta);
+  const grupo = grupoEdadSemilla(data.anioDesde, data.anioHasta, new Date().getFullYear());
   const valoresEfectivos = await resolverParametrosEscuela(escuelaId);
   const rangos = rangosDesdeParametros(valoresEfectivos, grupo);
 

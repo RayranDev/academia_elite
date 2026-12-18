@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { CalendarClock, Newspaper, LineChart, History, Trophy, TrendingUp } from "lucide-react";
 import { requireAuthContext } from "@/lib/auth/session";
 import { obtenerHub, type HubDTO } from "@/services/hub-jugador.service";
@@ -138,6 +139,12 @@ export default async function JugadorHubPage() {
 
       <Card>
         <Encabezado icon={LineChart} titulo="Evolución" />
+        <Link
+          href={`/jugador/informe?jugadorId=${hub.jugadorId}`}
+          className="mb-3 inline-block py-1 text-sm font-semibold text-brand underline"
+        >
+          Ver el informe de progreso para imprimir
+        </Link>
         <EvolutionChart datos={hub.evolucion} proyeccion={hub.proyeccionOvr} />
       </Card>
 

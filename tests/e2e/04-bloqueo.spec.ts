@@ -93,6 +93,8 @@ test("una familia bloqueada solo puede entrar a mensajes", async ({ page }) => {
   // 5) Cualquier otra ruta de /jugador sigue redirigiendo a /bloqueado.
   await page.goto("/jugador/calendario");
   await page.waitForURL(/\/bloqueado/, { timeout: 15000 });
+  await page.goto("/jugador/informe");
+  await page.waitForURL(/\/bloqueado/, { timeout: 15000 });
   await logout(page);
 
   // 6) Limpieza: la escuela desbloquea para dejar el estado original.

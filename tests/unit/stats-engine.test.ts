@@ -229,9 +229,9 @@ describe("grupoEdadSemilla (Fase B: siembra de CategoriaRangoFisico al crear una
   });
 
   it('categoría "sin edad" (anioDesde/anioHasta null) siembra SUB16', () => {
-    expect(grupoEdadSemilla(null, null)).toBe("SUB16");
-    expect(grupoEdadSemilla(null, 2016)).toBe("SUB16");
-    expect(grupoEdadSemilla(2015, null)).toBe("SUB16");
+    expect(grupoEdadSemilla(null, null, 2026)).toBe("SUB16");
+    expect(grupoEdadSemilla(null, 2016, 2026)).toBe("SUB16");
+    expect(grupoEdadSemilla(2015, null, 2026)).toBe("SUB16");
   });
 
   it("caso límite entre dos grupos: el corte cae exactamente en el límite de grupoEdadPorEdad", () => {

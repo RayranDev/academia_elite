@@ -76,9 +76,17 @@ export default async function JugadorDetallePage({
             )}
           </p>
         </div>
-        <Link href={`/dt/jugadores/${detalle.id}/evaluar`}>
-          <Button size="lg">Evaluar ahora</Button>
-        </Link>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link
+            href={`/dt/jugadores/${detalle.id}/informe`}
+            className="text-sm font-semibold text-brand underline"
+          >
+            Informe de progreso
+          </Link>
+          <Link href={`/dt/jugadores/${detalle.id}/evaluar`}>
+            <Button size="lg">Evaluar ahora</Button>
+          </Link>
+        </div>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[auto_1fr]">

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
+import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Search, Users } from "lucide-react";
 import { ETIQUETA_GENERO } from "@/types";
@@ -217,6 +218,16 @@ export function JugadoresGestion({
                       <Button variant="ghost" size="sm" onClick={() => setModal({ accion: "ficha", jugador: j })}>
                         Ficha
                       </Button>
+                      {/* El super admin reusa esta tabla y no tiene informe. */}
+                      {!esSuperAdmin && (
+                        <Link
+                          href={`/escuela/jugadores/${j.id}/informe`}
+                          aria-label={`Informe de ${j.nombre} ${j.apellido}`}
+                          className="rounded-lg px-3 py-1.5 text-sm font-semibold text-muted hover:bg-surface-2 hover:text-foreground"
+                        >
+                          Informe
+                        </Link>
+                      )}
                       {j.familiaEmail && (
                         <>
                           <Button variant="ghost" size="sm" onClick={() => setModal({ accion: "bloqueo", jugador: j })}>

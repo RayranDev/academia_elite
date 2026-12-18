@@ -166,7 +166,7 @@ export async function crearAcademiaElite(
   // seed crea las categorías con Prisma directo (no pasa por el service), así
   // que tiene que sembrar la fila él mismo.
   for (const cat of Object.values(cats)) {
-    const grupo = grupoEdadSemilla(cat.anioDesde, cat.anioHasta);
+    const grupo = grupoEdadSemilla(cat.anioDesde, cat.anioHasta, new Date().getFullYear());
     await db.categoriaRangoFisico.create({
       data: {
         escuelaId: escuela.id,
@@ -245,7 +245,7 @@ export async function crearAcademiaElite(
   // 6) Evaluaciones (2 por jugador activo, progresión) → cartas y ranking
   for (const { id, def } of creados) {
     if (def.estado === "PENDIENTE") continue; // sin evaluar todavía
-    const grupo = grupoEdadPorEdad(edadEnAnios(new Date(Date.UTC(def.anioNac, 4, 15))));
+    const grupo = grupoEdadPorEdad(edadEnAnios(new Date(Date.UTC(def.anioNac, 4, 15)), new Date()));
     // Primera evaluación más floja, la última en el nivel objetivo.
     const niveles = [Math.max(0.2, def.nivel - 0.18), def.nivel];
     for (let k = 0; k < niveles.length; k++) {

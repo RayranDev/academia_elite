@@ -450,8 +450,10 @@ familia se corrigieron (ver `TRAZABILIDAD.md` §65). Lo que sigue abierto:
       pero sin recibo (no hay un pago que numerar).
 - [ ] Reportes: evaluar porcentaje de recaudo, otros ingresos (rifas, ventas; hoy no hay dónde
       cargarlos) y cierre de mes. Validar la lista con el contador de una escuela.
-- [ ] Informe de progreso de un jugador por período (imprimible para la familia): propuesto,
-      sin aprobar. Si se hace, el chico se compara solo consigo mismo.
+- [ ] Informe de progreso: el super admin no lo tiene (ni en sesión de soporte), y la familia
+      bloqueada por mora no lo ve. Confirmar si ambas cosas están bien.
+- [ ] La ficha del jugador del DT (`/dt/jugadores/[id]`) abre por URL aunque el jugador esté
+      eliminado. El informe ya no.
 - [ ] Los manuales por módulo de cobranza (`docs/manuales/`) describen el desplegable de estados
       anterior: hay que actualizarlos y recapturar.
 - [ ] Morosos: sin contacto ni recordatorio a la familia; solo permite bloquear.

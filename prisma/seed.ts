@@ -213,7 +213,7 @@ async function main() {
   // crea las categorías con Prisma directo (no pasa por el service), así que
   // tiene que sembrar la fila él mismo.
   for (const cat of [sub10, sub12]) {
-    const grupo = grupoEdadSemilla(cat.anioDesde, cat.anioHasta);
+    const grupo = grupoEdadSemilla(cat.anioDesde, cat.anioHasta, new Date().getFullYear());
     await db.categoriaRangoFisico.create({
       data: {
         escuelaId: escuela.id,
@@ -402,7 +402,7 @@ async function main() {
   for (const jug of jugadoresCreados) {
     if (jug.index === 9) continue; // PENDIENTE: sin evaluaciones
     const vencido = jug.index === 8; // su última evaluación quedará "vencida"
-    const grupo = grupoEdadPorEdad(edadEnAnios(jug.fechaNacimiento));
+    const grupo = grupoEdadPorEdad(edadEnAnios(jug.fechaNacimiento, new Date()));
     const niveles = [0.45 + (jug.index % 3) * 0.05, 0.62 + (jug.index % 4) * 0.06];
 
     for (let k = 0; k < niveles.length; k++) {

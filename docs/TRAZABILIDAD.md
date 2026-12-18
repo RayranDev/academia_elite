@@ -2528,6 +2528,19 @@ comprobante para la familia.
 - De paso: `Card` ignoraba `p-0`/`p-4` en toda la app (`cn` solo concatena clases), y el ranking
   decía "Heroe" sin tilde.
 
+## 67. Informe de progreso del jugador (2026-12-17)
+
+No había forma de mostrarle a una familia cómo cambió su hijo entre dos fechas.
+
+- `/dt/jugadores/[id]/informe`, `/escuela/jugadores/[id]/informe` y `/jugador/informe`, con un
+  mismo componente imprimible. Cartas "antes" y "ahora", puntajes, medidas, asistencia,
+  partidos, logros, objetivos y comentarios visibles del DT.
+- Compara al jugador solo consigo mismo. En las pruebas por tiempo, bajar es mejorar; una baja
+  no se destaca en rojo, y un objetivo vencido sin cumplir no se muestra.
+- No necesitó cambios de esquema. El comentario del DT es una observación visible para la
+  familia, sin evento.
+- CI venía en rojo por un aviso crítico de `cross-spawn` (transitivo); se actualizó el lockfile.
+
 ## Observaciones abiertas (no bloquean, registradas para no perderlas)
 
 > Sin observaciones abiertas. La de `auth.ts` (mover el provider Credentials a

@@ -94,7 +94,7 @@ async function main() {
 
   let creadas = 0;
   for (const categoria of categorias) {
-    const grupo = grupoEdadSemilla(categoria.anioDesde, categoria.anioHasta);
+    const grupo = grupoEdadSemilla(categoria.anioDesde, categoria.anioHasta, new Date().getFullYear());
     const valoresEfectivos = await valoresEfectivosDeEscuela(categoria.escuelaId);
     const rangos = rangosDesdeParametros(valoresEfectivos, grupo);
     const fila = filaDesdeRangos(rangos);

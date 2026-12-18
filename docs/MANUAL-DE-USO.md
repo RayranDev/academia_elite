@@ -106,6 +106,8 @@ equipo y viven en [ACADEMIA-ELITE-DEMO.md](ACADEMIA-ELITE-DEMO.md), no acá.
     y compártelos con las familias.
 11. **Anuncios**: publica anuncios globales o por categoría; marca "mostrar al
     jugador" para que aparezcan como noticia del club.
+12. **Informe de progreso**: en Jugadores → **"Informe"**, el recorrido de un
+    jugador entre dos fechas, listo para imprimir o guardar en PDF (ver abajo).
 
 > **El dashboard** (`/escuela`) resume las dos mitades: arriba lo deportivo
 > (jugadores activos, OVR promedio, evaluaciones vencidas, asistencia) y abajo la
@@ -139,7 +141,8 @@ equipo y viven en [ACADEMIA-ELITE-DEMO.md](ACADEMIA-ELITE-DEMO.md), no acá.
 5. **Ficha del jugador**: además del historial de evaluaciones, ahí ves el
    **historial de observaciones** que cargaste sobre ese jugador (visibles a
    la familia o privadas), y podés fijarle un objetivo de desarrollo (stat +
-   valor meta + fecha).
+   valor meta + fecha). Desde ahí también abrís su **Informe de progreso** y
+   dejás un **comentario para la familia** que sale en ese informe.
 6. **Calendario**: crea entrenamientos (con repetición semanal) y partidos; en
    PARTIDO elegís vos la convocatoria, en ENTRENAMIENTO se convoca automática-
    mente todo el plantel activo de la categoría.
@@ -186,6 +189,26 @@ equipo y viven en [ACADEMIA-ELITE-DEMO.md](ACADEMIA-ELITE-DEMO.md), no acá.
 10. **Pagos**: cómo pagarle a la escuela, reportar un pago y, al final, el
     **estado de cuenta** de cada hijo con el recibo de cada pago (también los que
     registró la escuela). Sigue disponible aunque la cuenta esté bloqueada por mora.
+11. **Informe de progreso**: en Inicio → Evolución → **"Ver el informe de
+    progreso para imprimir"**.
+
+### El informe de progreso
+
+Lo ven la escuela, el DT (de sus categorías) y la familia (de sus hijos). Por
+defecto muestra los últimos 90 días; se puede elegir otro rango.
+
+- Compara al jugador **solo consigo mismo**: no hay promedios ni rankings.
+- "Antes" es la última evaluación anterior al rango (o la primera dentro de él) y
+  "Ahora", la última hasta la fecha final. Las mejoras van en verde; una baja no
+  se pinta de rojo.
+- Las cartas son las **medidas** en cada evaluación: no suman los puntos de MEN
+  por asistencia que muestra la carta del inicio. Cada puntaje usa las exigencias
+  de la categoría en la fecha de la prueba.
+- Un objetivo figura cumplido solo si se alcanzó antes de su fecha límite, y un
+  partido cuenta como jugado si no se lo marcó ausente.
+- Trae asistencia, partidos, logros, objetivos cumplidos o en curso y los
+  comentarios del DT marcados como visibles para la familia. Las observaciones
+  privadas de la evaluación **no** salen.
 
 ## Preguntas frecuentes
 

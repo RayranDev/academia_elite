@@ -106,8 +106,8 @@ export function grupoEdadPorEdad(edadAnios: number): GrupoEdad {
   return "SUB16";
 }
 
-/** Edad en años a una fecha de referencia. */
-export function edadEnAnios(fechaNacimiento: Date, ref: Date = new Date()): number {
+/** Edad en años a una fecha de referencia (la pone quien llama: el motor es puro). */
+export function edadEnAnios(fechaNacimiento: Date, ref: Date): number {
   let edad = ref.getFullYear() - fechaNacimiento.getFullYear();
   const m = ref.getMonth() - fechaNacimiento.getMonth();
   if (m < 0 || (m === 0 && ref.getDate() < fechaNacimiento.getDate())) edad--;
@@ -132,7 +132,7 @@ export interface FilaRangoFisico {
 }
 
 /** `inverso` es propio de cada prueba (no editable), igual en todo grupo. */
-const INVERSO_PRUEBA: Record<PruebaFisica, boolean> = {
+export const INVERSO_PRUEBA: Record<PruebaFisica, boolean> = {
   sprint30mSeg: RANGOS_POR_GRUPO.SUB16.sprint30mSeg.inverso,
   saltoVerticalCm: RANGOS_POR_GRUPO.SUB16.saltoVerticalCm.inverso,
   agilidadIllinoisSeg: RANGOS_POR_GRUPO.SUB16.agilidadIllinoisSeg.inverso,
@@ -189,7 +189,7 @@ export function filaDesdeRangos(rangos: RangosFisicos): FilaRangoFisico {
 export function grupoEdadSemilla(
   anioDesde: number | null,
   anioHasta: number | null,
-  anioReferencia: number = new Date().getFullYear(),
+  anioReferencia: number,
 ): GrupoEdad {
   if (anioDesde == null || anioHasta == null) return "SUB16";
   const edad = anioReferencia - (anioDesde + anioHasta) / 2;
