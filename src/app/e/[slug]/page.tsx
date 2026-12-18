@@ -156,6 +156,10 @@ function EnConstruccion({
   );
 }
 
+function hayContacto(data: LandingPublicaDTO) {
+  return Boolean(data.whatsappUrl || data.email || data.instagramUrl);
+}
+
 function NavLinks({ data }: { data: LandingPublicaDTO }) {
   return (
     <nav className="hidden items-center gap-5 text-xs font-semibold text-muted sm:flex">
@@ -175,9 +179,11 @@ function NavLinks({ data }: { data: LandingPublicaDTO }) {
           Instalaciones
         </a>
       )}
-      <a href="#contacto" className="hover:text-foreground">
-        Contacto
-      </a>
+      {hayContacto(data) && (
+        <a href="#contacto" className="hover:text-foreground">
+          Contacto
+        </a>
+      )}
     </nav>
   );
 }
@@ -360,7 +366,7 @@ function Instalaciones({ sedes }: { sedes: SedePublicaDTO[] }) {
 }
 
 function Contacto({ data }: { data: LandingPublicaDTO }) {
-  if (!data.whatsappUrl && !data.email && !data.instagramUrl) return null;
+  if (!hayContacto(data)) return null;
   return (
     <section id="contacto" className="border-t border-subtle px-6 py-16">
       <div className="mx-auto max-w-2xl text-center">
