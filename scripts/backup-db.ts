@@ -6,7 +6,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient, Prisma } from "../src/generated/prisma/client";
 
 /**
- * Backup lógico de TODA la base (40 modelos) antes de correr las migraciones
+ * Backup lógico de TODA la base (45 modelos) antes de correr las migraciones
  * de "categorías: años opcionales + calibración física por categoría real".
  * Un findMany() por modelo -> un JSON por tabla. No es un pg_dump binario
  * (no está instalado en este entorno) pero alcanza para restaurar filas si
@@ -37,6 +37,7 @@ const MODELOS = [
   "ProgresoSemanal", "Lead", "LeadNota", "ParametroFormula", "FondoCarta",
   "FondoDesbloqueado", "ParametroEscuela", "AuditLog", "Membresia", "Arancel",
   "DescuentoRegla", "JugadorDescuento", "Staff", "Egreso", "SoporteSesion",
+  "CategoriaRangoFisico", "ConceptoCobro", "Pago", "PagoMedio", "PagoAplicacion",
 ];
 
 function delegateName(modelo: string): string {
