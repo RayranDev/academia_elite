@@ -111,7 +111,6 @@ describe("alta de cuota — MembresiasPanel + ConceptoSelect", () => {
           conceptoId: "cpt_mensualidad",
           monto: "45000",
           descuento: "",
-          estado: "PENDIENTE",
         }),
       ),
     );
@@ -125,7 +124,7 @@ describe("alta de cuota — MembresiasPanel + ConceptoSelect", () => {
   it("falla con el mensaje del dominio si falta el concepto", () => {
     const r = membresiaSchema.safeParse(
       membresiaDesdeFormData(
-        fd({ jugadorId: "jug_1", periodo: "2026-08", estado: "PENDIENTE" }),
+        fd({ jugadorId: "jug_1", periodo: "2026-08" }),
       ),
     );
     expect(r.success).toBe(false);

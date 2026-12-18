@@ -9,6 +9,7 @@ import { obtenerEscuela } from "@/repositories/escuela.repository";
 import { registrarAuditoria } from "@/services/audit.service";
 import { estadoEfectivo } from "@/lib/cobranza";
 import { diaDeISO, hoyISO } from "@/lib/fecha-calendario";
+import { datosDelCobro } from "@/services/membresia.service";
 import { ESTADOS_MEMBRESIA } from "@/lib/validators/membresia";
 
 /**
@@ -117,6 +118,7 @@ export async function exportarMembresias(
     const descuento = aNumero(m.descuento);
     const neto = monto == null ? null : monto - (descuento ?? 0);
     if (neto != null) totalNeto += neto;
+    const cobro = datosDelCobro(m);
     ws.addRow([
       protegerCelda(j ? `${j.apellido}, ${j.nombre}` : "—"),
       protegerCelda(j?.categoria.nombre ?? "—"),
@@ -134,9 +136,9 @@ export async function exportarMembresias(
       // `diaEscuelaDe` (que sí espera un instante) corría la fecha un día para
       // atrás en Colombia, porque medianoche UTC ya es la tarde del día
       // anterior ahí.
-      m.pagadaEn ? diaDeISO(m.pagadaEn.toISOString()) : "",
-      m.medioPago ?? "",
-      protegerCelda(m.referenciaPago ?? ""),
+      cobro.pagadaEn ? diaDeISO(cobro.pagadaEn) : "",
+      cobro.medioPago ?? "",
+      protegerCelda(cobro.referenciaPago ?? ""),
       bloqueado ? "Bloqueado" : "Activo",
     ]);
   }

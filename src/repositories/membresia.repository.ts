@@ -56,8 +56,26 @@ export function listarMembresias(
     where: { AND: condicionesMembresia(escuelaId, filtros) },
     orderBy: [{ periodo: "desc" }],
     // El nombre del concepto viaja con la fila: es lo que muestra la tabla, y
-    // resolverlo aparte obligaría a un segundo query por página.
-    include: { conceptoCobro: { select: { id: true, nombre: true } } },
+    // resolverlo aparte obligaría a un segundo query por página. Lo mismo el
+    // pago que la cubre hoy (a lo sumo uno activo, por el índice único parcial):
+    // es la fuente de verdad del cobro.
+    include: {
+      conceptoCobro: { select: { id: true, nombre: true } },
+      aplicaciones: {
+        where: { activa: true },
+        select: {
+          pago: {
+            select: {
+              id: true,
+              estado: true,
+              fechaPago: true,
+              medios: { select: { medio: true, referencia: true } },
+              _count: { select: { aplicaciones: true } },
+            },
+          },
+        },
+      },
+    },
     skip: filtros.skip,
     take: filtros.take,
   });
@@ -70,39 +88,37 @@ export function contarMembresias(escuelaId: string, filtros: FiltrosMembresia = 
 }
 
 export function obtenerMembresia(escuelaId: string, id: string) {
-  return db.membresia.findFirst({ where: { id, escuelaId } });
+  return db.membresia.findFirst({
+    where: { id, escuelaId },
+    include: {
+      aplicaciones: {
+        where: { activa: true },
+        select: { pago: { select: { id: true, estado: true } } },
+      },
+    },
+  });
 }
 
 /**
- * Crea o actualiza la cuota de un jugador para un período y concepto. Upsert
- * atómico sobre el unique (escuelaId, jugadorId, periodo, conceptoId) — sin
- * condición de carrera.
+ * Crea la cuota de un jugador para un período y concepto, o corrige su precio.
+ * Nunca toca el estado: una cuota nace PENDIENTE y solo la mueve un cobro.
+ *
+ * Devuelve `false` sin escribir nada si la cuota ya está saldada o tiene un
+ * pago encima y el precio que llega es distinto: cambiarlo dejaría el pago
+ * registrado sin coincidir con lo que la cuota dice que costó.
+ *
+ * Lee antes de escribir, en la misma transacción. El `where` va escrito entero
+ * en cada llamada y no extraído a una variable: el test guardián de aislamiento
+ * (`tests/unit/aislamiento-tenant.test.ts`) lee el código, y con la clave en una
+ * variable no puede ver el `escuelaId`.
  */
-export function upsertMembresia(
+export function guardarCuota(
   escuelaId: string,
   jugadorId: string,
   periodo: string,
   conceptoId: string,
-  data: { monto: number | null; descuento: number | null; estado: string },
-) {
-  // Las columnas del pago se derivan del estado, igual que en
-  // `registrarPagoMembresia`. Antes esta ruta escribía solo monto/descuento/
-  // estado y las dejaba como estaban, con dos consecuencias que la UI mostraba
-  // tal cual:
-  //   * PAGADA -> PENDIENTE dejaba el comprobante colgado: la fila decía
-  //     "Pendiente" y al lado "pagada el 3/8 · Nequi", y el export lo bajaba así
-  //     a la planilla que alguien concilia contra el banco.
-  //   * PENDIENTE -> PAGADA marcaba el estado sin sellar `pagadaEn`, y la caja
-  //     neta suma por `pagadaEn`: ese pago no existía para el reporte.
-  //
-  // Pero al quedarse PAGADA hay que CONSERVAR lo que ya estaba: este formulario
-  // no pide medio ni referencia (los pide el de cambiar estado), así que
-  // recalcularlos desde cero al corregir un monto borraba el comprobante y movía
-  // el pago al mes de hoy. Por eso lee la fila antes de escribirla, en la misma
-  // transacción.
-  // El `where` va escrito entero en cada llamada y no extraído a una variable:
-  // el test guardián de aislamiento (`tests/unit/aislamiento-tenant.test.ts`)
-  // lee el código, y con la clave en una variable no puede ver el `escuelaId`.
+  precio: { monto: number | null; descuento: number | null },
+): Promise<boolean> {
   return db.$transaction(async (tx) => {
     const actual = await tx.membresia.findUnique({
       where: {
@@ -113,9 +129,28 @@ export function upsertMembresia(
           conceptoId,
         },
       },
+      include: { aplicaciones: { where: { activa: true }, select: { pagoId: true } } },
     });
-    const fila = { ...data, ...pagoConservando(data.estado, actual) };
-    return tx.membresia.upsert({
+    if (actual) {
+      if (actual.estado === "PAGADA" || actual.aplicaciones.length > 0) {
+        const igual = (a: { toString(): string } | null, b: number | null) =>
+          (a == null ? null : Number(a.toString())) === b;
+        return igual(actual.monto, precio.monto) && igual(actual.descuento, precio.descuento);
+      }
+      // La condición se repite en la escritura: un cobro que entre entre la
+      // lectura y este punto no puede quedar con el precio cambiado.
+      const { count } = await tx.membresia.updateMany({
+        where: {
+          id: actual.id,
+          escuelaId,
+          estado: { not: "PAGADA" },
+          aplicaciones: { none: { activa: true } },
+        },
+        data: precio,
+      });
+      return count > 0;
+    }
+    await tx.membresia.upsert({
       where: {
         escuelaId_jugadorId_periodo_conceptoId: {
           escuelaId,
@@ -124,65 +159,33 @@ export function upsertMembresia(
           conceptoId,
         },
       },
-      update: fila,
-      create: { escuelaId, jugadorId, periodo, conceptoId, ...fila },
+      update: precio,
+      create: { escuelaId, jugadorId, periodo, conceptoId, ...precio },
     });
+    return true;
   });
 }
 
-/** Registro del pago que ya tenía una cuota (null si es alta). */
-interface PagoGuardado {
-  pagadaEn: Date | null;
-  medioPago: string | null;
-  referenciaPago: string | null;
-}
-
 /**
- * Columnas del pago para un estado, conservando lo ya registrado.
- *
- * Si sigue PAGADA no se toca nada de lo que había: `pagadaEn` mantiene la fecha
- * REAL del pago (no la de la corrección) y el comprobante sobrevive. Solo se
- * sella `pagadaEn` cuando la cuota pasa a PAGADA sin tenerla.
- *
- * Al salir de PAGADA se limpian las tres: un comprobante colgado de una cuota
- * que ya no está paga no es un dato viejo, es un dato falso.
+ * Da por saldada una cuota que no mueve plata (beca total, neto 0): no hay pago
+ * que registrar porque no hubo ninguno. Todo lo demás se cobra con un `Pago`.
  */
-function pagoConservando(
-  estado: string,
-  actual: PagoGuardado | null,
-): PagoGuardado {
-  if (estado !== "PAGADA") {
-    return { pagadaEn: null, medioPago: null, referenciaPago: null };
-  }
-  return {
-    pagadaEn: actual?.pagadaEn ?? diaEscuelaComoUTC(),
-    medioPago: actual?.medioPago ?? null,
-    referenciaPago: actual?.referenciaPago ?? null,
-  };
-}
-
-/**
- * Marca el pago de una cuota. Sella `pagadaEn` solo al pasar a PAGADA; al salir
- * de PAGADA limpia el registro del pago para no dejar un comprobante colgado de
- * una cuota que ya no está paga.
- */
-export function registrarPagoMembresia(
-  escuelaId: string,
-  id: string,
-  estado: string,
-  pago: { medioPago: string | null; referenciaPago: string | null },
-) {
-  const pagada = estado === "PAGADA";
+export function saldarCuotaSinCosto(escuelaId: string, id: string) {
   return db.membresia.updateMany({
-    where: { id, escuelaId },
-    data: {
-      estado,
-      // Acá el medio y la referencia SÍ vienen del formulario, así que se
-      // escriben tal cual (a diferencia de `upsertMembresia`, que no los pide).
-      pagadaEn: pagada ? diaEscuelaComoUTC() : null,
-      medioPago: pagada ? pago.medioPago : null,
-      referenciaPago: pagada ? pago.referenciaPago : null,
-    },
+    where: { id, escuelaId, estado: { not: "PAGADA" }, aplicaciones: { none: { activa: true } } },
+    data: { estado: "PAGADA", pagadaEn: diaEscuelaComoUTC() },
+  });
+}
+
+/**
+ * Devuelve a PENDIENTE una cuota saldada SIN pago detrás (datos anteriores al
+ * libro de pagos, o becas). La condición viaja en el `where`: si mientras tanto
+ * le apareció un pago, no la toca y ese pago se anula por su camino.
+ */
+export function revertirCuotaSinPago(escuelaId: string, id: string) {
+  return db.membresia.updateMany({
+    where: { id, escuelaId, estado: "PAGADA", aplicaciones: { none: { activa: true } } },
+    data: { estado: "PENDIENTE", pagadaEn: null, medioPago: null, referenciaPago: null },
   });
 }
 

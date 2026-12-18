@@ -1,15 +1,15 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   registrarMembresiaAction,
-  cambiarEstadoMembresiaAction,
+  cobrarCuotaAction,
+  anularCobroAction,
 } from "@/actions/membresia.actions";
 import {
   ESTADOS_MEMBRESIA,
-  ESTADOS_EDITABLES,
   MEDIOS_PAGO,
   etiquetaEstado,
   etiquetaMedioPago,
@@ -21,8 +21,8 @@ import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { FechaCalendario } from "@/components/ui/FechaCalendario";
+import { useEnvioAccion } from "@/components/ui/useEnvioAccion";
 import { formatearMonto } from "@/lib/cobranza";
-import type { ActionResult } from "@/lib/action-result";
 import type { MembresiaDTO } from "@/services/membresia.service";
 
 const input =
@@ -50,20 +50,28 @@ export function MembresiasPanel({
   conceptos: ConceptoCobroDTO[];
 }) {
   const router = useRouter();
-  const [state, formAction, pending] = useActionState<ActionResult | undefined, FormData>(
-    async (_prev, fd) => {
-      const res = await registrarMembresiaAction(undefined, fd);
-      if (res.ok) router.refresh();
-      return res;
+  // `onSubmit` y no `<form action>`: React reiniciaría el formulario al volver
+  // con un error ("ya tiene un cobro") y habría que escribir todo otra vez.
+  const {
+    enviar,
+    pendiente: pending,
+    exito,
+    error,
+    limpiar,
+  } = useEnvioAccion((fd) => registrarMembresiaAction(undefined, fd), {
+    // Vacía monto y descuento: que la beca de un jugador no se cuele en la
+    // cuota del siguiente.
+    alExito: (_datos, form) => {
+      form.reset();
+      router.refresh();
     },
-    undefined,
-  );
+  });
 
   return (
     <div className="space-y-4">
       <Card>
-        <h2 className="mb-3 text-lg font-bold">Registrar / actualizar cobro</h2>
-        <form action={formAction} className="grid gap-3 sm:grid-cols-4">
+        <h2 className="mb-3 text-lg font-bold">Crear o corregir una cuota</h2>
+        <form onSubmit={enviar} onChange={limpiar} className="grid gap-3 sm:grid-cols-4">
           <div className="sm:col-span-2">
             <label className="mb-1 block text-xs text-muted" htmlFor="jugador-cobro">
               Jugador
@@ -114,34 +122,22 @@ export function MembresiasPanel({
               className={input}
             />
           </div>
-          <div>
-            <label className="mb-1 block text-xs text-muted" htmlFor="estado-cobro">
-              Estado
-            </label>
-            <select
-              id="estado-cobro"
-              name="estado"
-              defaultValue="PENDIENTE"
-              className={input}
-            >
-              {ESTADOS_EDITABLES.map((e) => (
-                <option key={e} value={e}>{etiquetaEstado(e)}</option>
-              ))}
-            </select>
-          </div>
           <div className="flex items-end">
             <Button type="submit" disabled={pending} className="w-full">
-              {pending ? "Guardando…" : "Guardar cobro"}
+              {pending ? "Guardando…" : "Guardar cuota"}
             </Button>
           </div>
         </form>
-        {state && !state.ok && (
-          <p className="mt-2 text-sm text-alerta" role="alert">{state.error}</p>
+        {error && (
+          <p className="mt-2 text-sm text-alerta" role="alert">{error}</p>
+        )}
+        {exito && !pending && (
+          <p className="mt-2 text-sm text-pitch" role="status">Cuota guardada.</p>
         )}
         <p className="mt-2 text-xs text-muted">
-          El período usa el mes seleccionado (AAAA-MM). Volver a guardar el mismo
-          jugador, mes y concepto actualiza el cobro existente. El descuento
-          (beca, hermano) se resta del monto en el total.
+          Guardar de nuevo el mismo jugador, mes y concepto corrige el monto de
+          esa cuota. El descuento (beca, hermano) se resta del total. Aquí no se
+          cobra: usa «Cobrar» en la tabla.
         </p>
       </Card>
 
@@ -162,7 +158,7 @@ export function MembresiasPanel({
                 <th className="px-4 py-2">Neto</th>
                 <th className="px-4 py-2">Estado</th>
                 <th className="px-4 py-2">Pago</th>
-                <th className="px-4 py-2">Cambiar</th>
+                <th className="px-4 py-2">Cobro</th>
               </tr>
             </thead>
             <tbody>
@@ -170,7 +166,7 @@ export function MembresiasPanel({
                 <tr key={m.id} className="border-b border-subtle/50">
                   <td className="px-4 py-2">{m.jugadorNombre}</td>
                   <td className="px-4 py-2 text-muted">{m.categoriaNombre}</td>
-                  <td className="px-4 py-2 tabular">{m.periodo}</td>
+                  <td className="whitespace-nowrap px-4 py-2 tabular">{m.periodo}</td>
                   <td className="px-4 py-2 text-muted">
                     {m.conceptoNombre}
                   </td>
@@ -203,7 +199,9 @@ export function MembresiasPanel({
                     )}
                   </td>
                   <td className="px-4 py-2 text-xs text-muted">
-                    {m.pagadaEn ? (
+                    {m.cobro?.estado === "REPORTADO" ? (
+                      "La familia reportó un pago"
+                    ) : m.pagadaEn ? (
                       <>
                         {/* `pagadaEn` es día de almanaque (viene de `Pago.fechaPago`,
                             que se guarda a medianoche UTC), no un instante — con
@@ -211,7 +209,9 @@ export function MembresiasPanel({
                             criterio que BandejaPagos/HistorialPagos. */}
                         <FechaCalendario iso={m.pagadaEn} formato="d MMM yyyy" />
                         {m.medioPago && (
-                          <span className="ml-1">· {etiquetaMedioPago(m.medioPago)}</span>
+                          <span className="ml-1">
+                            · {m.medioPago.split(" + ").map(etiquetaMedioPago).join(" + ")}
+                          </span>
                         )}
                         {m.referenciaPago && (
                           <span className="ml-1 opacity-70">
@@ -223,8 +223,8 @@ export function MembresiasPanel({
                       "—"
                     )}
                   </td>
-                  <td className="px-4 py-2">
-                    <CambiarEstado membresiaId={m.id} estadoActual={m.estadoGuardado} />
+                  <td className="whitespace-nowrap px-4 py-2">
+                    <AccionesCuota cuota={m} />
                   </td>
                 </tr>
               ))}
@@ -236,41 +236,33 @@ export function MembresiasPanel({
   );
 }
 
+const BOTON_TEXTO = "text-xs font-semibold hover:underline disabled:opacity-50";
+
 /**
- * Cambio de estado de un cobro. Marcar PAGADA abre un paso extra para registrar
- * medio y comprobante: sin eso queda un "pagada" que después nadie puede
- * conciliar contra el banco. Los otros estados se aplican directo.
+ * Lo que se puede hacer con una cuota según su cobro. El estado no se elige a
+ * mano: cobrar registra un pago (y de ahí sale "Pagada"), y deshacer es anular
+ * con motivo. Un desplegable de estados dejaba plata sin rastro y cuotas que no
+ * se podían volver a cobrar.
  */
-function CambiarEstado({
-  membresiaId,
-  estadoActual,
-}: {
-  membresiaId: string;
-  estadoActual: string;
-}) {
+function AccionesCuota({ cuota }: { cuota: MembresiaDTO }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const [cobrando, setCobrando] = useState(false);
+  const [paso, setPaso] = useState<"cobrar" | "anular" | null>(null);
   const [medioPago, setMedioPago] = useState<string>(MEDIOS_PAGO[0]);
   const [referencia, setReferencia] = useState("");
+  const [motivo, setMotivo] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const estaEntreEditables = (ESTADOS_EDITABLES as readonly string[]).includes(
-    estadoActual,
-  );
 
-  function enviar(estado: string, pago?: { medio: string; referencia: string }) {
+  function enviar(accion: typeof cobrarCuotaAction, campos: Record<string, string>) {
     const fd = new FormData();
-    fd.set("membresiaId", membresiaId);
-    fd.set("estado", estado);
-    if (pago) {
-      fd.set("medioPago", pago.medio);
-      fd.set("referenciaPago", pago.referencia);
-    }
+    fd.set("membresiaId", cuota.id);
+    for (const [clave, valor] of Object.entries(campos)) fd.set(clave, valor);
     startTransition(async () => {
-      const res = await cambiarEstadoMembresiaAction(undefined, fd);
+      const res = await accion(undefined, fd);
       if (res.ok) {
-        setCobrando(false);
+        setPaso(null);
         setReferencia("");
+        setMotivo("");
         setError(null);
         router.refresh();
       } else {
@@ -279,24 +271,37 @@ function CambiarEstado({
     });
   }
 
-  function alElegir(estado: string) {
-    if (estado === estadoActual) return;
-    if (estado === "PAGADA") {
-      setCobrando(true);
-      return;
-    }
-    enviar(estado);
+  function cerrar() {
+    setPaso(null);
+    setError(null);
   }
 
-  if (cobrando) {
+  const campo =
+    "rounded-lg border border-subtle bg-surface-2 px-2 py-1 text-xs outline-none focus:border-brand";
+  const cancelar = (
+    <button type="button" onClick={cerrar} className="px-1 text-xs text-muted hover:text-foreground">
+      Cancelar
+    </button>
+  );
+  const aviso = error && <p className="text-xs text-alerta" role="alert">{error}</p>;
+
+  if (cuota.cobro?.estado === "REPORTADO") {
+    return (
+      <Link href="/escuela/pagos?estado=REPORTADO" className="text-xs font-semibold text-brand hover:underline">
+        Revisar en Pagos
+      </Link>
+    );
+  }
+
+  if (paso === "cobrar") {
     return (
       <div className="flex flex-col gap-1">
-        <div className="flex items-center gap-1">
+        <div className="flex flex-wrap items-center gap-1">
           <select
             value={medioPago}
             onChange={(e) => setMedioPago(e.target.value)}
             aria-label="Medio de pago"
-            className="rounded-lg border border-subtle bg-surface-2 px-2 py-1 text-xs outline-none focus:border-brand"
+            className={campo}
           >
             {MEDIOS_PAGO.map((m) => (
               <option key={m} value={m}>{etiquetaMedioPago(m)}</option>
@@ -308,58 +313,100 @@ function CambiarEstado({
             placeholder="Comprobante"
             aria-label="Referencia o comprobante del pago"
             maxLength={60}
-            className="w-28 rounded-lg border border-subtle bg-surface-2 px-2 py-1 text-xs outline-none focus:border-brand"
+            className={`w-28 ${campo}`}
           />
           <Button
             type="button"
             disabled={pending}
-            onClick={() => enviar("PAGADA", { medio: medioPago, referencia })}
+            onClick={() =>
+              enviar(cobrarCuotaAction, {
+                medioPago,
+                referenciaPago: referencia,
+                netoEsperado: String(cuota.neto),
+              })
+            }
             className="px-2 py-1 text-xs"
           >
-            {pending ? "…" : "Cobrar"}
+            {pending ? "Cobrando…" : `Cobrar ${formatearMonto(cuota.neto ?? 0)}`}
           </Button>
-          <button
-            type="button"
-            onClick={() => {
-              setCobrando(false);
-              setError(null);
-            }}
-            className="px-1 text-xs text-muted hover:text-foreground"
-          >
-            Cancelar
-          </button>
+          {cancelar}
         </div>
-        {error && (
-          <p className="text-xs text-alerta" role="alert">{error}</p>
-        )}
+        {aviso}
       </div>
     );
   }
 
-  return (
-    <div className="flex flex-col gap-1">
-      <select
-        value={estadoActual}
-        disabled={pending}
-        onChange={(e) => alElegir(e.target.value)}
-        aria-label="Cambiar estado del cobro"
-        className="rounded-lg border border-subtle bg-surface-2 px-2 py-1 text-xs outline-none focus:border-brand"
-      >
-        {/* VENCIDA no se ofrece: se deriva de que el mes cerró sin pago (A.3).
-            Pero si la cuota YA tiene guardado un estado que no está entre las
-            opciones (datos previos, o el seed), hay que renderizarlo igual: un
-            `value` sin `<option>` deja el select en blanco al lado de un badge
-            que sí dice "Vencida". Se muestra deshabilitado. */}
-        {!estaEntreEditables && (
-          <option value={estadoActual} disabled>
-            {etiquetaEstado(estadoActual)}
-          </option>
+  if (paso === "anular") {
+    return (
+      <div className="flex flex-col gap-1">
+        {(cuota.cobro?.cuotas ?? 0) > 1 && (
+          <p className="text-xs text-alerta">
+            Este pago cubre {cuota.cobro?.cuotas} cuotas: se reabren todas.
+          </p>
         )}
-        {ESTADOS_EDITABLES.map((e) => (
-          <option key={e} value={e}>{etiquetaEstado(e)}</option>
-        ))}
-      </select>
-      {error && <p className="text-xs text-alerta" role="alert">{error}</p>}
+        <div className="flex flex-wrap items-center gap-1">
+          <input
+            autoFocus
+            value={motivo}
+            onChange={(e) => setMotivo(e.target.value)}
+            placeholder="Motivo"
+            aria-label="Motivo de la anulación"
+            maxLength={300}
+            className={`w-40 ${campo}`}
+          />
+          <button
+            type="button"
+            disabled={pending || motivo.trim().length < 3}
+            onClick={() =>
+              enviar(anularCobroAction, { motivo, pagoId: cuota.cobro?.pagoId ?? "" })
+            }
+            className={`${BOTON_TEXTO} text-alerta`}
+          >
+            {pending ? "Anulando…" : "Confirmar anulación"}
+          </button>
+          {cancelar}
+        </div>
+        {aviso}
+      </div>
+    );
+  }
+
+  // Un pago aprobado manda aunque la cuota no figure pagada (dato que dejaba el
+  // desplegable anterior): anularlo es lo que la destraba.
+  if (cuota.estado === "PAGADA" || cuota.cobro) {
+    return (
+      <div className="flex flex-col items-start gap-1">
+        {cuota.estado !== "PAGADA" && (
+          <p className="text-xs text-alerta">Tiene un pago aprobado sin cerrar.</p>
+        )}
+        <button type="button" onClick={() => setPaso("anular")} className={`${BOTON_TEXTO} text-alerta`}>
+          Anular cobro
+        </button>
+      </div>
+    );
+  }
+
+  if (cuota.neto == null) {
+    return <span className="text-xs text-muted">Falta el monto</span>;
+  }
+
+  return (
+    <div className="flex flex-col items-start gap-1">
+      {cuota.neto > 0 ? (
+        <button type="button" onClick={() => setPaso("cobrar")} className={`${BOTON_TEXTO} text-brand`}>
+          Cobrar
+        </button>
+      ) : (
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() => enviar(cobrarCuotaAction, { netoEsperado: "0" })}
+          className={`${BOTON_TEXTO} text-brand`}
+        >
+          {pending ? "Guardando…" : "Dar por saldada"}
+        </button>
+      )}
+      {aviso}
     </div>
   );
 }

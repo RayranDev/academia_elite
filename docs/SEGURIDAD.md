@@ -168,7 +168,8 @@ Leyenda: **S** sesión/AuthCtx · **R** requireRole · **Z** Zod · **T** tenant
 | **sesión** · iniciar/cerrarSesión, asistencia viva, gol/tarjeta en vivo, observación (DT) | ✓ | ✓ | ✓ | ✓⁴ ¹¹ | ✓ | ✓ | — | — |
 | **soporte** · abrir/habilitar escritura/cerrar sesión de soporte (SA) | ✓ | ✓ | ✓ | ✓⁶ | ✓ | ✓ | ✓ | — |
 | **cobranza** · registrarMembresia (Escuela) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | — |
-| **cobranza** · cambiarEstadoMembresia / registrar pago (Escuela) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | — |
+| **cobranza** · cobrarCuota / anularCobro / registrar pago (Escuela) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | — |
+| **cobranza** · guardarDatosPago (Escuela; auditado con el texto) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | — |
 | **cobranza** · generarCuotasDelPeriodo (Escuela) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | — |
 | **cobranza** · crear/desactivarArancel (Escuela) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | — |
 | **cobranza** · registrar/eliminarEgreso (Escuela) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | — |

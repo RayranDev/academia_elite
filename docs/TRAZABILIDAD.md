@@ -2488,6 +2488,27 @@ migraciones.
     para, y el código por correo tiene contador propio. Compromiso aceptado, números sin cambios.
   - Comentario de `verificarOtp` corregido (el tope vive en `authorize`).
 
+## 65. Cobros: un solo camino para la plata (2026-12-17)
+
+Del recorrido del ERP por rol salieron cuatro problemas de dinero. Cambios:
+
+- **Un solo camino para cobrar.** "Cobrar" en Membresías crea un `Pago` aprobado, igual que la
+  pantalla de Pagos. Desaparece el desplegable de estados; deshacer es **anular con motivo**.
+  Una beca total (neto 0) se da por saldada sin pago.
+- **Sin cuotas trabadas.** Una cuota pendiente con un pago aprobado activo (lo que dejaba el
+  desplegable) se destraba anulando. No se corrigen datos por migración: la decisión es de la
+  escuela.
+- **Precio congelado** en cuotas pagadas o con pago encima. Cobrar y anular rechazan una pantalla
+  desactualizada.
+- **La bandeja y el historial dicen de qué jugador** es cada pago.
+- **Datos de pago** (`Escuela.datosPago`, migración `20261217120000_escuela_datos_pago`): los
+  escribe la escuela en Pagos y los ven sus familias.
+- De paso: las fechas por defecto de los formularios de pago usaban el día UTC (rechazo por
+  "fecha futura" después de las 19:00 en Colombia), y un error del servidor desmarcaba las
+  cuotas elegidas. Reportar la última cuota no mostraba confirmación.
+- Cobros anteriores al libro de pagos: siguen visibles; al anularlos, la fecha, el medio y la
+  referencia quedan en el AuditLog.
+
 ## Observaciones abiertas (no bloquean, registradas para no perderlas)
 
 > Sin observaciones abiertas. La de `auth.ts` (mover el provider Credentials a

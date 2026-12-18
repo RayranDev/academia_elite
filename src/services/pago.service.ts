@@ -15,6 +15,10 @@ import {
   rechazarPago as rechazarPagoRepo,
   anularPago as anularPagoRepo,
 } from "@/repositories/pago.repository";
+import {
+  obtenerDatosPagoEscuela,
+  actualizarDatosPagoEscuela,
+} from "@/repositories/escuela.repository";
 import { listarHijos, obtenerJugadoresMinimos } from "@/repositories/jugador.repository";
 import { netoCuota, estadoEfectivo } from "@/lib/cobranza";
 import { detectarTipoImagen, procesarComprobante } from "@/lib/foto/process";
@@ -138,6 +142,7 @@ export interface PagoMedioDTO {
 export interface PagoAplicacionDTO {
   membresiaId: string;
   jugadorId: string;
+  jugadorNombre: string;
   periodo: string;
   conceptoNombre: string;
   monto: number;
@@ -157,6 +162,13 @@ export interface PagoDTO {
   aplicaciones: PagoAplicacionDTO[];
 }
 
+/** `Membresia` no tiene relación a `Jugador`: los nombres se resuelven aparte. */
+function nombresPorJugador(
+  jugadores: { id: string; nombre: string; apellido: string }[],
+): Map<string, string> {
+  return new Map(jugadores.map((j) => [j.id, `${j.nombre} ${j.apellido}`]));
+}
+
 function aPagoDTO(p: {
   id: string;
   origen: string;
@@ -173,7 +185,7 @@ function aPagoDTO(p: {
     monto: Prisma.Decimal;
     membresia: { id: string; jugadorId: string; periodo: string; conceptoCobro: { nombre: string } };
   }[];
-}): PagoDTO {
+}, nombres: Map<string, string>): PagoDTO {
   return {
     id: p.id,
     origen: p.origen,
@@ -194,6 +206,7 @@ function aPagoDTO(p: {
     aplicaciones: p.aplicaciones.map((a) => ({
       membresiaId: a.membresiaId,
       jugadorId: a.membresia.jugadorId,
+      jugadorNombre: nombres.get(a.membresia.jugadorId) ?? "Jugador no disponible",
       periodo: a.membresia.periodo,
       conceptoNombre: a.membresia.conceptoCobro.nombre,
       monto: aNumero(a.monto) as number,
@@ -208,7 +221,8 @@ export async function misPagos(ctx: AuthContext): Promise<PagoDTO[]> {
   if (hijos.length === 0) return [];
   const escuelaId = hijos[0].escuelaId;
   const rows = await listarPagos(escuelaId, { reportadoPor: ctx.userId });
-  return rows.map(aPagoDTO);
+  const nombres = nombresPorJugador(hijos);
+  return rows.map((p) => aPagoDTO(p, nombres));
 }
 
 /**
@@ -468,8 +482,13 @@ export async function listarPagosEscuela(
     listarPagos(escuelaId, { estado: filtros.estado, skip, take: limit }),
     contarPagos(escuelaId, { estado: filtros.estado }),
   ]);
+  // Sin el nombre del jugador la escuela aprueba a ciegas.
+  const ids = [...new Set(rows.flatMap((p) => p.aplicaciones.map((a) => a.membresia.jugadorId)))];
+  const nombres = nombresPorJugador(
+    ids.length > 0 ? await obtenerJugadoresMinimos(escuelaId, ids) : [],
+  );
   return {
-    items: rows.map(aPagoDTO),
+    items: rows.map((p) => aPagoDTO(p, nombres)),
     total,
     page,
     limit,
@@ -595,4 +614,34 @@ export async function puedeVerComprobante(
   if (!esDueno && !esAdminDelTenant) return null;
 
   return { comprobanteUrl: medio.comprobanteUrl };
+}
+
+/**
+ * Cómo pagarle a la escuela. Lo leen sus familias y su administrador; nadie de
+ * afuera (no entra en la landing pública).
+ */
+export async function datosPagoEscuela(ctx: AuthContext): Promise<string | null> {
+  requireRole(ctx, ["ESCUELA_ADMIN", "JUGADOR"]);
+  const escuela = await obtenerDatosPagoEscuela(requireEscuela(ctx));
+  return escuela?.datosPago ?? null;
+}
+
+/**
+ * Publica o quita los datos de pago. Auditado con el texto completo: cambiar la
+ * cuenta a la que pagan las familias es la forma más directa de desviar plata.
+ */
+export async function guardarDatosPagoEscuela(
+  ctx: AuthContext,
+  datosPago: string | null,
+): Promise<void> {
+  requireRole(ctx, ["ESCUELA_ADMIN"]);
+  const escuelaId = requireEscuela(ctx);
+  await actualizarDatosPagoEscuela(escuelaId, datosPago);
+  await registrarAuditoria(ctx, {
+    accion: "ESCUELA_DATOS_PAGO",
+    entidad: "Escuela",
+    entidadId: escuelaId,
+    escuelaId,
+    motivo: datosPago ?? "(se quitaron los datos de pago)",
+  });
 }

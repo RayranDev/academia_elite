@@ -72,9 +72,12 @@ equipo y viven en [ACADEMIA-ELITE-DEMO.md](ACADEMIA-ELITE-DEMO.md), no acá.
      creadas, 13 ya existían").
    - Si una categoría no tiene precio cargado, esas cuotas se crean **sin monto**
      y te avisa cuántas, para que las completes a mano.
-   - **Marcar pagada** pide el **medio** (efectivo, transferencia, Nequi,
-     Daviplata) y el **comprobante**. Sin eso después no hay forma de conciliar
-     contra el banco ni de responder un reclamo.
+   - **Cobrar** pide el **medio** (efectivo, transferencia, Nequi, Daviplata) y
+     el **comprobante**, y deja un pago registrado en **Pagos**. No hay otro modo
+     de marcar una cuota como pagada: toda la plata queda en el mismo historial.
+     Una beca total (neto 0) se **da por saldada** sin pago.
+   - Una cuota pagada o con un pago en revisión **no cambia de monto**: primero
+     se anula el cobro.
    - **"Vencida" no se elige a mano**: una cuota pendiente se marca vencida sola
      cuando el mes cierra sin pago.
    - El **descuento** (beca, hermano) se resta del monto; el total y el export
@@ -83,6 +86,9 @@ equipo y viven en [ACADEMIA-ELITE-DEMO.md](ACADEMIA-ELITE-DEMO.md), no acá.
      vencidas o pendientes.
    - El bloqueo de acceso por mora se gestiona desde la **ficha del jugador**,
      no acá: la app te muestra la deuda, pero **no bloquea sola**.
+   - En **Pagos**, escribí los **datos de pago para las familias** (cuenta, Nequi,
+     dónde pagar en efectivo): es lo que ven antes de reportar un pago. Cada pago
+     de la bandeja muestra de qué jugador es.
 10. **Códigos**: genera códigos de invitación por categoría (usos + caducidad)
     y compártelos con las familias.
 11. **Anuncios**: publica anuncios globales o por categoría; marca "mostrar al
@@ -178,9 +184,9 @@ equipo y viven en [ACADEMIA-ELITE-DEMO.md](ACADEMIA-ELITE-DEMO.md), no acá.
 - **¿Puedo repetir "Generar cuotas del mes"?** Sí, sin riesgo: las que ya existen
   no se modifican. Sirve justamente para completar el mes cuando entró un jugador
   nuevo después de la primera corrida.
-- **Marqué una cuota como pagada por error.** Cambiala a pendiente: al salir de
-  "pagada" se borra también el medio de pago y el comprobante, para no dejar un
-  recibo colgado de una cuota que ya no está paga.
+- **Cobré una cuota por error.** Usá **Anular cobro** y escribí el motivo: el
+  pago queda como "Anulado" en el historial y la cuota vuelve a pendiente, lista
+  para cobrarse de nuevo. Si ese pago cubría varias cuotas, se reabren todas.
 - **¿Por qué veo un avatar y no la foto?** Falta el consentimiento o fue
   revocado.
 - **¿Por qué no veo la estadística de un partido?** Todavía no arrancó — se

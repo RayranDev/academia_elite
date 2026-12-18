@@ -25,6 +25,11 @@ const TONO: Record<string, "pitch" | "oro" | "alerta" | "neutral"> = {
   ANULADO: "neutral",
 };
 
+/** "Ana Ruiz" o "Ana Ruiz y Bruno Ruiz": de quién es la plata que se revisa. */
+function jugadoresDe(aplicaciones: { jugadorNombre: string }[]): string {
+  return [...new Set(aplicaciones.map((a) => a.jugadorNombre))].join(" y ");
+}
+
 const FILTRO_BASE =
   "rounded-lg border px-3 py-1.5 text-sm font-semibold transition-colors";
 
@@ -181,7 +186,7 @@ export function BandejaPagos({
                       checked={seleccionados.has(p.id)}
                       onChange={() => alternarSeleccion(p.id)}
                       onClick={(e) => e.stopPropagation()}
-                      aria-label="Seleccionar para aprobar en lote"
+                      aria-label={`Seleccionar el pago de ${jugadoresDe(p.aplicaciones)} para aprobar en lote`}
                     />
                   )}
                   <button
@@ -194,7 +199,8 @@ export function BandejaPagos({
                         {ETIQUETA_ESTADO_PAGO[p.estado as keyof typeof ETIQUETA_ESTADO_PAGO] ??
                           p.estado}
                       </Badge>
-                      <span className="tabular font-semibold">{formatearMonto(p.monto)}</span>
+                      <span className="font-semibold">{jugadoresDe(p.aplicaciones)}</span>
+                      <span className="tabular font-semibold">· {formatearMonto(p.monto)}</span>
                       <span className="text-muted">
                         · <FechaCalendario iso={p.fechaPago} formato="d MMM yyyy" />
                       </span>
@@ -221,7 +227,7 @@ export function BandejaPagos({
                         {p.aplicaciones.map((a) => (
                           <li key={a.membresiaId} className="flex justify-between text-muted">
                             <span>
-                              {a.conceptoNombre} · {a.periodo}
+                              {a.jugadorNombre} · {a.conceptoNombre} · {a.periodo}
                             </span>
                             <span className="tabular">{formatearMonto(a.monto)}</span>
                           </li>

@@ -1,8 +1,9 @@
 import { requireAuthContext } from "@/lib/auth/session";
-import { listarPagosEscuela } from "@/services/pago.service";
+import { datosPagoEscuela, listarPagosEscuela } from "@/services/pago.service";
 import { listarJugadoresParaSelector } from "@/services/gestion-jugadores.service";
 import { ESTADOS_PAGO } from "@/lib/validators/pago";
 import { BandejaPagos } from "@/components/escuela/BandejaPagos";
+import { DatosPagoForm } from "@/components/escuela/DatosPagoForm";
 import { RegistrarPagoEscuelaForm } from "@/components/escuela/RegistrarPagoEscuelaForm";
 
 /**
@@ -20,9 +21,10 @@ export default async function PagosPage({
   const estado = (ESTADOS_PAGO as readonly string[]).find((e) => e === estadoParam);
   const page = pageStr ? Math.max(1, parseInt(pageStr, 10) || 1) : 1;
 
-  const [pagos, jugadoresRes] = await Promise.all([
+  const [pagos, jugadoresRes, datosPago] = await Promise.all([
     listarPagosEscuela(ctx, { estado, page, limit: 20 }),
     listarJugadoresParaSelector(ctx),
+    datosPagoEscuela(ctx),
   ]);
 
   const jugadores = jugadoresRes.map((j) => ({
@@ -39,6 +41,7 @@ export default async function PagosPage({
         cancha) lo registras tú mismo y queda aprobado al instante.
       </p>
 
+      <DatosPagoForm datosPago={datosPago} />
       <RegistrarPagoEscuelaForm jugadores={jugadores} />
       <BandejaPagos pagos={pagos} estadoActual={estado} />
     </div>

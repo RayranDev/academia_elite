@@ -437,21 +437,15 @@ pueden pisarse la cola; "Pasar lista" no limpia `justificado` al marcar presente
 
 ## Recorrido del ERP (2026-12-17): escuela, familia y super admin
 
-Probado en el entorno QA. Nada de esto está corregido.
-
-**Graves (dinero)**
-
-- [ ] La bandeja de pagos no muestra de qué jugador es cada pago: se aprueba a ciegas.
-- [ ] Cambiar en Membresías el estado de una cuota que tiene un `Pago` aprobado deja el pago como
-      "Aprobado", la cuota "Pendiente" y sin poder volver a cobrarse (la aplicación sigue activa).
-- [ ] Marcar "Pagada" en Membresías no crea un `Pago`: la plata entra por dos caminos, uno sin
-      libro. Revertirla borra fecha y medio con un clic, sin confirmación.
-- [ ] "Guardar cobro" permite cambiar el monto de una cuota ya pagada (según el código).
+Probado en el entorno QA. Los cuatro problemas graves de dinero y los datos de pago para la
+familia se corrigieron (ver `TRAZABILIDAD.md` §65). Lo que sigue abierto:
 
 **Faltantes del producto**
 
-- [ ] La familia no ve a qué cuenta o número pagar.
-- [ ] Sin recibo ni estado de cuenta; lo cobrado desde Membresías no aparece en su historial.
+- [ ] Sin recibo ni estado de cuenta: el historial de la familia solo trae los pagos que ella
+      reportó, no los que registró la escuela.
+- [ ] Los manuales por módulo de cobranza (`docs/manuales/`) describen el desplegable de estados
+      anterior: hay que actualizarlos y recapturar.
 - [ ] Morosos: sin contacto ni recordatorio a la familia; solo permite bloquear.
 - [ ] La plataforma no registra lo que cada escuela paga por usarla (plan, vencimiento).
 
@@ -459,6 +453,6 @@ Probado en el entorno QA. Nada de esto está corregido.
 
 - [ ] Montos sin símbolo de moneda; la auditoría muestra códigos, sin persona ni escuela.
 - [ ] Insignia "Plata" casi ilegible en tema claro; "Dirección" mezcla voseo y tuteo
-      ("Bloqueá", "Tilda las cuotas... dinos cómo y desde cuándo queda en revisión").
+      ("Bloqueá" junto a textos en tuteo).
 - [ ] La historia de la carta le dice al chico "Bajó a Plata (-18)".
 - [ ] Sin recorrer: alta de eventos, anuncios, branding, descuentos, guardar un egreso.

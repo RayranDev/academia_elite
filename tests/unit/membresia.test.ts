@@ -1,7 +1,10 @@
 import { describe, it, expect } from "vitest";
 import {
   membresiaSchema,
-  cambiarEstadoMembresiaSchema,
+  cobrarCuotaSchema,
+  cobrarCuotaDesdeFormData,
+  anularCobroSchema,
+  anularCobroDesdeFormData,
   MEDIOS_PAGO,
 } from "@/lib/validators/membresia";
 
@@ -12,7 +15,6 @@ const base = {
   jugadorId: "jug_1",
   periodo: "2026-06",
   conceptoId: "cpt_mensualidad",
-  estado: "PENDIENTE" as const,
 };
 
 describe("membresiaSchema", () => {
@@ -64,11 +66,30 @@ describe("membresiaSchema", () => {
   });
 });
 
-describe("cambiarEstadoMembresiaSchema", () => {
-  const cambio = { membresiaId: "mem_1", estado: "PAGADA" as const };
+function fd(campos: Record<string, string>): FormData {
+  const f = new FormData();
+  for (const [k, v] of Object.entries(campos)) f.append(k, v);
+  return f;
+}
 
-  it("acepta el cambio sin datos de pago (medio y referencia son opcionales)", () => {
-    const r = cambiarEstadoMembresiaSchema.safeParse(cambio);
+describe("cobrarCuotaSchema", () => {
+  const cobro = { membresiaId: "mem_1", medioPago: "NEQUI", netoEsperado: "45000" };
+
+  it("el FormData de la tabla pasa el schema con sus datos", () => {
+    const r = cobrarCuotaSchema.safeParse(
+      cobrarCuotaDesdeFormData(fd({ ...cobro, referenciaPago: "  TRF-99812  " })),
+    );
+    expect(r.success).toBe(true);
+    if (r.success) {
+      expect(r.data.medioPago).toBe("NEQUI");
+      expect(r.data.referenciaPago).toBe("TRF-99812");
+    }
+  });
+
+  it("sin medio ni referencia queda en null (beca total: no entra plata)", () => {
+    const r = cobrarCuotaSchema.safeParse(
+      cobrarCuotaDesdeFormData(fd({ membresiaId: "mem_1", netoEsperado: "0" })),
+    );
     expect(r.success).toBe(true);
     if (r.success) {
       expect(r.data.medioPago).toBeNull();
@@ -78,38 +99,32 @@ describe("cambiarEstadoMembresiaSchema", () => {
 
   it("acepta cada medio de pago de la unión", () => {
     for (const m of MEDIOS_PAGO) {
-      expect(cambiarEstadoMembresiaSchema.safeParse({ ...cambio, medioPago: m }).success).toBe(true);
+      expect(cobrarCuotaSchema.safeParse({ ...cobro, medioPago: m }).success).toBe(true);
     }
   });
 
   it("rechaza un medio de pago fuera de la unión", () => {
-    expect(
-      cambiarEstadoMembresiaSchema.safeParse({ ...cambio, medioPago: "CRIPTO" }).success,
-    ).toBe(false);
+    expect(cobrarCuotaSchema.safeParse({ ...cobro, medioPago: "CRIPTO" }).success).toBe(false);
   });
 
-  it("sanitiza la referencia: es texto libre del usuario", () => {
-    expect(
-      cambiarEstadoMembresiaSchema.safeParse({
-        ...cambio,
-        referenciaPago: "<script>alert(1)</script>",
-      }).success,
-    ).toBe(false);
+  it("sanitiza y limita la referencia: es texto libre del usuario", () => {
+    for (const referenciaPago of ["<script>alert(1)</script>", "x".repeat(61)]) {
+      expect(cobrarCuotaSchema.safeParse({ ...cobro, referenciaPago }).success).toBe(false);
+    }
+  });
+});
 
-    const ok = cambiarEstadoMembresiaSchema.safeParse({
-      ...cambio,
-      referenciaPago: "  TRF-99812  ",
-    });
-    expect(ok.success).toBe(true);
-    if (ok.success) expect(ok.data.referenciaPago).toBe("TRF-99812");
+describe("anularCobroSchema", () => {
+  it("el FormData de la tabla pasa el schema", () => {
+    const r = anularCobroSchema.safeParse(
+      anularCobroDesdeFormData(fd({ membresiaId: "mem_1", motivo: "Se cargó dos veces" })),
+    );
+    expect(r.success).toBe(true);
   });
 
-  it("rechaza una referencia más larga que el límite", () => {
-    expect(
-      cambiarEstadoMembresiaSchema.safeParse({
-        ...cambio,
-        referenciaPago: "x".repeat(61),
-      }).success,
-    ).toBe(false);
+  it("exige un motivo real", () => {
+    for (const motivo of ["", "  ", "no"]) {
+      expect(anularCobroSchema.safeParse({ membresiaId: "mem_1", motivo }).success).toBe(false);
+    }
   });
 });

@@ -23,7 +23,7 @@ export function HistorialPagos({ pagos }: { pagos: PagoDTO[] }) {
     return (
       <Card>
         <h2 className="mb-2 text-lg font-bold">Tus pagos reportados</h2>
-        <p className="text-sm text-muted">Todavía no reportaste ningún pago.</p>
+        <p className="text-sm text-muted">Todavía no has reportado ningún pago.</p>
       </Card>
     );
   }
@@ -41,12 +41,16 @@ export function HistorialPagos({ pagos }: { pagos: PagoDTO[] }) {
                 onClick={() => setAbiertoId(abierto ? null : p.id)}
                 className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm"
               >
-                <span className="flex items-center gap-2">
+                <span className="flex flex-wrap items-center gap-2">
                   <Badge tono={TONO[p.estado] ?? "neutral"}>
                     {ETIQUETA_ESTADO_PAGO[p.estado as keyof typeof ETIQUETA_ESTADO_PAGO] ??
                       p.estado}
                   </Badge>
-                  <span className="tabular">{formatearMonto(p.monto)}</span>
+                  {/* Con hermanos en la escuela, el monto solo no dice de quién es. */}
+                  <span className="font-semibold">
+                    {[...new Set(p.aplicaciones.map((a) => a.jugadorNombre))].join(" y ")}
+                  </span>
+                  <span className="tabular">· {formatearMonto(p.monto)}</span>
                   <span className="text-muted">
                     · <FechaCalendario iso={p.fechaPago} formato="d MMM yyyy" />
                   </span>
@@ -63,7 +67,7 @@ export function HistorialPagos({ pagos }: { pagos: PagoDTO[] }) {
                       {p.aplicaciones.map((a) => (
                         <li key={a.membresiaId} className="flex justify-between text-muted">
                           <span>
-                            {a.conceptoNombre} · {a.periodo}
+                            {a.jugadorNombre} · {a.conceptoNombre} · {a.periodo}
                           </span>
                           <span className="tabular">{formatearMonto(a.monto)}</span>
                         </li>

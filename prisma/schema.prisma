@@ -103,6 +103,10 @@ model Escuela {
   contactoWhatsapp         String?
   contactoEmail            String?
   contactoInstagram        String?
+  // Cómo pagarle a la escuela (cuenta, Nequi, dónde pagar en efectivo). Lo
+  // escribe el ESCUELA_ADMIN y SOLO lo ven las familias de esa escuela: nunca
+  // entra en el DTO de la landing pública.
+  datosPago                String?
   users                    User[]
   sedes                    Sede[]
   categorias               Categoria[]

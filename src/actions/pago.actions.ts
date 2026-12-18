@@ -15,6 +15,8 @@ import {
   motivoPagoDesdeFormData,
   aprobarPagoDesdeFormData,
   aprobarPagosLoteDesdeFormData,
+  datosPagoSchema,
+  datosPagoDesdeFormData,
 } from "@/lib/validators/pago";
 import {
   reportarPago,
@@ -24,6 +26,7 @@ import {
   rechazarPagoEscuela,
   anularPagoEscuela,
   cuotasReportablesJugador,
+  guardarDatosPagoEscuela,
   type CuotaReportableDTO,
   type AprobacionLoteDTO,
 } from "@/services/pago.service";
@@ -188,6 +191,21 @@ export async function anularPagoAction(
       throw new ValidationError(parsed.error.issues[0]?.message ?? "Datos inválidos.");
     }
     await anularPagoEscuela(ctx, parsed.data.pagoId, parsed.data.motivo);
+    revalidarPagos();
+    return { ok: true };
+  } catch (e) {
+    return mapError(e);
+  }
+}
+
+export async function guardarDatosPagoAction(formData: FormData): Promise<ActionResult> {
+  try {
+    const ctx = await requireAuthContext();
+    const parsed = datosPagoSchema.safeParse(datosPagoDesdeFormData(formData));
+    if (!parsed.success) {
+      throw new ValidationError(parsed.error.issues[0]?.message ?? "Datos inválidos.");
+    }
+    await guardarDatosPagoEscuela(ctx, parsed.data.datosPago);
     revalidarPagos();
     return { ok: true };
   } catch (e) {

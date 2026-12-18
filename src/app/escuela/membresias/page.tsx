@@ -119,10 +119,10 @@ export default async function MembresiasPage({
         </div>
       </div>
       <p className="max-w-2xl text-sm text-muted">
-        Gestión de cuotas por jugador y período. Marca cada cuota como pagada o
-        pendiente; <strong>vencida se calcula sola</strong> cuando el mes cierra
-        sin pago. El acceso por mora se gestiona desde la ficha del jugador
-        (bloqueo por pago).
+        Gestión de cuotas por jugador y período. Cada cobro queda registrado en
+        Pagos, y <strong>vencida se calcula sola</strong> cuando el mes cierra sin
+        pago. El acceso por mora se gestiona desde la ficha del jugador (bloqueo
+        por pago).
       </p>
 
       <nav className="flex flex-wrap gap-2" aria-label="Filtrar por estado">

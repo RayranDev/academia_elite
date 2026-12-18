@@ -1,12 +1,13 @@
 import type { AuthContext } from "@/lib/auth/context";
 import { requireRole, requireEscuela, assertTenant } from "@/lib/auth/guards";
-import { NotFoundError } from "@/lib/errors";
+import { NotFoundError, ValidationError } from "@/lib/errors";
 import {
   listarMembresias,
   contarMembresias,
   obtenerMembresia,
-  upsertMembresia,
-  registrarPagoMembresia,
+  guardarCuota,
+  saldarCuotaSinCosto,
+  revertirCuotaSinPago,
   crearMembresiasFaltantes,
   jugadoresConCuota,
   contarMembresiasPorEstado,
@@ -38,11 +39,14 @@ import {
   resolverConceptoActivo,
   conceptoMensualidad,
 } from "@/services/concepto-cobro.service";
+import { registrarPagoEscuela, anularPagoEscuela } from "@/services/pago.service";
+import { diaDeISO, hoyISO } from "@/lib/fecha-calendario";
 import { registrarAuditoria } from "@/services/audit.service";
 import { ESTADOS_MEMBRESIA } from "@/lib/validators/membresia";
 import type {
   MembresiaInput,
-  CambiarEstadoMembresiaInput,
+  CobrarCuotaInput,
+  AnularCobroInput,
 } from "@/lib/validators/membresia";
 
 export interface MembresiaDTO {
@@ -67,11 +71,20 @@ export interface MembresiaDTO {
    * VENCIDA sin que nadie la haya marcado (A.3). La UI muestra esto.
    */
   estado: string;
-  /** Estado tal como está guardado; lo necesita el `<select>` para no mentir. */
-  estadoGuardado: string;
   pagadaEn: string | null;
   medioPago: string | null;
   referenciaPago: string | null;
+  /** El pago que cubre la cuota hoy, si lo hay. */
+  cobro: CobroCuotaDTO | null;
+}
+
+export interface CobroCuotaDTO {
+  pagoId: string;
+  /** REPORTADO (espera revisión) o APROBADO. */
+  estado: string;
+  fechaPago: string;
+  /** Cuántas cuotas cubre ese pago: anularlo las reabre todas. */
+  cuotas: number;
 }
 
 /**
@@ -81,6 +94,51 @@ export interface MembresiaDTO {
  */
 function aNumero(valor: { toString(): string } | null): number | null {
   return valor == null ? null : Number(valor.toString());
+}
+
+/**
+ * Cuándo y cómo se pagó una cuota. Manda el libro de pagos; las columnas propias
+ * de la cuota solo cubren lo cobrado antes de que existiera.
+ */
+export function datosDelCobro(m: {
+  pagadaEn: Date | null;
+  medioPago: string | null;
+  referenciaPago: string | null;
+  aplicaciones: {
+    pago: {
+      id: string;
+      estado: string;
+      fechaPago: Date;
+      medios: { medio: string; referencia: string | null }[];
+      _count: { aplicaciones: number };
+    };
+  }[];
+}): Pick<MembresiaDTO, "pagadaEn" | "medioPago" | "referenciaPago" | "cobro"> {
+  const pago = m.aplicaciones[0]?.pago;
+  const cobro = pago
+    ? {
+        pagoId: pago.id,
+        estado: pago.estado,
+        fechaPago: pago.fechaPago.toISOString(),
+        cuotas: pago._count.aplicaciones,
+      }
+    : null;
+  if (pago?.estado !== "APROBADO") {
+    return {
+      pagadaEn: m.pagadaEn?.toISOString() ?? null,
+      medioPago: m.medioPago,
+      referenciaPago: m.referenciaPago,
+      cobro,
+    };
+  }
+  const unir = (valores: (string | null)[]) =>
+    [...new Set(valores.filter((v): v is string => !!v))].join(" + ") || null;
+  return {
+    pagadaEn: pago.fechaPago.toISOString(),
+    medioPago: unir(pago.medios.map((x) => x.medio)),
+    referenciaPago: unir(pago.medios.map((x) => x.referencia)),
+    cobro,
+  };
 }
 
 /** Contadores de cobranza para el dashboard de la escuela. */
@@ -363,10 +421,7 @@ export async function listarMembresiasEscuela(
         descuento: aNumero(m.descuento),
       }),
       estado: estadoEfectivo(m.estado, m.periodo, hoy),
-      estadoGuardado: m.estado,
-      pagadaEn: m.pagadaEn?.toISOString() ?? null,
-      medioPago: m.medioPago,
-      referenciaPago: m.referenciaPago,
+      ...datosDelCobro(m),
     };
   });
 
@@ -413,7 +468,7 @@ export async function contarMembresiasPorPestana(
   return { todas, PENDIENTE: pendiente, PAGADA: pagada, VENCIDA: vencida };
 }
 
-/** Crea o actualiza la cuota de un jugador para un período. Auditado. */
+/** Crea la cuota de un jugador para un período, o corrige su precio. Auditado. */
 export async function registrarMembresiaEscuela(
   ctx: AuthContext,
   input: MembresiaInput,
@@ -426,47 +481,131 @@ export async function registrarMembresiaEscuela(
   assertTenant(ctx, jugador.escuelaId);
   const concepto = await resolverConceptoActivo(ctx, input.conceptoId);
 
-  await upsertMembresia(escuelaId, input.jugadorId, input.periodo, input.conceptoId, {
-    monto: input.monto,
-    descuento: input.descuento,
-    estado: input.estado,
-  });
+  const guardada = await guardarCuota(
+    escuelaId,
+    input.jugadorId,
+    input.periodo,
+    input.conceptoId,
+    { monto: input.monto, descuento: input.descuento },
+  );
+  if (!guardada) {
+    throw new ValidationError(
+      "Esa cuota ya tiene un pago. Anúlalo (o resuélvelo en Pagos, si está en revisión) antes de cambiar el monto o el descuento.",
+    );
+  }
   await registrarAuditoria(ctx, {
     accion: "MEMBRESIA_REGISTRAR",
     entidad: "Membresia",
     entidadId: input.jugadorId,
     escuelaId,
-    motivo: `${input.periodo} ${concepto.nombre} → ${input.estado}`,
+    motivo: `${input.periodo} ${concepto.nombre}: ${input.monto ?? "sin monto"}`,
   });
 }
 
+/** Lee una cuota del tenant o falla como inexistente. */
+async function cuotaDelTenant(escuelaId: string, id: string) {
+  const m = await obtenerMembresia(escuelaId, id);
+  if (!m) throw new NotFoundError("Cuota no encontrada.");
+  return m;
+}
+
 /**
- * Cambia el estado de una cuota (PENDIENTE/PAGADA/VENCIDA). Al pasar a PAGADA
- * registra además cuándo, con qué medio y con qué comprobante: sin eso el estado
- * no se puede conciliar contra el banco ni defender ante un reclamo. Auditado.
+ * Cobra una cuota desde la tabla. Pasa por el MISMO camino que la pantalla de
+ * Pagos: queda un `Pago` aprobado, con su medio y su historial, y la cuota se
+ * marca pagada a partir de él. Una beca total (neto 0) se da por saldada sin
+ * pago, porque no entra plata.
  */
-export async function cambiarEstadoMembresiaEscuela(
+export async function cobrarCuotaEscuela(
   ctx: AuthContext,
-  input: CambiarEstadoMembresiaInput,
+  input: CobrarCuotaInput,
 ): Promise<void> {
   requireRole(ctx, ["ESCUELA_ADMIN"]);
   const escuelaId = requireEscuela(ctx);
-  const m = await obtenerMembresia(escuelaId, input.membresiaId);
-  if (!m) throw new NotFoundError("Cuota no encontrada.");
-  const concepto = await resolverConceptoDelTenant(ctx, m.conceptoId);
-
-  await registrarPagoMembresia(escuelaId, input.membresiaId, input.estado, {
-    medioPago: input.medioPago,
-    referenciaPago: input.referenciaPago,
+  const m = await cuotaDelTenant(escuelaId, input.membresiaId);
+  const neto = netoCuota({
+    periodo: m.periodo,
+    conceptoId: m.conceptoId,
+    estado: m.estado,
+    monto: aNumero(m.monto),
+    descuento: aNumero(m.descuento),
   });
+  if (neto == null) {
+    throw new ValidationError("Esta cuota no tiene monto. Cárgalo antes de cobrarla.");
+  }
+  if (neto !== input.netoEsperado) {
+    throw new ValidationError(
+      "El monto de esta cuota cambió. Recarga la página y revísalo antes de cobrar.",
+    );
+  }
+
+  if (neto <= 0) {
+    const { count } = await saldarCuotaSinCosto(escuelaId, m.id);
+    if (count === 0) throw new ValidationError("Esta cuota ya está saldada.");
+    await registrarAuditoria(ctx, {
+      accion: "MEMBRESIA_SALDAR_SIN_COSTO",
+      entidad: "Membresia",
+      entidadId: m.id,
+      escuelaId,
+      motivo: m.periodo,
+    });
+    return;
+  }
+
+  if (!input.medioPago) throw new ValidationError("Elige el medio de pago.");
+  await registrarPagoEscuela(
+    ctx,
+    {
+      membresiaIds: [m.id],
+      fechaPago: new Date(`${hoyISO()}T00:00:00.000Z`),
+      nota: null,
+      medios: [{ medio: input.medioPago, monto: neto, referencia: input.referenciaPago }],
+    },
+    [null],
+  );
+}
+
+/**
+ * Deshace el cobro de una cuota, siempre con motivo. Si hay un pago aprobado se
+ * anula el pago entero (y con él todas las cuotas que cubría); si la cuota está
+ * saldada sin pago detrás, se reabre sola.
+ */
+export async function anularCobroEscuela(
+  ctx: AuthContext,
+  input: AnularCobroInput,
+): Promise<void> {
+  requireRole(ctx, ["ESCUELA_ADMIN"]);
+  const escuelaId = requireEscuela(ctx);
+  const m = await cuotaDelTenant(escuelaId, input.membresiaId);
+  const pago = m.aplicaciones[0]?.pago;
+  if ((pago?.id ?? null) !== input.pagoId) {
+    throw new ValidationError("El cobro de esta cuota cambió. Recarga la página y revísalo.");
+  }
+
+  if (pago?.estado === "APROBADO") {
+    await anularPagoEscuela(ctx, pago.id, input.motivo);
+    return;
+  }
+  if (pago) {
+    throw new ValidationError(
+      "Esta cuota tiene un pago en revisión: apruébalo o recházalo en Pagos.",
+    );
+  }
+  // Sin un `Pago` detrás, las columnas de la cuota son el ÚNICO rastro de cuándo
+  // y cómo entró esa plata: van al AuditLog antes de borrarlas.
+  const registrado = [
+    m.pagadaEn ? diaDeISO(m.pagadaEn.toISOString()) : null,
+    m.medioPago,
+    m.referenciaPago,
+  ]
+    .filter(Boolean)
+    .join(", ");
+  const { count } = await revertirCuotaSinPago(escuelaId, m.id);
+  if (count === 0) throw new ValidationError("Esta cuota no tiene un cobro para anular.");
   await registrarAuditoria(ctx, {
-    accion: "MEMBRESIA_ESTADO",
+    accion: "MEMBRESIA_ANULAR_COBRO",
     entidad: "Membresia",
-    entidadId: input.membresiaId,
+    entidadId: m.id,
     escuelaId,
-    // El medio de pago va al motivo: es la traza de cómo entró la plata.
-    motivo:
-      `${m.periodo} ${concepto.nombre} → ${input.estado}` +
-      (input.estado === "PAGADA" && input.medioPago ? ` (${input.medioPago})` : ""),
+    motivo: `${input.motivo} (${m.periodo}; estaba: ${registrado || "sin datos"})`,
   });
 }

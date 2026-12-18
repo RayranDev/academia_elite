@@ -121,6 +121,14 @@ export function obtenerEscuela(escuelaId: string) {
   return db.escuela.findUnique({ where: { id: escuelaId } });
 }
 
+export function obtenerDatosPagoEscuela(escuelaId: string) {
+  return db.escuela.findUnique({ where: { id: escuelaId }, select: { datosPago: true } });
+}
+
+export function actualizarDatosPagoEscuela(escuelaId: string, datosPago: string | null) {
+  return db.escuela.update({ where: { id: escuelaId }, data: { datosPago } });
+}
+
 /** Edición administrativa de una escuela (Súper Admin). */
 export function actualizarEscuelaAdmin(
   escuelaId: string,

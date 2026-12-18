@@ -159,3 +159,21 @@ export const aprobarPagosLoteSchema = z.object({
 export function aprobarPagosLoteDesdeFormData(fd: FormData) {
   return { pagoIds: fd.getAll("pagoId") };
 }
+
+/**
+ * Datos para pagarle a la escuela (cuenta, Nequi, dónde pagar en efectivo).
+ * Texto libre que ven las familias: sanitizado como todo (AGENTS.md §5). Vacío
+ * = la escuela los quita.
+ */
+export const datosPagoSchema = z.object({
+  // Un formulario manda cada salto de línea como CRLF y el `maxLength` del
+  // `<textarea>` lo cuenta como uno: se normaliza antes de medir.
+  datosPago: z.preprocess(
+    (v) => (typeof v === "string" ? v.replace(/\r\n/g, "\n") : v),
+    textoSeguro({ max: 500, error: "Los datos de pago admiten hasta 500 caracteres." }),
+  ).transform((v) => v || null),
+});
+
+export function datosPagoDesdeFormData(fd: FormData) {
+  return { datosPago: fd.get("datosPago") };
+}

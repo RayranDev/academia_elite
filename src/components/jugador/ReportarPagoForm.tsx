@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { reportarPagoAction } from "@/actions/pago.actions";
 import { etiquetaEstado } from "@/lib/validators/membresia";
@@ -9,7 +9,8 @@ import { CamposMedios, type FilaMedio } from "@/components/escuela/CamposMedios"
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
-import type { ActionResult } from "@/lib/action-result";
+import { useEnvioAccion } from "@/components/ui/useEnvioAccion";
+import { hoyISO } from "@/lib/fecha-calendario";
 import type { CuotaReportableDTO } from "@/services/pago.service";
 
 const input =
@@ -33,8 +34,10 @@ export function ReportarPagoForm({ cuotas }: { cuotas: CuotaReportableDTO[] }) {
   // `GenerarCuotasCard`, AGENTS.md §6).
   const [hoy, setHoy] = useState("");
   useEffect(() => {
+    // El día de la escuela, no el UTC: desde las 19:00 en Colombia el UTC ya es
+    // "mañana" y el servidor rechaza la fecha por futura.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setHoy(new Date().toISOString().slice(0, 10));
+    setHoy(hoyISO());
   }, []);
 
   const totalCuotas = useMemo(
@@ -64,26 +67,42 @@ export function ReportarPagoForm({ cuotas }: { cuotas: CuotaReportableDTO[] }) {
     });
   }
 
-  const [state, formAction, pending] = useActionState<ActionResult | undefined, FormData>(
-    async (_prev, fd) => {
-      const res = await reportarPagoAction(undefined, fd);
-      if (res.ok) {
-        setSeleccionadas(new Set());
-        setMedios([MEDIO_INICIAL]);
-        setFechaPago("");
-        router.refresh();
-      }
-      return res;
+  // Cambia con cada envío aceptado: remonta el formulario y vacía la nota y los
+  // archivos, que no son controlados.
+  const [envio, setEnvio] = useState(0);
+  // `onSubmit` y no `<form action>`: React desmarcaría las cuotas y borraría lo
+  // escrito cuando el servidor responde con un error (AGENTS.md §5).
+  const {
+    enviar,
+    pendiente: pending,
+    exito,
+    error,
+    limpiar,
+  } = useEnvioAccion((fd) => reportarPagoAction(undefined, fd), {
+    alExito: () => {
+      setSeleccionadas(new Set());
+      setMedios([MEDIO_INICIAL]);
+      setFechaPago("");
+      setEnvio((n) => n + 1);
+      router.refresh();
     },
-    undefined,
+  });
+
+  // La confirmación va también en el estado vacío: al reportar la última cuota
+  // el formulario desaparece, y con él el mensaje de que se envió.
+  const confirmacion = exito && (
+    <p className="text-sm text-pitch" role="status">
+      Reportado. La escuela lo va a revisar.
+    </p>
   );
 
   if (cuotas.length === 0) {
     return (
       <Card>
+        {confirmacion}
         <p className="text-sm text-muted">
-          No tienes cuotas pendientes por reportar. Si acabás de pagar algo que
-          no aparece acá, puede que la escuela todavía no haya cargado el
+          No tienes cuotas pendientes por reportar. Si acabas de pagar algo que
+          no aparece aquí, puede que la escuela todavía no haya cargado el
           precio de ese concepto.
         </p>
       </Card>
@@ -94,8 +113,8 @@ export function ReportarPagoForm({ cuotas }: { cuotas: CuotaReportableDTO[] }) {
     <Card>
       <h2 className="mb-3 text-lg font-bold">Reportar un pago</h2>
       <p className="mb-4 text-sm text-muted">
-        Tilda las cuotas que pagaste, dinos cómo y desde cuándo queda en
-        revisión de la escuela.
+        Marca las cuotas que pagaste y cuéntanos cómo y cuándo. La escuela lo
+        revisa y te confirma.
       </p>
 
       <div className="mb-4 space-y-2">
@@ -128,7 +147,13 @@ export function ReportarPagoForm({ cuotas }: { cuotas: CuotaReportableDTO[] }) {
         ))}
       </div>
 
-      <form id="form-reportar-pago" action={formAction} className="space-y-4">
+      <form
+        key={envio}
+        id="form-reportar-pago"
+        onSubmit={enviar}
+        onChange={limpiar}
+        className="space-y-4"
+      >
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
             <label className="mb-1 block text-xs text-muted" htmlFor="fechaPago">
@@ -173,16 +198,12 @@ export function ReportarPagoForm({ cuotas }: { cuotas: CuotaReportableDTO[] }) {
           )}
         </div>
 
-        {state && !state.ok && (
+        {error && (
           <p className="text-sm text-alerta" role="alert">
-            {state.error}
+            {error}
           </p>
         )}
-        {state?.ok && (
-          <p className="text-sm text-pitch" role="status">
-            Reportado. La escuela lo va a revisar.
-          </p>
-        )}
+        {confirmacion}
 
         <Button type="submit" disabled={pending || seleccionadas.size === 0}>
           {pending ? "Enviando…" : "Reportar pago"}

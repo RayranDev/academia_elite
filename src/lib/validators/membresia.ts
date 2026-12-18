@@ -3,15 +3,6 @@ import { textoSeguro } from "@/lib/validators/sanitizar";
 
 export const ESTADOS_MEMBRESIA = ["PENDIENTE", "PAGADA", "VENCIDA"] as const;
 
-/**
- * Estados que un humano puede elegir. `VENCIDA` NO está: se deriva de que el mes
- * cerró sin pago (`estadoEfectivo` en `src/lib/cobranza.ts`). Dejarla en el
- * formulario obligaba a que alguien recordara marcarla cuota por cuota, y lo que
- * depende de la memoria de una persona está mal justo cuando hay que reclamar.
- * El schema sigue aceptándola por compatibilidad con los datos ya guardados.
- */
-export const ESTADOS_EDITABLES = ["PENDIENTE", "PAGADA"] as const;
-
 /** Medios de pago habituales en Colombia. */
 export const MEDIOS_PAGO = [
   "EFECTIVO",
@@ -87,7 +78,6 @@ export const membresiaSchema = z.object({
   conceptoId: z.string().min(1, { error: "Elige un concepto." }),
   monto: montoOpcional,
   descuento: montoOpcional,
-  estado: z.enum(ESTADOS_MEMBRESIA),
 })
   // Un descuento mayor que el monto daría un neto negativo que después se suma
   // al total de la cobranza: la escuela le estaría "debiendo" a la familia.
@@ -121,18 +111,17 @@ export function membresiaDesdeFormData(fd: FormData) {
     conceptoId: fd.get("conceptoId") ?? "",
     monto: fd.get("monto") ?? "",
     descuento: fd.get("descuento") ?? "",
-    estado: fd.get("estado"),
   };
 }
 
 /**
- * Cambio de estado. Cuando pasa a PAGADA se puede registrar cómo se pagó: el
- * medio es una unión cerrada y la referencia es texto libre del usuario, así que
- * pasa por `textoSeguro` (AGENTS.md §5).
+ * Cobro de una cuota desde la tabla. No elige estado: registra cómo entró la
+ * plata y el estado sale de eso. El medio es una unión cerrada (vacío solo para
+ * una beca total, que no mueve dinero; el servicio lo exige en el resto) y la
+ * referencia es texto libre, así que pasa por `textoSeguro` (AGENTS.md §5).
  */
-export const cambiarEstadoMembresiaSchema = z.object({
+export const cobrarCuotaSchema = z.object({
   membresiaId: z.string().min(1),
-  estado: z.enum(ESTADOS_MEMBRESIA),
   medioPago: z
     .union([z.literal(""), z.enum(MEDIOS_PAGO)])
     .optional()
@@ -141,24 +130,50 @@ export const cambiarEstadoMembresiaSchema = z.object({
     .union([z.literal(""), textoSeguro({ max: 60 })])
     .optional()
     .transform((v) => (v === "" || v == null ? null : v)),
+  // El neto que la pantalla mostraba al confirmar: si cambió en otra pestaña,
+  // no se cobra un valor que nadie vio.
+  netoEsperado: z.coerce.number().min(0),
 });
 
-export type CambiarEstadoMembresiaInput = z.infer<
-  typeof cambiarEstadoMembresiaSchema
->;
+export type CobrarCuotaInput = z.infer<typeof cobrarCuotaSchema>;
 
 /**
- * Mapeo del `FormData` de `MembresiasPanel.CambiarEstado`. Mismo motivo que
+ * Mapeo del `FormData` de `MembresiasPanel.AccionesCuota`. Mismo motivo que
  * `membresiaDesdeFormData`: si vive en la action, renombrar `referenciaPago`
  * acá deja la action mandando `undefined` y cada pago pierde su comprobante sin
  * que ningún gate se ponga rojo.
  */
-export function cambiarEstadoDesdeFormData(fd: FormData) {
+export function cobrarCuotaDesdeFormData(fd: FormData) {
   return {
     membresiaId: fd.get("membresiaId"),
-    estado: fd.get("estado"),
     medioPago: fd.get("medioPago") ?? "",
     referenciaPago: fd.get("referenciaPago") ?? "",
+    netoEsperado: fd.get("netoEsperado") ?? undefined,
+  };
+}
+
+/** Deshacer un cobro: siempre con motivo, que queda en el AuditLog. */
+export const anularCobroSchema = z.object({
+  membresiaId: z.string().min(1),
+  // El pago que la pantalla mostraba (vacío si la cuota no tenía ninguno).
+  pagoId: z
+    .string()
+    .optional()
+    .transform((v) => v || null),
+  motivo: textoSeguro({
+    min: 3,
+    max: 300,
+    error: "Escribe un motivo (mínimo 3 caracteres).",
+  }),
+});
+
+export type AnularCobroInput = z.infer<typeof anularCobroSchema>;
+
+export function anularCobroDesdeFormData(fd: FormData) {
+  return {
+    membresiaId: fd.get("membresiaId"),
+    pagoId: fd.get("pagoId") ?? "",
+    motivo: fd.get("motivo") ?? "",
   };
 }
 

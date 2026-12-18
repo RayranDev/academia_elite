@@ -6,15 +6,18 @@ import { mapError, type ActionResult } from "@/lib/action-result";
 import { ValidationError } from "@/lib/errors";
 import {
   membresiaSchema,
-  cambiarEstadoMembresiaSchema,
+  cobrarCuotaSchema,
+  anularCobroSchema,
   generarCuotasSchema,
   membresiaDesdeFormData,
   generarCuotasDesdeFormData,
-  cambiarEstadoDesdeFormData,
+  cobrarCuotaDesdeFormData,
+  anularCobroDesdeFormData,
 } from "@/lib/validators/membresia";
 import {
   registrarMembresiaEscuela,
-  cambiarEstadoMembresiaEscuela,
+  cobrarCuotaEscuela,
+  anularCobroEscuela,
   generarCuotasDelPeriodo,
   type GeneracionCuotasDTO,
 } from "@/services/membresia.service";
@@ -28,6 +31,10 @@ function revalidarCobranza(): void {
   revalidatePath("/escuela/membresias");
   revalidatePath("/escuela");
   revalidatePath("/escuela/conceptos");
+  // Un cobro desde la tabla crea (o anula) un pago: la bandeja y el estado de
+  // cuenta de la familia también cambian.
+  revalidatePath("/escuela/pagos");
+  revalidatePath("/jugador/pagos");
 }
 
 export async function registrarMembresiaAction(
@@ -75,19 +82,35 @@ export async function generarCuotasAction(
   }
 }
 
-export async function cambiarEstadoMembresiaAction(
+export async function cobrarCuotaAction(
   _prev: ActionResult | undefined,
   formData: FormData,
 ): Promise<ActionResult> {
   try {
     const ctx = await requireAuthContext();
-    const parsed = cambiarEstadoMembresiaSchema.safeParse(
-      cambiarEstadoDesdeFormData(formData),
-    );
+    const parsed = cobrarCuotaSchema.safeParse(cobrarCuotaDesdeFormData(formData));
     if (!parsed.success) {
       throw new ValidationError(parsed.error.issues[0]?.message ?? "Datos inválidos.");
     }
-    await cambiarEstadoMembresiaEscuela(ctx, parsed.data);
+    await cobrarCuotaEscuela(ctx, parsed.data);
+    revalidarCobranza();
+    return { ok: true };
+  } catch (e) {
+    return mapError(e);
+  }
+}
+
+export async function anularCobroAction(
+  _prev: ActionResult | undefined,
+  formData: FormData,
+): Promise<ActionResult> {
+  try {
+    const ctx = await requireAuthContext();
+    const parsed = anularCobroSchema.safeParse(anularCobroDesdeFormData(formData));
+    if (!parsed.success) {
+      throw new ValidationError(parsed.error.issues[0]?.message ?? "Datos inválidos.");
+    }
+    await anularCobroEscuela(ctx, parsed.data);
     revalidarCobranza();
     return { ok: true };
   } catch (e) {
