@@ -94,6 +94,19 @@ const nextConfig: NextConfig = {
       allowedOrigins: ["*.ngrok-free.dev", "*.ngrok.io"],
     },
   },
+  // La dirección vieja de Vercel servía el mismo sitio y Google lo veía
+  // duplicado. `/api` queda fuera: los crons de Vercel no siguen redirecciones.
+  // Solo ese host exacto: los despliegues de prueba no se redirigen.
+  async redirects() {
+    return [
+      {
+        source: "/:ruta((?!api(?:/|$)).*)",
+        has: [{ type: "host", value: "academia-elite.vercel.app" }],
+        destination: "https://www.academiaelite.co/:ruta",
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     return [
       {

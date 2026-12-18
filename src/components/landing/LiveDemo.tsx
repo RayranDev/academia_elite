@@ -109,7 +109,7 @@ export function LiveDemo() {
                         } ${activo ? "scale-125 ring-2 ring-pitch/40" : ""}`}
                       />
                       <span
-                        className={`text-xs font-bold ${
+                        className={`etiqueta-nivel text-xs font-bold ${
                           activo ? colorNivel(n) : "text-muted"
                         }`}
                       >

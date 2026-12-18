@@ -24,6 +24,7 @@ export default function robots(): MetadataRoute.Robots {
         "/jugador",
         "/login",
         "/registro",
+        "/codigo",
         "/recuperar",
         "/bloqueado",
         "/aceptar-politica",

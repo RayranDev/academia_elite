@@ -168,11 +168,12 @@ export function LeadForm() {
 
             {/* Teléfono OBLIGATORIO: indicativo (lista) + número (solo dígitos) */}
             <div>
-              <label className="mb-1 block text-sm font-medium text-muted">
+              <label htmlFor="telefono" className="mb-1 block text-sm font-medium text-muted">
                 Teléfono de contacto <span className="text-alerta">*</span>
               </label>
               <div className="flex gap-2">
                 <select
+                  id="indicativo"
                   aria-label="Indicativo de país"
                   value={codigoPais}
                   onChange={(e) => setCodigoPais(e.target.value)}
@@ -186,6 +187,7 @@ export function LeadForm() {
                   ))}
                 </select>
                 <input
+                  id="telefono"
                   aria-label="Número de teléfono"
                   inputMode="numeric"
                   autoComplete="tel-national"

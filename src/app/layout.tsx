@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Inter, Archivo_Black } from "next/font/google";
 import "./globals.css";
+import { OPEN_GRAPH_BASE, SITIO } from "@/lib/seo";
+import { urlPublicaBase } from "@/lib/url-publica";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -15,9 +17,12 @@ const archivoBlack = Archivo_Black({
 });
 
 export const metadata: Metadata = {
-  title: "Academia Élite",
-  description:
-    "Plataforma de formación en fútbol base: evalúa, evoluciona y vive tu carta de jugador.",
+  // Base de las URL relativas (canonical, imágenes de vista previa).
+  metadataBase: new URL(urlPublicaBase()),
+  title: SITIO.nombre,
+  description: SITIO.descripcion,
+  openGraph: OPEN_GRAPH_BASE,
+  twitter: { card: "summary_large_image" },
   formatDetection: {
     email: false,
     address: false,

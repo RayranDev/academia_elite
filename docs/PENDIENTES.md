@@ -24,6 +24,18 @@
 
 ---
 
+## 👤 Dominio y posicionamiento (2026-12-18)
+
+- Registrar el dominio en Google Search Console y enviar el sitemap (pasos en
+  [SEO.md](SEO.md)); anotar los números cada mes.
+- Tras desplegar: volver a medir la portada en producción.
+- La escuela demo (`/e/elite`) es indexable y su texto habla de Córdoba: decidir
+  si se despublica o se corrige desde el panel de la escuela.
+- Verificar el dominio en Resend para que los correos lleguen a las familias
+  (revisar `EMAIL_FROM` y `EMAIL_DEV_TO` en Vercel).
+
+---
+
 ## 🗂️ Paquetes (orden sugerido)
 
 | Paquete | Tamaño | Qué resuelve |
@@ -442,8 +454,6 @@ familia se corrigieron (ver `TRAZABILIDAD.md` §65). Lo que sigue abierto:
 
 **Faltantes del producto**
 
-- [ ] Tras desplegar los recibos: correr `scripts/backfill-recibos.ts --dry-run` contra
-      producción y, si hay pagos sin número, sin `--dry-run`.
 - [ ] Anular un pago lo saca del mes en que entró (no hay asiento de reversa): un libro de caja
       ya entregado puede cambiar. Confirmar con el contador si así está bien.
 - [ ] Lo cobrado antes del libro de pagos sale en el libro de caja y en el estado de cuenta,

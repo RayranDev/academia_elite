@@ -1,6 +1,10 @@
 import { HeroIlustracion } from "@/components/landing/HeroIlustracion";
+import { DatosEstructurados } from "@/components/seo/DatosEstructurados";
+import { datosEstructuradosEscuela, OPEN_GRAPH_BASE } from "@/lib/seo";
+import { urlPublicaBase } from "@/lib/url-publica";
 import type { CSSProperties } from "react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { cache } from "react";
 import { notFound } from "next/navigation";
 import {
@@ -69,10 +73,17 @@ export async function generateMetadata({
     };
   }
 
+  const { nombre, titular, descripcion } = resultado.data;
+  const titulo = `${nombre} | Escuela de fútbol`;
+  const resumen =
+    descripcion ?? titular ?? `Conoce la escuela de fútbol ${nombre}: programas, sedes y contacto.`;
+  const url = `/e/${slug}`;
+
   return {
-    title: `${resultado.data.nombre} — Fútbol Career Mode`,
-    description:
-      resultado.data.titular ?? `Conoce la propuesta de ${resultado.data.nombre}.`,
+    title: titulo,
+    description: resumen,
+    alternates: { canonical: url },
+    openGraph: { ...OPEN_GRAPH_BASE, title: titulo, description: resumen, url },
   };
 }
 
@@ -95,6 +106,7 @@ export default async function LandingPublicaPage({
 
   return (
     <div style={brandStyle} className="flex min-h-dvh flex-col">
+      <DatosEstructurados datos={datosEstructuradosEscuela(urlPublicaBase(), data)} />
       <Header data={data} slug={slug} />
       <main className="flex-1">
         <HeroSeccion data={data} />
@@ -388,7 +400,13 @@ function Footer({ nombre }: { nombre: string }) {
   return (
     <footer className="border-t border-subtle px-6 py-8 text-center text-xs text-muted">
       <p className="font-bold uppercase text-foreground">{nombre}</p>
-      <p className="mt-1">Gestionado con Fútbol Career Mode.</p>
+      <p className="mt-1">
+        Gestionado con{" "}
+        <Link href="/" className="font-semibold underline hover:text-foreground">
+          Academia Élite
+        </Link>
+        .
+      </p>
     </footer>
   );
 }

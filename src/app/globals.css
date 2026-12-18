@@ -60,7 +60,7 @@ html[data-tema="light"] {
   --color-subtle: #cbd5e1;
   --color-foreground: #0b1220; /* casi negro: máximo contraste */
   --color-muted: #475569; /* slate-600: ~7:1 sobre blanco, legible */
-  --color-pitch: #15803d; /* verde más oscuro para texto/acento en claro */
+  --color-pitch: #14783a; /* verde oscuro: 4,9:1 sobre el fondo claro (mínimo 4,5) */
   --color-info: #2563eb;
   --color-alerta: #dc2626;
 }
@@ -104,6 +104,51 @@ html[data-tema="light"] {
 @page ancha {
   size: A4 landscape;
   margin: 10mm;
+}
+
+/* Entrada de la portada. Solo desplaza, sin partir de `opacity: 0`: el texto se
+   pinta desde el primer cuadro, que es lo que miden los buscadores (LCP). */
+@keyframes entrada {
+  from {
+    transform: translateY(18px);
+  }
+  to {
+    transform: none;
+  }
+}
+
+.entrada {
+  animation: entrada 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.entrada-2 {
+  animation-delay: 0.06s;
+}
+.entrada-3 {
+  animation-delay: 0.12s;
+}
+.entrada-4 {
+  animation-delay: 0.18s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .entrada {
+    animation: none;
+  }
+}
+
+/* Nombres de nivel sobre fondo claro: los colores de las cartas no alcanzan el
+   contraste como texto (la plata es casi invisible). Solo para etiquetas. */
+html[data-tema="light"] .etiqueta-nivel.text-bronce {
+  color: #7a5c2b;
+}
+html[data-tema="light"] .etiqueta-nivel.text-plata {
+  color: #4b5a70;
+}
+html[data-tema="light"] .etiqueta-nivel.text-oro {
+  color: #7d5a00;
+}
+html[data-tema="light"] .etiqueta-nivel.text-heroe {
+  color: #6d28d9;
 }
 
 /* En claro, el texto secundario lleva algo más de peso para verse profesional. */

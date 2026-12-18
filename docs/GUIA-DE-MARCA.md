@@ -37,6 +37,10 @@ Academia Élite tiene **una cara**: el niño de `public/nino_carta.png`. **No es
 real**: es una imagen generada por IA. Es el jugador de la carta de la landing y el
 protagonista del reveal de la campaña.
 
+`public/nino_carta.webp` es **la misma imagen**, reducida de tamaño para que la web
+cargue rápido (solo se escala y comprime; la cara no se toca). Si el original cambia,
+se regenera a partir de él.
+
 Por eso no rompe la regla — y para que siga sin romperla:
 
 - **Es el único.** Ningún otro niño, real o generado, aparece jamás en la comunicación.

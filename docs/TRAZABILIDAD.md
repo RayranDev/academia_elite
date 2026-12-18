@@ -2519,7 +2519,8 @@ comprobante para la familia.
 - **Recibos numerados** por escuela (`Escuela.ultimoRecibo`, `Pago.numeroRecibo`, migración
   `20261218120000_recibos_numerados`, que numera lo ya aprobado). El número se asigna al
   aprobar, dentro de la transacción, y se conserva al anular. Lo que la versión anterior apruebe
-  mientras dura el despliegue se numera con `scripts/backfill-recibos.ts`.
+  mientras dura el despliegue se numera con `scripts/backfill-recibos.ts`. Verificado en
+  producción el 2026-12-18 con `--dry-run`: ningún pago quedó sin número.
 - La misma migración pasa a día de la escuela los `pagadaEn` viejos guardados como instante (un
   cobro de la noche caía en el día, y a veces en el mes, siguiente).
 - La familia ve en Pagos el estado de cuenta de cada hijo y sus recibos, incluidos los cobros
@@ -2544,6 +2545,20 @@ No había forma de mostrarle a una familia cómo cambió su hijo entre dos fecha
   física y puntos "antes → ahora". SVG generado en el servidor (sin librerías) para que
   imprima igual que en pantalla; la geometría es pura (`src/lib/informe-graficos.ts`). La
   curva se dibuja en dos anchos porque una sola, achicada al celular, no se leía.
+
+## 68. Dominio propio y SEO (2026-12-18)
+
+- **Dominio:** `www.academiaelite.co` es el principal (sin `www` redirige). DNS
+  en Namecheap; el correo (Private Email) no se tocó. `AUTH_URL` apunta al dominio.
+- **SEO:** título y descripción propios, *canonical*, Open Graph/Twitter con
+  imagen (portada estática; cada escuela genera la suya), JSON-LD, redirección
+  308 de `academia-elite.vercel.app` (salvo `/api`, por los crons).
+- **Portada:** la entrada pasó de framer-motion a CSS para que el titular se pinte
+  desde el primer cuadro; imagen de la carta en WebP (160 → 34 KB); preguntas
+  frecuentes y tres características más; contraste corregido en tema claro.
+- **Medición:** punto de partida y seguimiento en [SEO.md](SEO.md).
+
+---
 
 ## Observaciones abiertas (no bloquean, registradas para no perderlas)
 

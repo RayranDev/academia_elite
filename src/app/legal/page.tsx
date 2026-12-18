@@ -6,6 +6,7 @@ export const metadata = {
   title: "Tratamiento de Datos y Habeas Data — Academia Élite",
   description:
     "Política de Tratamiento de Datos Personales y Habeas Data de Academia Élite.",
+  alternates: { canonical: "/legal" },
 };
 
 export default function LegalPage() {

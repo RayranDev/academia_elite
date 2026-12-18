@@ -28,6 +28,21 @@ const FEATURES = [
       "Partidos, entrenamientos y evaluaciones en un calendario. Los padres confirman asistencia con un toque.",
   },
   {
+    titulo: "Cobros y cartera",
+    texto:
+      "Mensualidades por categoría, recibos numerados, cartera por edades y libro de caja que se exporta a Excel para tu contador.",
+  },
+  {
+    titulo: "Informe de progreso",
+    texto:
+      "Un informe gráfico por jugador, con su evolución en el periodo que elijas, listo para imprimir o guardar en PDF.",
+  },
+  {
+    titulo: "Asistencia al día",
+    texto:
+      "El entrenador pasa lista con un toque, incluso con mala señal, y la escuela ve la evolución mensual por categoría.",
+  },
+  {
     titulo: "Multi-escuela y seguro",
     texto:
       "Cada academia ve solo sus datos. Protección de menores por diseño: fotos con consentimiento y sin chats adulto-niño.",

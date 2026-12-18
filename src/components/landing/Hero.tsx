@@ -1,19 +1,14 @@
-"use client";
-
 import Link from "next/link";
-import { motion, useReducedMotion } from "framer-motion";
 import { PlayerCard } from "@/components/cards/PlayerCard";
 import { Button } from "@/components/ui/Button";
 import { cartaDemo } from "@/lib/carta-demo";
-import { fadeUp, staggerContainer } from "@/lib/motion-presets";
 
+/**
+ * Portada. La entrada es CSS (`.entrada`) y no framer-motion: con framer el
+ * HTML del servidor llegaba con el titular invisible hasta que cargaba el
+ * JavaScript, y eso retrasaba lo primero que ve el visitante (y que mide Google).
+ */
 export function Hero() {
-  const reduce = useReducedMotion();
-  const anim = reduce
-    ? {}
-    : { variants: staggerContainer, initial: "hidden", animate: "visible" };
-  const item = reduce ? {} : { variants: fadeUp };
-
   return (
     <section className="relative overflow-hidden px-6 pb-20 pt-24">
       <div
@@ -25,27 +20,21 @@ export function Hero() {
         }}
       />
       <div className="mx-auto grid max-w-6xl items-center gap-12 md:grid-cols-2">
-        <motion.div {...anim}>
-          <motion.p
-            {...item}
-            className="text-xs font-bold uppercase tracking-[0.3em] text-pitch"
-          >
-            Modo Carrera · Fútbol base
-          </motion.p>
-          <motion.h1
-            {...item}
-            className="mt-3 text-4xl font-black italic uppercase leading-[0.95] sm:text-6xl"
-          >
+        <div>
+          <p className="entrada text-xs font-bold uppercase tracking-[0.3em] text-pitch">
+            Plataforma para academias de fútbol
+          </p>
+          <h1 className="entrada entrada-2 mt-3 text-4xl font-black italic uppercase leading-[0.95] sm:text-6xl">
             Convierte el esfuerzo
             <br />
             en una <span className="text-pitch">carta</span>
-          </motion.h1>
-          <motion.p {...item} className="mt-5 max-w-md text-muted">
-            Evaluaciones físicas, técnicas y de mentalidad reales se transforman
-            en una carta con stats 1–99, niveles y evolución histórica. Tu
-            academia, gamificada.
-          </motion.p>
-          <motion.div {...item} className="mt-8 flex gap-3">
+          </h1>
+          <p className="entrada entrada-3 mt-5 max-w-md text-muted">
+            Las evaluaciones físicas, técnicas y de mentalidad de tu escuela de
+            fútbol se transforman en una carta con stats 1–99, niveles y evolución
+            histórica. Además: asistencia, cobros e informes para las familias.
+          </p>
+          <div className="entrada entrada-4 mt-8 flex flex-wrap gap-3 whitespace-nowrap">
             <Link href="#contacto">
               <Button size="lg">Quiero mi academia</Button>
             </Link>
@@ -54,8 +43,8 @@ export function Hero() {
                 Iniciar sesión
               </Button>
             </Link>
-          </motion.div>
-        </motion.div>
+          </div>
+        </div>
 
         <div className="flex justify-center perspective-[1000px]">
           <PlayerCard data={cartaDemo("HEROE")} size="hero" interactive />

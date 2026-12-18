@@ -246,6 +246,7 @@ haga, por pequeño que sea:
 | `GUIA-DE-MARCA.md` | Cómo se presenta la marca hacia afuera: nombre, voz, paleta, perfiles públicos y qué se puede mostrar (**cero caras de menores**, salvo el personaje de marca generado por IA). |
 | `ACADEMIA-ELITE-DEMO.md` | Credenciales y resumen de la escuela demo curada. |
 | `NGROK-PASO-A-PASO.md` | Exponer el dev local con ngrok (paso a paso). |
+| `SEO.md` | Cómo se presenta el sitio a los buscadores, punto de partida y seguimiento mensual del posicionamiento. |
 | `TRAZABILIDAD.md` | **Historial único** de todo lo hecho: sprints, correcciones, planes ejecutados. |
 | `PENDIENTES.md` | **Lo que falta** por hacer (primer lugar donde buscar pendientes). |
 | `politicas/POLITICA-QA.md` | **Cómo se audita la app a ciegas** (sin leer el código ni los docs): fases, matriz de cobertura, formato de hallazgos y desenmascarado. |
