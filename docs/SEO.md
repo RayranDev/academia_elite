@@ -26,20 +26,27 @@ la propia imagen. Ninguna vista previa muestra fotos de jugadores ni escudos.
 
 Lighthouse y traza de rendimiento en celular simulado (red 4G lenta, CPU 4×).
 
-| Medida | Antes (producción) | Después (entorno local) |
+| Medida | Antes | Después |
 |---|---|---|
 | SEO técnico (Lighthouse) | 100 | 100 |
 | Accesibilidad | 95 | 100 |
-| Imagen principal visible (LCP) | 4,3 s | 2,0 s |
+| Imagen principal visible (LCP) | 4,3 s | 1,9 s |
 | Peso de la imagen de la carta | 160 KB | 34 KB |
 
+Las dos columnas de LCP se midieron en producción; la accesibilidad de "después", en
+el entorno local.
+
 El 100 de Lighthouse solo dice que las etiquetas básicas están: **no** mide en qué
-posición aparece el sitio. La columna "después" se vuelve a medir en producción
-una vez desplegado.
+posición aparece el sitio.
 
 ## Google Search Console
 
-Es la fuente real del posicionamiento. Se configura una sola vez:
+Es la fuente real del posicionamiento. **Configurado el 18-12-2026**: dominio
+verificado, sitemap enviado y correcto, e indexación de la portada solicitada. El
+registro TXT `google-site-verification` de Namecheap no se borra: sin él se
+pierde la verificación.
+
+Se configura una sola vez (pasos para repetirlo si hiciera falta):
 
 1. Entrar a <https://search.google.com/search-console> y agregar una propiedad de
    tipo **Dominio**: `academiaelite.co`.

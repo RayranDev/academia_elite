@@ -26,11 +26,8 @@
 
 ## 👤 Dominio y posicionamiento (2026-12-18)
 
-- Registrar el dominio en Google Search Console y enviar el sitemap (pasos en
-  [SEO.md](SEO.md)); anotar los números cada mes.
-- Tras desplegar: volver a medir la portada en producción.
-- La escuela demo (`/e/elite`) es indexable y su texto habla de Córdoba: decidir
-  si se despublica o se corrige desde el panel de la escuela.
+- Anotar cada mes los números de Search Console en la tabla de [SEO.md](SEO.md)
+  (la primera lectura útil es a mediados de enero de 2027).
 - Verificar el dominio en Resend para que los correos lleguen a las familias
   (revisar `EMAIL_FROM` y `EMAIL_DEV_TO` en Vercel).
 
