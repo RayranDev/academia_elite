@@ -42,7 +42,9 @@ export default async function JugadorLayout({
         marca={branding.nombre}
         escudoUrl={escudoUrl}
       >
-        <AvisoVerificarEmail />
+        <div className="contents print:hidden">
+          <AvisoVerificarEmail />
+        </div>
         {children}
       </PanelShell>
     </div>

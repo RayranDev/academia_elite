@@ -2509,6 +2509,25 @@ Del recorrido del ERP por rol salieron cuatro problemas de dinero. Cambios:
 - Cobros anteriores al libro de pagos: siguen visibles; al anularlos, la fecha, el medio y la
   referencia quedan en el AuditLog.
 
+## 66. Reportes contables y recibos (2026-12-17)
+
+La escuela solo podía exportar la cuota por mes de la cuota; no había libro de caja, cartera ni
+comprobante para la familia.
+
+- **`/escuela/reportes`**: libro de caja (por fecha del movimiento), cartera por edades (al día
+  de hoy, con contacto) y estado de cuenta. Excel (`/api/reportes-export`) e impresión.
+- **Recibos numerados** por escuela (`Escuela.ultimoRecibo`, `Pago.numeroRecibo`, migración
+  `20261218120000_recibos_numerados`, que numera lo ya aprobado). El número se asigna al
+  aprobar, dentro de la transacción, y se conserva al anular. Lo que la versión anterior apruebe
+  mientras dura el despliegue se numera con `scripts/backfill-recibos.ts`.
+- La misma migración pasa a día de la escuela los `pagadaEn` viejos guardados como instante (un
+  cobro de la noche caía en el día, y a veces en el mes, siguiente).
+- La familia ve en Pagos el estado de cuenta de cada hijo y sus recibos, incluidos los cobros
+  que registró la escuela.
+- Egresos ganó selector de mes (leía `?mes=` sin ofrecerlo).
+- De paso: `Card` ignoraba `p-0`/`p-4` en toda la app (`cn` solo concatena clases), y el ranking
+  decía "Heroe" sin tilde.
+
 ## Observaciones abiertas (no bloquean, registradas para no perderlas)
 
 > Sin observaciones abiertas. La de `auth.ts` (mover el provider Credentials a

@@ -6,6 +6,7 @@ import {
 } from "@/services/egreso.service";
 import { periodoDe } from "@/lib/cobranza";
 import { EgresosPanel } from "@/components/escuela/EgresosPanel";
+import { SelectorMes } from "@/components/reportes/SelectorMes";
 
 /** Egresos / caja de la escuela: gastos operativos y el neto contra la cobranza. */
 export default async function EgresosPage({
@@ -32,10 +33,12 @@ export default async function EgresosPage({
         <h1 className="text-3xl font-black italic uppercase">Egresos</h1>
       </div>
       <p className="max-w-2xl text-sm text-muted">
-        Gastos operativos de la escuela (cancha, árbitro, sueldos, ...) del mes en
-        curso. La caja neta compara estos egresos contra la cobranza pagada del
+        Gastos operativos de la escuela (cancha, árbitro, sueldos, ...) del mes
+        elegido. La caja neta compara estos egresos contra la cobranza pagada del
         mismo período.
       </p>
+
+      <SelectorMes mes={periodo} accion="/escuela/egresos" />
 
       <EgresosPanel egresos={egresos} resumen={resumen} />
     </div>

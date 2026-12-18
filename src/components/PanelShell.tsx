@@ -45,8 +45,11 @@ export async function PanelShell({
   return (
     <div className="flex min-h-dvh flex-col">
       <SplashScreen marca={marca} />
-      <AvisoImportante notificaciones={notificaciones} />
-      <header className="flex items-center justify-between border-b border-subtle bg-surface px-4 py-3 sm:px-6">
+      <div className="contents print:hidden">
+        <AvisoImportante notificaciones={notificaciones} />
+      </div>
+      {/* `print:hidden`: un recibo o un estado de cuenta se imprimen sin la app alrededor. */}
+      <header className="flex items-center justify-between border-b border-subtle bg-surface px-4 py-3 sm:px-6 print:hidden">
         <div className="flex items-center gap-3">
           {escudoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -80,7 +83,9 @@ export async function PanelShell({
       </header>
 
       <div className="flex flex-1 flex-col md:flex-row">
-        <Sidebar items={navItems} base={base} ocultarMovil={conTabBar} />
+        <div className="contents print:hidden">
+          <Sidebar items={navItems} base={base} ocultarMovil={conTabBar} />
+        </div>
         <main
           className={cn("flex-1 p-4 sm:p-6", conTabBar && "pb-20 md:pb-6")}
         >
@@ -88,7 +93,11 @@ export async function PanelShell({
         </main>
       </div>
 
-      {conTabBar && <TabBarMovil items={navItems} base={base} />}
+      {conTabBar && (
+        <div className="contents print:hidden">
+          <TabBarMovil items={navItems} base={base} />
+        </div>
+      )}
     </div>
   );
 }

@@ -173,6 +173,9 @@ Leyenda: **S** sesión/AuthCtx · **R** requireRole · **Z** Zod · **T** tenant
 | **cobranza** · generarCuotasDelPeriodo (Escuela) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | — |
 | **cobranza** · crear/desactivarArancel (Escuela) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | — |
 | **cobranza** · registrar/eliminarEgreso (Escuela) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | — |
+| **reportes** · leer libro de caja / cartera / estado de cuenta (Escuela) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | — | — |
+| **reportes** · `GET /api/reportes-export` (Escuela; `no-store`, anti-fórmulas) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| **reportes** · ver recibo (Escuela; familia solo si lo reportó o si todo el pago es de sus hijos) | ✓ | ✓ | — | ✓ | ✓ | ✓ | — | — |
 | **cobranza** · crear/editar/desactivar/asignarJugadores DescuentoRegla (Escuela) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | — |
 | **cobranza** · crear/editar/borrarConcepto (Escuela) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | — |
 | **categoría** · editarRangosCategoria (Escuela; SA en soporte con motivo) | ✓ | ✓ | ✓ | ✓⁶ | ✓ | ✓ | ✓ | — |

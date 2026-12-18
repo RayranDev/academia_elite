@@ -442,8 +442,16 @@ familia se corrigieron (ver `TRAZABILIDAD.md` §65). Lo que sigue abierto:
 
 **Faltantes del producto**
 
-- [ ] Sin recibo ni estado de cuenta: el historial de la familia solo trae los pagos que ella
-      reportó, no los que registró la escuela.
+- [ ] Tras desplegar los recibos: correr `scripts/backfill-recibos.ts --dry-run` contra
+      producción y, si hay pagos sin número, sin `--dry-run`.
+- [ ] Anular un pago lo saca del mes en que entró (no hay asiento de reversa): un libro de caja
+      ya entregado puede cambiar. Confirmar con el contador si así está bien.
+- [ ] Lo cobrado antes del libro de pagos sale en el libro de caja y en el estado de cuenta,
+      pero sin recibo (no hay un pago que numerar).
+- [ ] Reportes: evaluar porcentaje de recaudo, otros ingresos (rifas, ventas; hoy no hay dónde
+      cargarlos) y cierre de mes. Validar la lista con el contador de una escuela.
+- [ ] Informe de progreso de un jugador por período (imprimible para la familia): propuesto,
+      sin aprobar. Si se hace, el chico se compara solo consigo mismo.
 - [ ] Los manuales por módulo de cobranza (`docs/manuales/`) describen el desplegable de estados
       anterior: hay que actualizarlos y recapturar.
 - [ ] Morosos: sin contacto ni recordatorio a la familia; solo permite bloquear.

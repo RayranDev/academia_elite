@@ -97,6 +97,20 @@ export function contarPagos(escuelaId: string, filtros: FiltrosPago = {}) {
 }
 
 /**
+ * Siguiente consecutivo de recibo de la escuela. El `update` bloquea su fila
+ * hasta que la transacción cierra: dos aprobaciones simultáneas no pueden repetir
+ * número, y un rollback no deja huecos.
+ */
+async function siguienteRecibo(tx: Prisma.TransactionClient, escuelaId: string) {
+  const escuela = await tx.escuela.update({
+    where: { id: escuelaId },
+    data: { ultimoRecibo: { increment: 1 } },
+    select: { ultimoRecibo: true },
+  });
+  return escuela.ultimoRecibo;
+}
+
+/**
  * Crea un pago completo (medios + aplicaciones) en una transacción.
  *
  * El `createMany` de aplicaciones puede chocar contra el índice único parcial
@@ -119,8 +133,12 @@ export function crearPago(data: {
   aplicaciones: { membresiaId: string; monto: number }[];
 }) {
   return db.$transaction(async (tx) => {
+    // Solo lo que nace aprobado tiene recibo: lo reportado lo recibe al aprobarse.
+    const numeroRecibo =
+      data.estado === "APROBADO" ? await siguienteRecibo(tx, data.escuelaId) : null;
     const pago = await tx.pago.create({
       data: {
+        numeroRecibo,
         escuelaId: data.escuelaId,
         reportadoPor: data.reportadoPor,
         origen: data.origen,
@@ -202,9 +220,16 @@ export function aprobarPago(escuelaId: string, id: string, revisadoPor: string) 
     // `updateMany` y no `update`: así el `where` puede llevar `escuelaId`
     // explícito además del id (el test guardián de aislamiento multi-tenant lo
     // exige en cada escritura, no solo en la lectura previa de la transacción).
+    // Condicionado al estado: si otra pestaña lo aprobó o rechazó entre la
+    // lectura y esta escritura, no se toca y no se gasta un número de recibo.
+    const { count } = await tx.pago.updateMany({
+      where: { id, escuelaId, estado: "REPORTADO" },
+      data: { estado: "APROBADO", revisadoPor, revisadoEn: new Date() },
+    });
+    if (count === 0) return null;
     await tx.pago.updateMany({
       where: { id, escuelaId },
-      data: { estado: "APROBADO", revisadoPor, revisadoEn: new Date() },
+      data: { numeroRecibo: await siguienteRecibo(tx, escuelaId) },
     });
     await tx.membresia.updateMany({
       where: { escuelaId, id: { in: pago.aplicaciones.map((a) => a.membresiaId) } },

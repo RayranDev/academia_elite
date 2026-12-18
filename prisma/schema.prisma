@@ -107,6 +107,8 @@ model Escuela {
   // escribe el ESCUELA_ADMIN y SOLO lo ven las familias de esa escuela: nunca
   // entra en el DTO de la landing pública.
   datosPago                String?
+  // Último número de recibo entregado (ver `Pago.numeroRecibo`).
+  ultimoRecibo             Int                    @default(0)
   users                    User[]
   sedes                    Sede[]
   categorias               Categoria[]
@@ -925,6 +927,9 @@ model Pago {
   anuladoPor      String?
   anuladoEn       DateTime?
   motivoAnulacion String?
+  // Consecutivo del recibo dentro de la escuela. Se asigna al aprobar y no
+  // cambia nunca, ni al anular. Null = todavía no tiene recibo.
+  numeroRecibo    Int?
   createdAt       DateTime         @default(now())
   medios          PagoMedio[]
   aplicaciones    PagoAplicacion[]
@@ -932,6 +937,7 @@ model Pago {
   @@index([escuelaId, estado])
   @@index([escuelaId, fechaPago])
   @@index([reportadoPor])
+  @@unique([escuelaId, numeroRecibo])
 }
 
 // CÓMO entró la plata. Una fila por medio: "50.000 efectivo + 100.000 Nequi" son

@@ -35,6 +35,7 @@ import {
   Briefcase,
   Gear,
   CaretDown,
+  ChartBar,
   type Icon,
 } from "@phosphor-icons/react";
 import { cn } from "@/lib/cn";
@@ -72,6 +73,7 @@ export const ICONOS: Record<string, Icon> = {
   membresias: Wallet,
   pagos: Wallet,
   egresos: Receipt,
+  reportes: ChartBar,
   precios: Tag,
   descuentos: Percent,
   staff: Briefcase,

@@ -62,7 +62,7 @@ export default async function RankingPage() {
                     <td className="px-4 py-3 text-muted">{j.categoriaNombre}</td>
                     <td className="px-4 py-3 text-center">
                       <span className={`${colorNivel(j.nivel)} font-semibold`}>
-                        {j.nivel.charAt(0) + j.nivel.slice(1).toLowerCase()}
+                        {j.nivel === "HEROE" ? "Héroe" : j.nivel.charAt(0) + j.nivel.slice(1).toLowerCase()}
                       </span>
                     </td>
                     <td className="tabular px-4 py-3 text-right">

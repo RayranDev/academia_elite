@@ -89,6 +89,19 @@ equipo y viven en [ACADEMIA-ELITE-DEMO.md](ACADEMIA-ELITE-DEMO.md), no acá.
    - En **Pagos**, escribí los **datos de pago para las familias** (cuenta, Nequi,
      dónde pagar en efectivo): es lo que ven antes de reportar un pago. Cada pago
      de la bandeja muestra de qué jugador es.
+   - En **Egresos** podés elegir qué **mes** mirar.
+   - **Reportes** es lo que se le entrega al contador. Los tres se bajan en
+     **Excel** y se pueden **imprimir o guardar en PDF**:
+     - **Libro de caja**: lo que entró y salió en un mes, por el día en que se
+       movió la plata (no por el mes de la cuota), con saldo y total por medio
+       de pago para cuadrar contra Nequi o el banco.
+     - **Cartera por edades**: quién debe hoy, hace cuánto (1-30, 31-60, 61-90
+       días o más), con teléfono y correo de la familia. Avisa si hay un pago en
+       revisión, para no llamar a quien ya pagó.
+     - **Estado de cuenta**: todas las cuotas de un jugador, con sus recibos.
+   - **Recibos**: cada pago aprobado recibe un número consecutivo de tu escuela.
+     No cambia nunca; si el cobro se anula, el recibo queda marcado **Anulado**.
+     No es una factura electrónica: eso se ve con tu contador.
 10. **Códigos**: genera códigos de invitación por categoría (usos + caducidad)
     y compártelos con las familias.
 11. **Anuncios**: publica anuncios globales o por categoría; marca "mostrar al
@@ -170,6 +183,9 @@ equipo y viven en [ACADEMIA-ELITE-DEMO.md](ACADEMIA-ELITE-DEMO.md), no acá.
 8. **Mensajes**: comunicate con el DT en hilos privados sobre tu hijo/a.
 9. **Logros**: vitrina de insignias y bonus (los bonus se aplican en la
    **siguiente** evaluación, con tope anti-inflación).
+10. **Pagos**: cómo pagarle a la escuela, reportar un pago y, al final, el
+    **estado de cuenta** de cada hijo con el recibo de cada pago (también los que
+    registró la escuela). Sigue disponible aunque la cuenta esté bloqueada por mora.
 
 ## Preguntas frecuentes
 

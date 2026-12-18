@@ -26,7 +26,7 @@ const { db } = vi.hoisted(() => {
       createMany: vi.fn(async () => ({ count: 1 })),
       updateMany: vi.fn(async () => ({ count: 1 })),
     },
-    escuela: { findUnique: vi.fn(), update: vi.fn(async () => ({})) },
+    escuela: { findUnique: vi.fn(), update: vi.fn(async () => ({ ultimoRecibo: 8 })) },
     jugador: { findMany: vi.fn(async () => [] as unknown[]), findFirst: vi.fn() },
     conceptoCobro: { findFirst: vi.fn() },
     auditLog: { create: vi.fn(async () => ({})) },
@@ -55,6 +55,7 @@ import {
   listarPagosEscuela,
 } from "@/services/pago.service";
 import { guardarCuota } from "@/repositories/membresia.repository";
+import { aprobarPago, crearPago } from "@/repositories/pago.repository";
 import { datosPagoSchema } from "@/lib/validators/pago";
 
 const escuela: AuthContext = { userId: "u-esc", rol: "ESCUELA_ADMIN", escuelaId: "esc1" };
@@ -137,6 +138,7 @@ describe("cobrar una cuota desde la tabla", () => {
         origen: "ESCUELA",
         estado: "APROBADO",
         monto: 70000,
+        numeroRecibo: 8,
       }),
     });
     expect(db.pagoMedio.create).toHaveBeenCalledWith({
@@ -455,5 +457,56 @@ describe("la planilla de cobranza", () => {
     const fila = wb.getWorksheet("Cobranza")!.getRow(2).values as unknown[];
 
     expect(fila).toEqual(expect.arrayContaining(["2026-12-10", "NEQUI", "A-1"]));
+  });
+});
+
+describe("numeración de recibos", () => {
+  const reportado = { id: "p0", fechaPago: new Date("2026-12-10T00:00:00.000Z"), aplicaciones: [] };
+
+  it("al aprobar toma el siguiente número de la escuela", async () => {
+    db.pago.findFirst.mockResolvedValue(reportado);
+
+    await aprobarPago("esc1", "p0", "u-esc");
+
+    expect(db.escuela.update).toHaveBeenCalledWith({
+      where: { id: "esc1" },
+      data: { ultimoRecibo: { increment: 1 } },
+      select: { ultimoRecibo: true },
+    });
+    expect(db.pago.updateMany).toHaveBeenLastCalledWith({
+      where: { id: "p0", escuelaId: "esc1" },
+      data: { numeroRecibo: 8 },
+    });
+  });
+
+  it("si otra pestaña ya lo resolvió, no gasta un número", async () => {
+    db.pago.findFirst.mockResolvedValue(reportado);
+    db.pago.updateMany.mockResolvedValueOnce({ count: 0 });
+
+    await expect(aprobarPago("esc1", "p0", "u-esc")).resolves.toBeNull();
+
+    expect(db.escuela.update).not.toHaveBeenCalled();
+    expect(db.membresia.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("lo que reporta la familia no tiene recibo hasta que se aprueba", async () => {
+    await crearPago({
+      escuelaId: "esc1",
+      reportadoPor: "u-fam",
+      origen: "FAMILIA",
+      estado: "REPORTADO",
+      monto: 70000,
+      fechaPago: new Date("2026-12-10T00:00:00.000Z"),
+      nota: null,
+      revisadoPor: null,
+      revisadoEn: null,
+      medios: [],
+      aplicaciones: [],
+    });
+
+    expect(db.escuela.update).not.toHaveBeenCalled();
+    expect(db.pago.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ numeroRecibo: null }),
+    });
   });
 });

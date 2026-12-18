@@ -65,6 +65,47 @@ html[data-tema="light"] {
   --color-alerta: #dc2626;
 }
 
+/* Lo impreso sale siempre en claro: con el tema oscuro, el papel quedaría con
+   texto casi blanco sobre blanco. */
+@media print {
+  :root,
+  html[data-tema] {
+    --color-base: #ffffff;
+    --color-surface: #ffffff;
+    --color-surface-2: #ffffff;
+    --color-subtle: #cbd5e1;
+    --color-foreground: #0b1220;
+    --color-muted: #475569;
+    --color-pitch: #15803d;
+    --color-alerta: #dc2626;
+  }
+
+  /* Las tablas anchas van apaisadas y enteras: en pantalla se arrastran de
+     costado, en papel lo que no entra se pierde. */
+  /* En el `body` y no en la tabla: cambiar de tipo de hoja a mitad del
+     documento fuerza un salto y deja el título solo en la primera. */
+  body:has(.hoja-ancha) {
+    page: ancha;
+  }
+  body:has(.hoja-ancha) * {
+    box-shadow: none !important;
+  }
+  .hoja-ancha .overflow-x-auto {
+    overflow: visible;
+  }
+  .hoja-ancha table {
+    font-size: 11px;
+  }
+  .hoja-ancha :is(th, td) {
+    padding: 3px 5px;
+  }
+}
+
+@page ancha {
+  size: A4 landscape;
+  margin: 10mm;
+}
+
 /* En claro, el texto secundario lleva algo más de peso para verse profesional. */
 html[data-tema="light"] .text-muted {
   font-weight: 500;
