@@ -9,7 +9,8 @@ export function Footer() {
           Academia Élite
         </p>
         <p className="text-center">
-          Hecho para formar, no para rankear. Sin rankings entre niños.
+          Hecho para formar, no para rankear. Los niños nunca ven comparaciones
+          entre ellos.
         </p>
         <div className="flex flex-wrap items-center justify-center gap-4">
           <a

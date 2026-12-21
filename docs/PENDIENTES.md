@@ -28,8 +28,9 @@
 
 - Anotar cada mes los números de Search Console en la tabla de [SEO.md](SEO.md)
   (la primera lectura útil es a mediados de enero de 2027).
-- Verificar el dominio en Resend para que los correos lleguen a las familias
-  (revisar `EMAIL_FROM` y `EMAIL_DEV_TO` en Vercel).
+- El dominio quedó verificado en Resend (2026-12-21) y el correo de confirmación
+  llega a un buzón real. Falta cargar `EMAIL_EQUIPO` en Vercel: sin esa variable
+  no se envía el aviso interno de un contacto nuevo.
 
 ---
 
@@ -66,6 +67,19 @@ hasta aceptar; se sellan fecha y versión y queda en `AuditLog`. Falta:
   una acción invocada sin renderizar el layout. Es un registro de consentimiento,
   no un control de acceso (esa barrera sigue en los servicios). Si se quisiera
   bloquear también ahí, iría en `requireAuthContext`.
+
+---
+
+## Consentimiento de foto — por decidir (2026-12-21)
+
+- **Alcance de la verificación:** prueba el control del buzón, no la identidad de
+  quien autoriza. Revisar si el consentimiento necesita una prueba más fuerte.
+- **Producción:** al publicar, comprobar que el código de verificación le llega a una
+  cuenta de familia; sin él no puede autorizar fotos nuevas ni cambiar su correo.
+- **Manuales:** faltan las fichas de `jugador/perfil` (verificar antes de autorizar) y
+  de `escuela/ranking` («Quienes más progresan»).
+- **Ranking y DT:** «Progreso del mes» (`/dt/perfil`) ordena a los jugadores por bonus
+  de MEN. Los niños y las familias no lo ven.
 
 ---
 
@@ -333,7 +347,7 @@ desde el código. Orden sugerido:
 - [ ] **Supabase**: confirmar pooler 6543; plan Pro y evaluar PITR (hoy Free: sin
       backups automáticos).
 - [ ] **Upstash**: variables en Production y presupuesto mensual si se pasa a pago.
-- [ ] **Correo**: verificar el dominio en Resend y quitar `EMAIL_DEV_TO`.
+- [x] **Correo**: dominio verificado en Resend y `EMAIL_DEV_TO` retirado (2026-12-21).
 - [ ] **Dominio propio** (y, si se migra a VPS, Cloudflare + `IP_CLIENTE_HEADER`).
 - [x] **Auth**: `next-auth` fijado en la versión exacta `5.0.0-beta.32` (parche de seguridad de julio 2026).
 - [ ] Correr **P09** (`docs/prompts/`) y **P01/P07** sobre la rama a publicar.
@@ -374,10 +388,8 @@ desde el código. Orden sugerido:
   aprovisionarlo antes de tocar el YAML.
 - **Credenciales por link en alta de DT y jugador** (Chico). Hoy el alta
   muestra la contraseña temporal una vez; se podría mandar además un link
-  (`emitirSetPassword`, ya usado en recuperación). Depende del correo:
-  mientras `EMAIL_DEV_TO` esté activo y el dominio de Resend sin verificar,
-  el link no llegaría al DT/familia real. Retomar después de verificar el
-  dominio y sacar `EMAIL_DEV_TO`.
+  (`emitirSetPassword`, ya usado en recuperación). El correo ya está listo
+  (dominio verificado el 2026-12-21), así que se puede retomar.
 - **Paginación de mensajes** (Chico → Medio). Las conversaciones no paginan
   en servidor (jugadores/auditoría/eventos sí). Prematuro hoy — un DT tiene
   pocos hilos — y para hacerlo bien hay que mover el filtro del DT (hoy
@@ -407,8 +419,8 @@ No se tocan hasta poder reproducirlos; el código no muestra el defecto.
 - **Mejoras propuestas por Gemini (con recomendación).** (1) **Comprobante de pago
   en PDF** para la familia: bajo riesgo, esfuerzo M, hacerlo primero; llamarlo
   "comprobante de pago", no factura (consultar al contador por la DIAN). (2)
-  **Recordatorios de cobranza por email** (Resend ya integrado; exige verificar el
-  dominio) antes que WhatsApp. (3) **WhatsApp**: piloto con una escuela; paga por
+  **Recordatorios de cobranza por email** (Resend integrado y dominio verificado)
+  antes que WhatsApp. (3) **WhatsApp**: piloto con una escuela; paga por
   mensaje de plantilla y exige número verificado, plantillas aprobadas y
   consentimiento de Habeas Data. (4) **Pasarela PSE/Wompi**: espera a la empresa
   constituida y a definir si recauda la plataforma o cada escuela. (5) **Modo

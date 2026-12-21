@@ -1,5 +1,9 @@
 import { requireAuthContext } from "@/lib/auth/session";
-import { obtenerRankingEscuela } from "@/services/gestion-deportiva.service";
+import {
+  obtenerRankingEscuela,
+  obtenerProgresoEscuela,
+} from "@/services/gestion-deportiva.service";
+import { ProgresoOvrSeccion } from "@/components/escuela/ProgresoOvrSeccion";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { colorNivel } from "@/lib/nivel";
@@ -9,7 +13,10 @@ export const metadata = { title: "Ranking" };
 
 export default async function RankingPage() {
   const ctx = await requireAuthContext();
-  const datos = await obtenerRankingEscuela(ctx);
+  const [datos, progreso] = await Promise.all([
+    obtenerRankingEscuela(ctx),
+    obtenerProgresoEscuela(ctx),
+  ]);
 
   return (
     <div className="space-y-8">
@@ -23,6 +30,8 @@ export default async function RankingPage() {
           Descargar resultados
         </a>
       </div>
+
+      <ProgresoOvrSeccion progreso={progreso} />
 
       {/* ── Top OVR ──────────────────────────────────────────────────── */}
       <section className="space-y-3">

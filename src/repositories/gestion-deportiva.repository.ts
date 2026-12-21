@@ -192,3 +192,24 @@ export async function estadisticasGoleadoresByEscuela(
     asistencias: g._sum.asistencias ?? 0,
   }));
 }
+
+/**
+ * Jugadores activos de la escuela con el OVR de cada evaluación vigente (no
+ * anulada) hecha desde `desde`, de la más antigua a la más reciente.
+ */
+export function jugadoresConEvaluacionesDesde(escuelaId: string, desde: Date) {
+  return db.jugador.findMany({
+    where: { escuelaId, estado: "ACTIVO" },
+    select: {
+      id: true,
+      nombre: true,
+      apellido: true,
+      categoria: { select: { nombre: true } },
+      evaluaciones: {
+        where: { escuelaId, anulada: false, fecha: { gte: desde } },
+        select: { fecha: true, statsCalculados: { select: { ovr: true } } },
+        orderBy: { fecha: "asc" },
+      },
+    },
+  });
+}

@@ -10,8 +10,15 @@ import {
   eventosCategoriaDeEscuela,
   jugadoresMinimosDeEscuela,
   jugadoresPorIds,
+  jugadoresConEvaluacionesDesde,
 } from "@/repositories/gestion-deportiva.repository";
 import { porcentaje } from "@/lib/evaluacion";
+import { diaEscuelaDe, hoyISO, inicioDeDiaEscuela } from "@/lib/fecha-calendario";
+import {
+  calcularProgresoOvr,
+  inicioPeriodoProgreso,
+  type ProgresoOvr,
+} from "@/lib/progreso-ovr";
 
 // ─── DTOs ────────────────────────────────────────────────────────────────────
 
@@ -135,8 +142,17 @@ export interface AsistenciaMensualDTO {
 
 const MESES_MATRIZ = 6;
 
-function claveMes(fecha: Date): string {
-  return `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, "0")}`;
+/** Mes `yyyy-MM` en que cae un instante para la escuela (no para el servidor). */
+function claveMes(instante: Date): string {
+  return diaEscuelaDe(instante).slice(0, 7);
+}
+
+/** Los `cantidad` meses `yyyy-MM` que terminan en el mes actual de la escuela. */
+function ultimosMeses(ahora: Date, cantidad: number): string[] {
+  const [anio, mes] = hoyISO(ahora).split("-").map(Number);
+  return Array.from({ length: cantidad }, (_, i) =>
+    new Date(Date.UTC(anio, mes - cantidad + i, 1)).toISOString().slice(0, 7),
+  );
 }
 
 /**
@@ -146,18 +162,14 @@ function claveMes(fecha: Date): string {
  */
 export async function obtenerAsistenciaMensualEscuela(
   ctx: AuthContext,
+  ahora: Date = new Date(),
 ): Promise<AsistenciaMensualDTO> {
   requireRole(ctx, ["ESCUELA_ADMIN"]);
   const escuelaId = requireEscuela(ctx);
 
   // Ventana: primer día del mes, 5 meses atrás → cubre 6 meses con el actual.
-  const hoy = new Date();
-  const desde = new Date(hoy.getFullYear(), hoy.getMonth() - (MESES_MATRIZ - 1), 1);
-
-  const meses: string[] = [];
-  for (let i = 0; i < MESES_MATRIZ; i++) {
-    meses.push(claveMes(new Date(desde.getFullYear(), desde.getMonth() + i, 1)));
-  }
+  const meses = ultimosMeses(ahora, MESES_MATRIZ);
+  const desde = inicioDeDiaEscuela(`${meses[0]}-01`);
 
   const [categorias, eventos] = await Promise.all([
     listarCategorias(escuelaId),
@@ -266,4 +278,48 @@ export async function obtenerRankingEscuela(
     .slice(0, 10);
 
   return { topOvr, goleadores };
+}
+
+// ─── Servicio: quienes más progresan ──────────────────────────────────────────
+
+export type ProgresoEscuelaDTO = ProgresoOvr & {
+  /** Días (yyyy-MM-dd) que abarca el periodo, ambos inclusive. */
+  desde: string;
+  hasta: string;
+};
+
+/**
+ * Jugadores activos ordenados por cuánto subió su OVR en los últimos 6 meses.
+ * Usa el OVR guardado con cada evaluación (sin el bonus de asistencia). Control
+ * interno: solo ESCUELA_ADMIN.
+ */
+export async function obtenerProgresoEscuela(
+  ctx: AuthContext,
+  ahora: Date = new Date(),
+): Promise<ProgresoEscuelaDTO> {
+  requireRole(ctx, ["ESCUELA_ADMIN"]);
+  const escuelaId = requireEscuela(ctx);
+  const periodo = inicioPeriodoProgreso(ahora);
+
+  const jugadores = await jugadoresConEvaluacionesDesde(
+    escuelaId,
+    inicioDeDiaEscuela(periodo.desde),
+  );
+
+  return {
+    ...periodo,
+    ...calcularProgresoOvr(
+      jugadores.map((j) => ({
+        jugadorId: j.id,
+        nombre: j.nombre,
+        apellido: j.apellido,
+        categoriaNombre: j.categoria.nombre,
+        evaluaciones: j.evaluaciones.flatMap((e) =>
+          e.statsCalculados
+            ? [{ fecha: e.fecha, ovr: e.statsCalculados.ovr }]
+            : [],
+        ),
+      })),
+    ),
+  };
 }

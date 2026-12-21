@@ -2609,6 +2609,61 @@ estructurados lo declara en `sameAs`. La dirección vive una sola vez, en `SITIO
 (`src/lib/seo.ts`). El aviso de Search Console «Página con redirección» quedó explicado
 en `SEO.md`: es la redirección intencional hacia `www`.
 
+## 73. Desactivar una escuela ahora corta el acceso (2026-12-21)
+
+Poner una escuela como inactiva solo cambiaba su portada pública y las métricas: su
+administración, sus DT y sus familias seguían entrando y viendo datos de menores.
+
+- El ingreso (contraseña, código y el automático tras registrarse) se rechaza. El
+  motivo se explica solo a quien acierta las credenciales
+  (`src/lib/auth/escuela-inactiva.ts`).
+- Las sesiones abiertas dejan de valer en la siguiente petición, en páginas, acciones y
+  `/api` (`src/lib/auth/session.ts`).
+- Los códigos de invitación y de escuela de una escuela inactiva responden como
+  inválidos y no crean cuentas.
+- El SUPER_ADMIN y sus sesiones de soporte no cambian. Reactivar la escuela devuelve el
+  acceso sin más pasos. Sin cambios de esquema.
+- Pruebas: `tests/unit/escuela-inactiva.test.ts` y
+  `tests/e2e/14-escuela-inactiva.spec.ts`.
+
+## 74. Autorizar la foto exige el correo verificado (2026-12-21)
+
+La autorización de la foto descansaba solo en la contraseña de la cuenta, que el
+personal puede restablecer. Se suma una segunda prueba: el buzón del acudiente.
+
+- Autorizar exige el correo verificado con un código enviado a ese buzón
+  (`src/services/foto.service.ts`). Revocar siempre se puede y lo ya autorizado no cambia.
+- Un restablecimiento hecho por el personal a una cuenta de familia anula la
+  verificación. Un cambio de correo hecho por el personal también, y todo cambio de
+  correo invalida los códigos enviados al buzón anterior.
+- El perfil de la familia explica por qué no puede autorizar y permite pedir e ingresar
+  el código ahí mismo.
+- El consentimiento de datos de salud no cambia: lo sigue declarando quien da de alta.
+- Una cuenta de familia solo cambia su propio correo cuando el actual está verificado,
+  al pedir el cambio y al confirmarlo, y un restablecimiento del personal anula el que
+  estuviera pendiente. «Mi cuenta» permite verificarlo ahí mismo; una dirección mal
+  escrita la corrige el SUPER_ADMIN a pedido de la escuela. Los demás roles no cambian.
+- Límite conocido: la verificación prueba el control del buzón, no la identidad de
+  quien autoriza.
+- Pruebas: `tests/unit/consentimiento-verificado.test.ts` y
+  `tests/e2e/15-consentimiento-y-progreso.spec.ts`. Sin cambios de esquema.
+
+## 75. «Quienes más progresan» en el ranking de la escuela (2026-12-21)
+
+La escuela usa el ranking como control interno y solo veía quiénes tienen más OVR.
+
+- `/escuela/ranking` (solo `ESCUELA_ADMIN`) muestra hasta 20 jugadores activos que
+  subieron su OVR: primera contra última evaluación vigente de los últimos 6 meses, con
+  el OVR guardado en cada una (sin bonus de asistencia). Indica cuántos quedan fuera por
+  tener menos de 2 (`src/lib/progreso-ovr.ts`).
+- La portada ya no dice «sin rankings entre niños»: dice que los niños y sus familias no
+  ven comparaciones con otros niños.
+- Pruebas: `tests/unit/progreso-ovr.test.ts` y
+  `tests/e2e/15-consentimiento-y-progreso.spec.ts`.
+- De paso: la matriz mensual de asistencia agrupaba con la hora del servidor, así que un
+  entrenamiento de noche a fin de mes caía en el mes siguiente. Ahora usa el día de la
+  escuela (`tests/unit/asistencia-mensual.test.ts`).
+
 ---
 
 ## Observaciones abiertas (no bloquean, registradas para no perderlas)

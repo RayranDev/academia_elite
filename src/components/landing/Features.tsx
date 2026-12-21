@@ -15,7 +15,7 @@ const FEATURES = [
   {
     titulo: "Evolución histórica",
     texto:
-      "Cada evaluación es un snapshot inmutable. Compara al jugador solo consigo mismo, sin rankings entre niños.",
+      "Cada evaluación es un snapshot inmutable. El jugador y su familia ven su avance solo frente a sí mismo, nunca comparado con otros niños.",
   },
   {
     titulo: "Logros con sentido",
