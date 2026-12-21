@@ -1,16 +1,16 @@
 /**
  * Entorno QA AISLADO y DESATENDIDO (`npm run qa:entorno`).
  *
- * Por qué existe: la base de `.env` local es la MISMA que usa producción
+ * Por qué existe: la base de `.env` local puede ser la MISMA que usa producción
  * (mismo proyecto Supabase, schema `public`). Un agente que levante la app y
  * pruebe (crear logros, evaluaciones, subir fotos, editar pagos) escribiría en
  * producción, y `db:reset` / `db:seed` borran esas tablas. Este script levanta
  * un entorno que NO puede tocar nada real:
  *
- *   - Base: schema Postgres `qa` DENTRO de la misma base (misma técnica que los
- *     E2E con `e2e`, ver `tests/e2e/global-setup.ts`). Se recrea con
- *     `DROP SCHEMA "qa" CASCADE` explícito y NUNCA con `prisma migrate reset`
- *     (que apunta al schema por defecto y podría borrar `public`).
+ *   - Base: schema Postgres `qa` de una base de ESTE equipo (el cluster de
+ *     `scripts/db-local`, o `E2E_DATABASE_URL`), nunca la de `.env`. Se recrea
+ *     con `DROP SCHEMA "qa" CASCADE` explícito y NUNCA con `prisma migrate
+ *     reset` (que apunta al schema por defecto).
  *   - Aserción dura: si la URL resultante no declara el schema `qa` (o declara
  *     `public`), se aborta antes de tocar nada.
  *   - Archivos: `ALMACENAMIENTO_LOCAL_DIR` (disco local bajo scratch/qa) en vez
@@ -24,13 +24,14 @@
  *
  * Flags:  --puerto=3300 (por defecto)   --sin-build (reutiliza el build QA)
  */
-import "dotenv/config";
 import { execSync, spawn, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { Client } from "pg";
 import { schemaDeUrl } from "../guardia-borrado.mjs";
+import { iniciar, urlDelCluster } from "../db-local/cluster";
+import { exigirBaseLocal, resolverUrlDePruebas } from "../db-local/url";
 import { DEMO_PASSWORD } from "../../prisma/seed-credenciales";
 import { detectarTipoImagen, procesarFoto } from "../../src/lib/foto/process";
 import { guardarEnDisco } from "../../src/lib/foto/almacenamiento-local";
@@ -201,11 +202,12 @@ async function main() {
   }
 
   // 1) URLs del schema qa, con aserción dura ANTES de tocar nada.
-  const pooler = process.env.DATABASE_URL;
-  const directa = process.env.DIRECT_URL ?? pooler;
-  if (!pooler || !directa) fallar("faltan DATABASE_URL / DIRECT_URL en .env.");
-  const urlApp = urlDeQa(pooler);
-  const urlDirecta = urlDeQa(directa);
+  if (!process.env.E2E_DATABASE_URL) await iniciar();
+  const base = resolverUrlDePruebas(process.env, urlDelCluster);
+  const directa = base;
+  const urlApp = urlDeQa(base);
+  const urlDirecta = urlDeQa(base);
+  exigirBaseLocal(urlApp);
   asegurarSchemaQa(urlApp);
   asegurarSchemaQa(urlDirecta);
 

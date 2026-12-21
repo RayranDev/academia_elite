@@ -1,27 +1,18 @@
+import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
-import { urlDeE2E } from "./tests/e2e/global-setup";
-
-// Playwright no lee .env por su cuenta (Next sí lo hace para la app). Se usa el
-// cargador nativo de Node; en CI las variables ya vienen del entorno.
-try {
-  (process as NodeJS.Process & { loadEnvFile?: (p: string) => void }).loadEnvFile?.(
-    ".env",
-  );
-} catch {
-  // Sin .env local: se asume que el entorno ya trae DATABASE_URL/DIRECT_URL.
-}
+import { urlDelCluster } from "./scripts/db-local/cluster";
+import { resolverUrlDePruebas, urlConSchema } from "./scripts/db-local/url";
 
 const PORT = 3100;
 const BASE_URL = `http://localhost:${PORT}`;
 
-// La app bajo prueba apunta al schema aislado `e2e`, el mismo que `globalSetup`
-// recrea y siembra. Así la suite nunca lee ni escribe los datos reales.
-const urlApp = process.env.DATABASE_URL
-  ? urlDeE2E(process.env.DATABASE_URL)
-  : undefined;
-const urlDirecta = process.env.DIRECT_URL
-  ? urlDeE2E(process.env.DIRECT_URL)
-  : urlApp;
+// Las pruebas van SIEMPRE a una base de este equipo (la local, o la que diga
+// E2E_DATABASE_URL), nunca a la de `.env`, que puede ser la real. Se escribe en
+// `process.env` para que `globalSetup`, los specs y el servidor hereden lo mismo;
+// Next, Prisma y dotenv no pisan una variable que ya existe.
+const urlE2E = urlConSchema(resolverUrlDePruebas(process.env, urlDelCluster), "e2e");
+process.env.DATABASE_URL = urlE2E;
+process.env.DIRECT_URL = urlE2E;
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -45,7 +36,9 @@ export default defineConfig({
   // Se ejecuta contra un build de producción (rutas precompiladas): mucho más
   // rápido y estable que el dev server (que compila on-demand).
   webServer: {
-    command: `npm run build && npm run start:e2e`,
+    // Las migraciones van antes del build: hay rutas (`sitemap.xml`) que consultan
+    // la base al prerenderizar, y una base recién creada no tiene tablas.
+    command: `npx prisma migrate deploy && npm run build && npm run start:e2e`,
     url: BASE_URL,
     // NO se reutiliza un server previo: `globalSetup` recrea el schema `e2e`, y
     // un proceso que quedó vivo mantiene conexiones a tablas ya dropeadas. El
@@ -64,8 +57,13 @@ export default defineConfig({
       // el registro del spec 02 empezaba a fallar sin motivo aparente.
       UPSTASH_REDIS_REST_URL: "",
       UPSTASH_REDIS_REST_TOKEN: "",
-      ...(urlApp ? { DATABASE_URL: urlApp } : {}),
-      ...(urlDirecta ? { DIRECT_URL: urlDirecta } : {}),
+      DATABASE_URL: urlE2E,
+      DIRECT_URL: urlE2E,
+      // Ni el bucket real: los archivos van al disco local.
+      SUPABASE_URL: "",
+      SUPABASE_SERVICE_ROLE_KEY: "",
+      SUPABASE_SECRET_KEY: "",
+      ALMACENAMIENTO_LOCAL_DIR: path.resolve("scratch", "e2e-uploads"),
     },
   },
 });

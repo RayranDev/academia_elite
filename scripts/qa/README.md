@@ -10,6 +10,23 @@ La base de `.env` local suele ser la **misma** que usa producción (mismo proyec
 Supabase, schema `public`). Probar contra ella escribe datos reales de menores, y
 `npm run db:reset` / `db:seed` los borran. Ver `docs/politicas/POLITICA-QA.md` §2.
 
+## Base local de pruebas
+
+Este entorno y los E2E usan una base de **este equipo**, nunca la de `.env`:
+
+```bash
+npm run db:local:iniciar   # la crea la primera vez (.pg-local) y la arranca
+npm run db:local:detener   # la apaga
+```
+
+Es un cluster PostgreSQL propio en `127.0.0.1:54329`, con contraseña aleatoria,
+creado con los binarios ya instalados (`PG_BIN`; en Windows se asume
+`C:\Program Files\PostgreSQL\18\bin`). No toca el servicio de PostgreSQL del
+equipo ni sus datos. `npm run test:e2e` y `qa:entorno` lo arrancan si hace falta.
+
+Para usar otra base **local** (o la de CI), define `E2E_DATABASE_URL`. Un host que
+no sea de este equipo se rechaza antes de tocar nada.
+
 ## Uso
 
 ```bash
@@ -26,7 +43,7 @@ uploads y las cuentas demo por rol (la contraseña demo sale de
 
 ## Qué hace
 
-1. Calcula las URLs con `?schema=qa` y **aborta** si el schema resultante no es
+1. Calcula las URLs de la base local con `?schema=qa` y **aborta** si el schema resultante no es
    exactamente `qa` (jamás `public`).
 2. Recrea solo ese schema: `DROP SCHEMA "qa" CASCADE` + `CREATE SCHEMA "qa"`,
    explícito. Nunca `prisma migrate reset`. Luego `migrate deploy` y `db seed`.
@@ -50,9 +67,8 @@ uploads y las cuentas demo por rol (la contraseña demo sale de
 
 ## Límites
 
-- Comparte la **instancia** de base con producción: el aislamiento es por schema, no
-  por servidor. Un proyecto Supabase aparte para QA sigue siendo la solución de
-  fondo.
+- La base local no es Supabase: no hay pooler ni Data API, así que lo que dependa
+  de ellos no se prueba aquí.
 - El schema `qa` y los uploads quedan al detener (para inspección); se recrean en la
   siguiente corrida.
 - `npm run db:seed` / `db:reset` contra `public` abortan por la guardia

@@ -67,6 +67,9 @@ next-env.d.ts
 # Credenciales de cuentas demo (algunas activas en producción) — nunca en el repo
 /credenciales.md
 
+# base PostgreSQL local (pruebas y `npm run dev:local`): datos de tu equipo
+/.pg-local/
+
 # trabajo descartable de sesiones (agentes, depuración): nunca se versiona
 /scratch/
 # manuales generados (DOCX/PDF/HTML pesan decenas de MB): se entregan como adjunto, no en git

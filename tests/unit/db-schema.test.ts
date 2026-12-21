@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { opcionesPgDesdeUrl } from "@/lib/db-schema";
-import { urlDeE2E } from "../e2e/global-setup";
+import { urlConSchema } from "../../scripts/db-local/url";
 
 describe("opcionesPgDesdeUrl", () => {
   it("lee el schema de la URL (el adapter de Prisma no lo hace solo)", () => {
@@ -10,7 +10,7 @@ describe("opcionesPgDesdeUrl", () => {
   });
 
   it("respeta el schema que arma la suite E2E, con pgbouncer incluido", () => {
-    const url = urlDeE2E("postgresql://u:p@h:6543/postgres?pgbouncer=true");
+    const url = urlConSchema("postgresql://u:p@h:6543/postgres?pgbouncer=true", "e2e");
     expect(opcionesPgDesdeUrl(url)).toEqual({ schema: "e2e" });
   });
 

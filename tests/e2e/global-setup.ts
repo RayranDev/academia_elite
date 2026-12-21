@@ -1,5 +1,6 @@
 import { execSync } from "node:child_process";
 import { Client } from "pg";
+import { exigirBaseLocal, urlConSchema } from "../../scripts/db-local/url";
 
 /**
  * Prepara una base AISLADA para los E2E antes de cada corrida.
@@ -10,9 +11,9 @@ import { Client } from "pg";
  * desestabilizaban a los specs siguientes. Un gate que falla al azar no es un
  * gate.
  *
- * Cómo: los E2E viven en su propio schema Postgres (`e2e`) DENTRO de la misma
- * base. Se recrea y siembra antes de cada corrida, así el estado es siempre el
- * mismo. No hace falta infraestructura nueva.
+ * Cómo: los E2E viven en el schema `e2e` de una base de ESTE equipo
+ * (`scripts/db-local`, o `E2E_DATABASE_URL`). La configuración de Playwright ya
+ * dejó esa URL en el entorno; acá se vuelve a comprobar antes de borrar nada.
  *
  * OJO: `?schema=` en la URL lo lee la CLI de Prisma (migrate) pero NO el
  * adapter de `pg`. La app y el seed lo respetan vía `opcionesPgDesdeUrl`
@@ -20,27 +21,13 @@ import { Client } from "pg";
  * reales en cada corrida, con el schema `e2e` vacío.
  *
  * SEGURIDAD: el reset se hace con `DROP SCHEMA "e2e"` explícito y NUNCA con
- * `prisma migrate reset`, que apunta al schema por defecto y podría borrar
- * `public` —los datos reales— si la URL no llevara el parámetro esperado.
+ * `prisma migrate reset`, que apunta al schema por defecto.
  */
 const SCHEMA = "e2e";
 
-/** Misma conexión, apuntada al schema aislado. */
-export function urlDeE2E(url: string): string {
-  const u = new URL(url);
-  u.searchParams.set("schema", SCHEMA);
-  return u.toString();
-}
-
 export default async function globalSetup(): Promise<void> {
-  const pooler = process.env.DATABASE_URL;
-  // Las migraciones necesitan conexión directa (sin pgbouncer).
-  const directa = process.env.DIRECT_URL ?? pooler;
-  if (!pooler || !directa) {
-    throw new Error(
-      "Faltan DATABASE_URL / DIRECT_URL para preparar la base de E2E.",
-    );
-  }
+  const url = urlConSchema(exigirBaseLocal(process.env.DATABASE_URL), SCHEMA);
+  const directa = urlConSchema(exigirBaseLocal(process.env.DIRECT_URL), SCHEMA);
 
   // 1) Recrear SOLO el schema de pruebas. Explícito: no puede tocar `public`.
   const client = new Client({ connectionString: directa });
@@ -53,11 +40,7 @@ export default async function globalSetup(): Promise<void> {
   }
 
   // 2) Migrar y sembrar dentro de ese schema.
-  const env = {
-    ...process.env,
-    DATABASE_URL: urlDeE2E(pooler),
-    DIRECT_URL: urlDeE2E(directa),
-  };
+  const env = { ...process.env, DATABASE_URL: url, DIRECT_URL: directa };
   execSync("npx prisma migrate deploy", { env, stdio: "inherit" });
   execSync("npx prisma db seed", { env, stdio: "inherit" });
 }
