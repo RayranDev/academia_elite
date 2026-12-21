@@ -93,7 +93,9 @@ deportivos internos, ni venta de datos.
 - En el **registro** (familia/tutor) se solicita la aceptación de esta Política y
   del Aviso de Privacidad antes de crear la cuenta.
 - La **fotografía del menor** exige una **autorización específica y separada**
-  (consentimiento granular), que puede **revocarse en cualquier momento**.
+  (consentimiento granular), que puede **revocarse en cualquier momento**. Para
+  otorgarla, la cuenta del acudiente debe tener el **correo verificado** con un código
+  enviado a ese buzón, además de la contraseña.
 - Los **datos de salud del menor** (EPS, RH, alergias, condiciones médicas)
   exigen, por la misma razón, una **autorización específica y separada** de la
   aceptación general de la Política. Es **opcional**: la escuela puede operar
@@ -142,7 +144,8 @@ Conforme al art. 7 de la Ley 1581 y el Decreto 1377:
   - **Revocar el consentimiento oculta la foto al instante** (la carta vuelve al
     avatar).
   - No existe canal de mensajería directo adulto↔menor.
-  - No hay rankings ni exposición pública de métricas de menores.
+  - No hay exposición pública de métricas de menores, y ni los niños ni sus familias
+    ven comparaciones con otros niños. La escuela tiene un ranking de uso interno.
   - Los **datos de salud del menor** (ficha administrativa/médica) exigen su
     propio consentimiento, registrado con fecha (`autorizaDatosSalud`,
     `autorizacionDatosSaludEn`) — el mismo mecanismo que la foto, aplicado a una

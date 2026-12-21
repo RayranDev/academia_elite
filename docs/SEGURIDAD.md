@@ -1,7 +1,7 @@
 # SEGURIDAD.md — Checklist firmado por endpoint
 
 Auditoría de seguridad aplicada a **cada** frontera de la aplicación.
-Última actualización: **2026-11-16**.
+Última actualización: **2026-12-21**.
 
 ## Garantías transversales (por arquitectura)
 
@@ -270,6 +270,34 @@ escuela se asignaba al evento y su nombre se mostraba a las familias.
   `/api/salir` (lo detectó el e2e `08-sesion-revocada`).
 - Límite conocido: `rol` y `escuelaId` viajan en el JWT y no se refrescan hasta el
   próximo login.
+
+### Escuela inactiva
+- `Escuela.activa = false` suspende a toda cuenta con ese `escuelaId`. El SUPER_ADMIN no
+  tiene escuela: no le afecta y puede seguir abriendo sesiones de soporte sobre ella.
+- **Sesiones abiertas**: `getAuthContext`, `requireAuthContext` y `requirePanelUser`
+  leen `escuela.activa` de la base en cada petición, igual que `user.activo`.
+- **Ingreso**: los `authorize` de `src/auth.ts` (contraseña y OTP) validan primero las
+  credenciales y recién entonces lanzan `EscuelaInactivaError`
+  (`src/lib/auth/escuela-inactiva.ts`). Con credenciales erradas la respuesta es la
+  genérica.
+- **Registro público**: el código de invitación y el código de escuela responden igual
+  que uno inexistente.
+- Reactivar la escuela devuelve el acceso; una cookie que no se haya limpiado vuelve a
+  valer hasta su vencimiento.
+
+### Consentimiento de foto: correo verificado
+- `actualizarConsentimiento` (`src/services/foto.service.ts`) exige `emailVerificado`
+  para **otorgar**; revocar no lo exige.
+- `emailVerificado` solo pasa a `true` con un código recibido en el buzón (verificación,
+  alta o recuperación de clave, y cambio de correo propio).
+- Vuelve a `false` con un restablecimiento del personal sobre una cuenta de familia y con
+  un cambio de correo hecho por el personal. Todo cambio de correo invalida los códigos
+  vigentes de la cuenta.
+- El cambio de correo **propio** prueba el buzón nuevo, no quién lo pide: una cuenta
+  `JUGADOR` solo puede hacerlo con el actual verificado (`src/services/cuenta.service.ts`,
+  al solicitar y al confirmar). La corrección de una dirección errada es del SUPER_ADMIN.
+- Límite conocido: la verificación prueba el control del buzón, no la identidad de
+  quien autoriza.
 
 ### Límite de intentos de login
 - Vive **dentro de los `authorize`** de `src/auth.ts` (`src/lib/auth/limite-login.ts`),

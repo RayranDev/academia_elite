@@ -7,7 +7,12 @@ import {
   obtenerUserSeguro,
   actualizarUserDatos,
   actualizarPasswordUser,
+  restablecerPasswordDeFamilia,
 } from "@/repositories/user.repository";
+import {
+  invalidarTokensDe,
+  invalidarTodosLosTokensDe,
+} from "@/repositories/token-auth.repository";
 import {
   obtenerEscuela,
   slugExisteGlobal,
@@ -24,6 +29,8 @@ import type {
 import type { Rol } from "@/types";
 
 // Gestión global de usuarios y escuelas (G4). Solo SUPER_ADMIN; auditado.
+// Es administración de la plataforma: excepción declarada a la sesión de soporte
+// y al motivo obligatorio (AGENTS.md §5, DECISIONES.md §95).
 
 export interface UsuarioAdminDTO {
   id: string;
@@ -114,13 +121,18 @@ export async function editarUsuarioAdmin(
   if (user.id === ctx.userId && !data.activo) {
     throw new ValidationError("No puedes desactivar tu propia cuenta.");
   }
-  if (data.email !== user.email && (await emailExisteGlobal(data.email))) {
+  const cambiaEmail = data.email !== user.email;
+  if (cambiaEmail && (await emailExisteGlobal(data.email))) {
     throw new ValidationError("Ya existe un usuario con ese email.");
   }
+  // Nadie probó todavía el buzón nuevo: la verificación y los códigos enviados
+  // al anterior dejan de valer.
+  if (cambiaEmail) await invalidarTodosLosTokensDe(user.id);
   await actualizarUserDatos(user.id, {
     nombre: data.nombre,
     email: data.email,
     activo: data.activo,
+    ...(cambiaEmail ? { emailVerificado: false, emailVerificadoEn: null } : {}),
   });
   await registrarAuditoria(ctx, {
     accion: "EDITAR_USUARIO",
@@ -141,7 +153,14 @@ export async function resetPasswordUsuarioAdmin(
     throw new ValidationError("Usa 'Mi cuenta' para cambiar tu contraseña.");
   }
   const passwordTemporal = generarPasswordTemporal();
-  await actualizarPasswordUser(user.id, await hashPassword(passwordTemporal));
+  const passwordHash = await hashPassword(passwordTemporal);
+  if (user.rol === "JUGADOR") {
+    await restablecerPasswordDeFamilia(user.id, passwordHash);
+    // Un cambio de correo pedido antes no puede aplicarse después.
+    await invalidarTokensDe(user.id, "CAMBIO_EMAIL");
+  } else {
+    await actualizarPasswordUser(user.id, passwordHash);
+  }
   await registrarAuditoria(ctx, {
     accion: "RESET_PASSWORD_USUARIO",
     entidad: "User",

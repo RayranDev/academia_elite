@@ -5,6 +5,10 @@ import { signIn, signOut } from "@/auth";
 import { loginSchema } from "@/lib/validators/auth";
 import { mapError, type ActionResult } from "@/lib/action-result";
 import { esLimiteDeIntentos } from "@/lib/auth/limite-login";
+import {
+  esEscuelaInactiva,
+  MENSAJE_ESCUELA_INACTIVA,
+} from "@/lib/auth/escuela-inactiva";
 import { panelPorRol } from "@/lib/auth/session";
 import { rolPorEmail } from "@/services/otp.service";
 import type { Rol } from "@/types";
@@ -18,9 +22,10 @@ export type LoginResult = ActionResult<{ redirectTo: string }>;
  * por IP+email y el tope por correo) vive en el `authorize` de `src/auth.ts`, que
  * es por donde pasa TAMBIÉN el endpoint /api/auth/callback: acá solo se traduce
  * ese error al mensaje de siempre, sin contar el intento dos veces. Mensajes de
- * error SIEMPRE genéricos (no revela cuentas).
+ * error genéricos (no revela cuentas); la única excepción es la escuela inactiva,
+ * que solo se informa a quien acertó sus credenciales.
  */
-export async function login(
+export async function loginAction(
   _prev: LoginResult | undefined,
   formData: FormData,
 ): Promise<LoginResult> {
@@ -46,6 +51,9 @@ export async function login(
           error: "Demasiados intentos. Espera un momento e inténtalo de nuevo.",
         };
       }
+      if (esEscuelaInactiva(error)) {
+        return { ok: false, error: MENSAJE_ESCUELA_INACTIVA };
+      }
       if (error instanceof AuthError) {
         return { ok: false, error: "Credenciales inválidas." };
       }
@@ -61,6 +69,6 @@ export async function login(
   }
 }
 
-export async function logout(): Promise<void> {
+export async function logoutAction(): Promise<void> {
   await signOut({ redirectTo: "/login" });
 }

@@ -9,6 +9,8 @@ import {
 import { TIPOS_DOCUMENTO_FISCAL } from "@/lib/validators/cuenta";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { MensajeAccion } from "@/components/ui/MensajeAccion";
+import { VerificarEmailInline } from "@/components/auth/VerificarEmailInline";
 
 const input =
   "w-full rounded-lg border border-subtle bg-surface-2 px-3 py-2 text-sm outline-none focus:border-brand";
@@ -19,13 +21,15 @@ type PasoEmail = "idle" | "nuevo" | "codigo";
 /**
  * Autoservicio de "Mi cuenta" (JUGADOR / DT): editar el nombre y cambiar el
  * correo. El correo exige confirmar un código enviado al correo NUEVO (prueba de
- * posesión); no cambia hasta confirmarlo. Los valores llegan del servidor.
+ * posesión); no cambia hasta confirmarlo. Una familia debe verificar antes el
+ * correo actual (`puedeCambiarEmail`). Los valores llegan del servidor.
  */
 export function DatosCuentaForm({
   nombre: nombreInicial,
   email: emailInicial,
   telefono: telefonoInicial,
   emailVerificado,
+  puedeCambiarEmail,
   tipoDocumento: tipoDocumentoInicial,
   numeroDocumento: numeroDocumentoInicial,
   direccion: direccionInicial,
@@ -34,6 +38,7 @@ export function DatosCuentaForm({
   email: string;
   telefono: string | null;
   emailVerificado: boolean;
+  puedeCambiarEmail: boolean;
   tipoDocumento: string | null;
   numeroDocumento: string | null;
   direccion: string | null;
@@ -77,6 +82,7 @@ export function DatosCuentaForm({
   const [nuevoEmail, setNuevoEmail] = useState("");
   const [codigo, setCodigo] = useState("");
   const [emailMsg, setEmailMsg] = useState<Aviso>(null);
+  const [recienVerificado, setRecienVerificado] = useState(false);
 
   function enviarCodigo(e: FormEvent) {
     e.preventDefault();
@@ -233,17 +239,46 @@ export function DatosCuentaForm({
               )}
             </p>
             {emailMsg?.ok && <p className="text-sm text-brand">{emailMsg.texto}</p>}
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => {
-                setEmailMsg(null);
-                setPaso("nuevo");
-              }}
-              disabled={pending}
-            >
-              Cambiar correo
-            </Button>
+            {puedeCambiarEmail ? (
+              <>
+                {recienVerificado && (
+                  <MensajeAccion
+                    exito="Correo verificado. Ya puedes cambiarlo."
+                    reservarAltura={false}
+                  />
+                )}
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => {
+                    setRecienVerificado(false);
+                    setEmailMsg(null);
+                    setPaso("nuevo");
+                  }}
+                  disabled={pending}
+                >
+                  Cambiar correo
+                </Button>
+              </>
+            ) : (
+              <div
+                data-verificacion-correo
+                className="space-y-2 rounded-lg border border-info/40 bg-info/10 p-3 text-sm"
+              >
+                <p>
+                  Para cambiar tu correo primero debes verificar el actual. Así
+                  confirmamos que el cambio lo pide el acudiente.
+                </p>
+                <p className="text-xs text-muted">
+                  Enviaremos el código a <strong>{emailActual}</strong>. Si la
+                  dirección está mal escrita, pide a tu escuela que solicite la
+                  corrección al equipo de Academia Élite.
+                </p>
+                <VerificarEmailInline
+                  onVerificado={() => setRecienVerificado(true)}
+                />
+              </div>
+            )}
           </>
         )}
 

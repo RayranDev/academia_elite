@@ -1,24 +1,15 @@
 import { getAuthContext } from "@/lib/auth/session";
 import { emailVerificadoDe } from "@/services/recuperacion.service";
-import { VerificarEmailInline } from "@/components/auth/VerificarEmailInline";
+import { BannerVerificarEmail } from "@/components/auth/BannerVerificarEmail";
 
 /**
  * Aviso suave (no bloquea el acceso): si el usuario logueado no verificó su
  * correo, le recordamos y le ofrecemos verificarlo con un código. Para no dejar
- * familias afuera, la cuenta funciona igual.
+ * familias afuera, la cuenta funciona igual; lo único que exige el correo
+ * verificado es autorizar la foto (ver `foto.service`).
  */
 export async function AvisoVerificarEmail() {
   const ctx = await getAuthContext();
   if (!ctx) return null;
-  if (await emailVerificadoDe(ctx.userId)) return null;
-
-  return (
-    <div className="mb-4 flex flex-col gap-2 rounded-lg border border-info/40 bg-info/10 px-4 py-3 text-sm text-info">
-      <span>
-        Verifica tu correo para asegurar tu cuenta. Pide un código e ingrésalo
-        acá.
-      </span>
-      <VerificarEmailInline />
-    </div>
-  );
+  return <BannerVerificarEmail verificado={await emailVerificadoDe(ctx.userId)} />;
 }

@@ -20,16 +20,18 @@ const estadoDeUsuario = cache(obtenerEstadoDeSesion);
 type EstadoDeSesion = NonNullable<Awaited<ReturnType<typeof obtenerEstadoDeSesion>>>;
 
 /**
- * ¿La sesión (JWT) sigue valiendo? Exige que el usuario exista, esté activo y que
- * la huella de contraseña del token coincida con la actual. Un token sin huella
- * (emitido antes de esta revocación) NO vale: obliga a iniciar sesión de nuevo.
- * Cambiar o resetear la contraseña invalida así todas las sesiones anteriores.
+ * ¿La sesión (JWT) sigue valiendo? Exige que el usuario exista, esté activo, que
+ * su escuela (si tiene) siga activa y que la huella de contraseña del token
+ * coincida con la actual. Un token sin huella (emitido antes de esta revocación)
+ * NO vale: obliga a iniciar sesión de nuevo. Cambiar o resetear la contraseña
+ * invalida así todas las sesiones anteriores; desactivar la escuela las suspende
+ * hasta que se reactive.
  */
 function sesionVigente(
   estado: EstadoDeSesion | null,
   huellaDelToken: string | undefined,
 ): estado is EstadoDeSesion {
-  if (!estado || !estado.activo) return false;
+  if (!estado || !estado.activo || !estado.escuelaActiva) return false;
   return !!huellaDelToken && huellaDelToken === estado.huellaPassword;
 }
 
@@ -37,8 +39,9 @@ function sesionVigente(
  * Construye el AuthContext desde la sesión (Capa 2). NUNCA desde el body.
  * Completa entrenadorId / jugadorId con una consulta mínima según el rol.
  * Devuelve null si no hay sesión válida: sin sesión, usuario inexistente o
- * desactivado, o sesión revocada por cambio de contraseña. Es la ÚNICA puerta de
- * los route handlers de `/api`, así que acá se revoca, no solo en las páginas.
+ * desactivado, escuela inactiva, o sesión revocada por cambio de contraseña. Es
+ * la ÚNICA puerta de los route handlers de `/api`, así que acá se revoca, no solo
+ * en las páginas.
  */
 export async function getAuthContext(): Promise<AuthContext | null> {
   const session = await auth();

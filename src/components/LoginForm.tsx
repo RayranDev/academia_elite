@@ -4,7 +4,7 @@ import { useActionState, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Eye, EyeOff } from "lucide-react";
-import { login, type LoginResult } from "@/actions/auth.actions";
+import { loginAction, type LoginResult } from "@/actions/auth.actions";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 
@@ -23,7 +23,7 @@ export function LoginForm({
   const [state, action, pending] = useActionState<
     LoginResult | undefined,
     FormData
-  >(login, undefined);
+  >(loginAction, undefined);
 
   const entrando = state?.ok === true;
 

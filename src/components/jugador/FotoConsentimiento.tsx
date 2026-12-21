@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { Lock } from "lucide-react";
 import {
   subirFotoAction,
   actualizarConsentimientoAction,
@@ -9,6 +10,9 @@ import {
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
+import { MensajeAccion } from "@/components/ui/MensajeAccion";
+import { useEnvioAccion } from "@/components/ui/useEnvioAccion";
+import { VerificarEmailInline } from "@/components/auth/VerificarEmailInline";
 import { PlayerAvatar } from "@/components/avatar/PlayerAvatar";
 import { FotoCropper } from "@/components/jugador/FotoCropper";
 import { CamaraCaptura } from "@/components/jugador/CamaraCaptura";
@@ -41,6 +45,8 @@ export function FotoConsentimiento({
   jugadorId,
   tieneFoto,
   consentimiento,
+  correo,
+  correoVerificado,
   avatarConfig,
   seed,
   genero,
@@ -48,6 +54,8 @@ export function FotoConsentimiento({
   jugadorId: string;
   tieneFoto: boolean;
   consentimiento: boolean;
+  correo: string;
+  correoVerificado: boolean;
   avatarConfig: AvatarConfig | null;
   seed: string;
   genero: Genero | null;
@@ -64,6 +72,15 @@ export function FotoConsentimiento({
   // Aviso (no error): la foto sirve igual, pero no se le pudo quitar el fondo.
   const [avisoFondo, setAvisoFondo] = useState<string | null>(null);
   const [subiendo, startTransition] = useTransition();
+  const [recienVerificado, setRecienVerificado] = useState(false);
+  const autorizacion = useEnvioAccion(actualizarConsentimientoAction);
+  const avisoAutorizacion = autorizacion.exito?.data
+    ? autorizacion.exito.data.consiente
+      ? "Autorización guardada. La foto se puede mostrar."
+      : "Autorización retirada. La foto quedó oculta."
+    : recienVerificado
+      ? "Correo verificado. Ya puedes autorizar la foto."
+      : null;
 
   useEffect(() => {
     if (evalDisponible()) return;
@@ -239,7 +256,10 @@ export function FotoConsentimiento({
         {ok && <p className="text-sm text-pitch">Foto actualizada.</p>}
 
         <div className="rounded-lg border border-subtle bg-surface-2 p-3 text-xs space-y-1.5 mt-2">
-          <p className="font-semibold text-foreground">🔒 Tu foto no sale del dispositivo</p>
+          <p className="flex items-center gap-1.5 font-semibold text-foreground">
+            <Lock aria-hidden className="h-4 w-4 shrink-0" />
+            Tu foto no sale del dispositivo
+          </p>
           <p className="text-muted leading-relaxed">
             La compresión, el recorte y la remoción de fondo se hacen 100% en tu
             navegador. Si la iluminación no es óptima y el recorte no queda
@@ -249,15 +269,49 @@ export function FotoConsentimiento({
         </div>
       </div>
 
-      <form action={actualizarConsentimientoAction} className="border-t border-subtle pt-4">
-        <input type="hidden" name="jugadorId" value={jugadorId} />
-        <input type="hidden" name="consiente" value={consentimiento ? "false" : "true"} />
-        <Button type="submit" variant={consentimiento ? "danger" : "primary"}>
-          {consentimiento
-            ? "Revocar consentimiento (ocultar foto)"
-            : "Dar consentimiento (mostrar foto)"}
-        </Button>
-      </form>
+      <div className="space-y-3 border-t border-subtle pt-4">
+        {!correoVerificado && (
+          <div
+            data-verificacion-correo
+            className="space-y-2 rounded-lg border border-info/40 bg-info/10 p-3 text-sm"
+          >
+            <p>
+              {consentimiento
+                ? "Tu correo no está verificado. La autorización actual sigue vigente; si la retiras, tendrás que verificarlo para volver a darla."
+                : "Para autorizar la foto primero debes verificar tu correo. Así confirmamos que quien autoriza es el acudiente y no otra persona con la contraseña."}
+            </p>
+            <p className="text-xs text-muted">
+              Enviaremos el código a <strong>{correo}</strong>.
+            </p>
+            <VerificarEmailInline
+              onVerificado={() => {
+                // El mensaje de la revocación anterior ya no es lo último que pasó.
+                autorizacion.limpiar();
+                setRecienVerificado(true);
+              }}
+            />
+          </div>
+        )}
+        {/* Revocar está siempre disponible; autorizar, solo con correo verificado. */}
+        {(consentimiento || correoVerificado) && (
+          <form onSubmit={autorizacion.enviar}>
+            <input type="hidden" name="jugadorId" value={jugadorId} />
+            <input type="hidden" name="consiente" value={consentimiento ? "false" : "true"} />
+            <Button
+              type="submit"
+              variant={consentimiento ? "danger" : "primary"}
+              disabled={autorizacion.pendiente}
+            >
+              {autorizacion.pendiente
+                ? "Guardando…"
+                : consentimiento
+                  ? "Revocar consentimiento (ocultar foto)"
+                  : "Dar consentimiento (mostrar foto)"}
+            </Button>
+          </form>
+        )}
+        <MensajeAccion exito={avisoAutorizacion} error={autorizacion.error} />
+      </div>
 
       {imagen && (
         <FotoCropper

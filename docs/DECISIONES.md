@@ -782,3 +782,15 @@ cada adaptación, regla 0.8.)
     componentes fuera del menú (`EmptyState`, calendario): migrarlos es
     trabajo aparte y no mezcla estilos dentro de una misma pantalla de navegación.
 
+## Administración de la plataforma sin sesión de soporte (2026-12-21)
+
+95. **La gestión de cuentas y escuelas es una excepción a M1 y M2.** Editar una
+    cuenta, reiniciar su clave y activar o desactivar cuentas y escuelas desde el
+    panel del SUPER_ADMIN (`src/services/admin-usuarios.service.ts`) no pide sesión
+    de soporte ni motivo: es administración de la plataforma, no trabajo dentro de
+    una escuela. Exige el permiso `GESTIONAR_ESCUELAS` y queda en `AuditLog`. Ya
+    funcionaba así; se declara para que la regla y el código coincidan. Lo que se
+    asume: un reinicio de clave entrega la temporal a quien lo hace, así que el
+    control sobre esas cuentas es el registro de auditoría. Los datos de jugadores
+    siguen exigiendo sesión de soporte y motivo.
+

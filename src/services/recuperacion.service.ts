@@ -146,7 +146,7 @@ export async function verificarMiEmailConCodigo(
   const registro = await buscarTokenVigenteDe(userId, "VERIFICACION_EMAIL");
   if (!registro || registro.intentos >= MAX_INTENTOS) {
     throw new ValidationError(
-      "El código no es válido o venció. Pedí uno nuevo.",
+      "El código no es válido o venció. Pide uno nuevo.",
     );
   }
   if (registro.tokenHash !== hashCodigo(userId, codigo)) {
@@ -186,7 +186,7 @@ export async function fijarPasswordConCodigo(
   // Mensaje genérico e idéntico en todos los caminos: no revela si el correo
   // existe ni por qué falla (anti-enumeración / anti-fuerza-bruta).
   const invalido = new ValidationError(
-    "El código no es válido o venció. Pedí uno nuevo.",
+    "El código no es válido o venció. Pide uno nuevo.",
   );
   if (!user || !user.activo) throw invalido;
 

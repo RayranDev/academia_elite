@@ -18,6 +18,7 @@ export default async function CuentaPage() {
         email={cuenta.email}
         telefono={cuenta.telefono}
         emailVerificado={cuenta.emailVerificado}
+        puedeCambiarEmail={cuenta.puedeCambiarEmail}
         tipoDocumento={cuenta.tipoDocumento}
         numeroDocumento={cuenta.numeroDocumento}
         direccion={cuenta.direccion}

@@ -56,6 +56,17 @@ export function incrementarIntentos(id: string) {
   });
 }
 
+/**
+ * Invalida TODOS los códigos vigentes de la cuenta. Se usa al cambiar el correo:
+ * los que se enviaron al buzón anterior no prueban nada sobre el nuevo.
+ */
+export function invalidarTodosLosTokensDe(userId: string) {
+  return db.tokenAuth.updateMany({
+    where: { userId, usadoEn: null },
+    data: { usadoEn: new Date() },
+  });
+}
+
 /** Invalida los tokens vigentes del mismo tipo antes de emitir uno nuevo. */
 export function invalidarTokensDe(userId: string, tipo: TipoTokenAuth) {
   return db.tokenAuth.updateMany({

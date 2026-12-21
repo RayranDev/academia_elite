@@ -1,7 +1,11 @@
 <!-- BEGIN:nextjs-agent-rules -->
-# This is NOT the Next.js you know
 
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code. Heed deprecation notices.
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
 <!-- END:nextjs-agent-rules -->
 
 > Reglas para agentes que trabajan en **Fútbol Career Mode** (`academia_elite`).
@@ -111,6 +115,12 @@ Son datos de menores. Esto manda sobre cualquier atajo de conveniencia.
     escribir requiere habilitarla (acción consciente y auditada).
   - `assertMotivoSoporte(ctx, motivo)` — toda escritura del `SUPER_ADMIN` sobre
     datos de un tenant exige un `motivo` que va al `AuditLog` (M1).
+  - **Excepción: administración de la plataforma** (`admin-usuarios.service.ts`:
+    editar una cuenta, reiniciar su clave, activar o desactivar cuentas y escuelas).
+    No pide sesión de soporte ni motivo; exige `requirePermiso(ctx,
+    "GESTIONAR_ESCUELAS")` y queda en `AuditLog`. No muestra por sí misma datos
+    deportivos, de salud ni fotos, aunque un reinicio de clave entrega la temporal a
+    quien lo hace (DECISIONES.md §95). La excepción no se extiende a otros servicios.
   - `assertOwnPlayer(ctx, jugadorId, propios)` — el padre/jugador solo opera
     sobre sus jugadores.
   - `requireEscuela(ctx)` — devuelve el `escuelaId` garantizado para acotar

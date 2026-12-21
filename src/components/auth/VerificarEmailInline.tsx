@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import {
   verificarMiEmailAction,
   reenviarVerificacionAction,
@@ -9,18 +10,20 @@ import {
 /**
  * Verificación de correo del usuario logueado con CÓDIGO: pide el código a su
  * correo y lo ingresa acá. Reemplaza al enlace de verificación (un código no es
- * clickeable desde un buzón ajeno). Se usa en el aviso suave del panel.
+ * clickeable desde un buzón ajeno). Lo usan el aviso suave del panel y la
+ * autorización de la foto. Al verificar refresca la página, para que lo que
+ * dependía del correo se habilite sin recargar.
  */
-export function VerificarEmailInline() {
+export function VerificarEmailInline({
+  onVerificado,
+}: {
+  onVerificado?: () => void;
+}) {
+  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [codigo, setCodigo] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [enviado, setEnviado] = useState(false);
-  const [verificado, setVerificado] = useState(false);
-
-  if (verificado) {
-    return <span className="text-xs font-semibold text-pitch">Correo verificado ✅</span>;
-  }
 
   function confirmar(e: FormEvent) {
     e.preventDefault();
@@ -29,8 +32,12 @@ export function VerificarEmailInline() {
     fd.set("codigo", codigo);
     startTransition(async () => {
       const res = await verificarMiEmailAction(undefined, fd);
-      if (res.ok) setVerificado(true);
-      else setError(res.error);
+      if (res.ok) {
+        onVerificado?.();
+        router.refresh();
+      } else {
+        setError(res.error);
+      }
     });
   }
 
@@ -46,7 +53,7 @@ export function VerificarEmailInline() {
   return (
     <form
       onSubmit={confirmar}
-      className="flex flex-col gap-2 sm:flex-row sm:items-center"
+      className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center"
     >
       <input
         name="codigo"
@@ -72,8 +79,13 @@ export function VerificarEmailInline() {
         disabled={pending}
         className="text-xs font-semibold text-pitch underline-offset-2 hover:underline disabled:opacity-60"
       >
-        {enviado ? "Código reenviado ✅" : "Enviar código"}
+        {enviado ? "Reenviar código" : "Enviar código"}
       </button>
+      {enviado && !error && (
+        <span className="text-xs text-muted" role="status">
+          Código enviado. Revisa tu correo y la carpeta de no deseados.
+        </span>
+      )}
       {error && (
         <span className="text-xs text-alerta" role="alert">
           {error}

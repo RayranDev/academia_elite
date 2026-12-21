@@ -6,6 +6,10 @@ import { signIn } from "@/auth";
 import { mapError, type ActionResult } from "@/lib/action-result";
 import { panelPorRol } from "@/lib/auth/session";
 import { esLimiteDeIntentos } from "@/lib/auth/limite-login";
+import {
+  esEscuelaInactiva,
+  MENSAJE_ESCUELA_INACTIVA,
+} from "@/lib/auth/escuela-inactiva";
 import { ipCliente } from "@/lib/ip-cliente";
 import { rateLimit } from "@/lib/rate-limit";
 import { solicitarOtp, rolPorEmail } from "@/services/otp.service";
@@ -75,6 +79,9 @@ export async function ingresarConOtpAction(
     } catch (error) {
       if (esLimiteDeIntentos(error)) {
         return { ok: false, error: "Demasiados intentos. Espera un momento." };
+      }
+      if (esEscuelaInactiva(error)) {
+        return { ok: false, error: MENSAJE_ESCUELA_INACTIVA };
       }
       if (error instanceof AuthError) {
         return { ok: false, error: "El código no es válido o ya venció." };

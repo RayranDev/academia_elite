@@ -60,7 +60,7 @@ vi.mock("@/lib/auth/session", () => ({ panelPorRol: () => "/dt" }));
 
 import { huellaDePassword } from "@/lib/auth/huella-password";
 import { LimiteIntentosError, esLimiteDeIntentos } from "@/lib/auth/limite-login";
-import { login } from "@/actions/auth.actions";
+import { loginAction } from "@/actions/auth.actions";
 import "@/auth";
 
 function proveedor(id: string): ProviderCapturado {
@@ -202,6 +202,7 @@ describe("authorize de OTP: el tope vive acá", () => {
       rol: "DT",
       escuelaId: "esc1",
       huellaPassword: "0123456789abcdef",
+      escuelaActiva: true,
     });
     const user = await proveedor("otp").authorize(credenciales, peticion());
     expect(user).toMatchObject({ id: "u1", huellaPassword: "0123456789abcdef" });
@@ -218,7 +219,7 @@ describe("la action de login no cuenta el intento otra vez", () => {
 
   it("traduce el error de límite al mensaje de siempre, sin tocar el rate limit", async () => {
     signIn.mockRejectedValue(new LimiteIntentosError());
-    const res = await login(undefined, formulario());
+    const res = await loginAction(undefined, formulario());
     expect(res).toEqual({
       ok: false,
       error: "Demasiados intentos. Espera un momento e inténtalo de nuevo.",
@@ -230,7 +231,7 @@ describe("la action de login no cuenta el intento otra vez", () => {
   it("un fallo de credenciales sigue siendo el mensaje genérico", async () => {
     const { CredentialsSignin } = await import("next-auth");
     signIn.mockRejectedValue(new CredentialsSignin());
-    const res = await login(undefined, formulario());
+    const res = await loginAction(undefined, formulario());
     expect(res).toEqual({ ok: false, error: "Credenciales inválidas." });
   });
 });

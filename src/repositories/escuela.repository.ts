@@ -53,7 +53,7 @@ export function buscarEscuelaPorSlugOCodigoRef(codigo: string) {
     where: {
       OR: [{ slug: limpio.toLowerCase() }, { codigoRef: limpio.toUpperCase() }],
     },
-    select: { id: true },
+    select: { id: true, activa: true },
   });
 }
 

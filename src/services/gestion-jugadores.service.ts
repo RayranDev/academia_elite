@@ -19,7 +19,8 @@ import {
   listarJugadoresParaCombo,
 } from "@/repositories/jugador.repository";
 import { contarCategoriasDeEscuela } from "@/repositories/categoria.repository";
-import { actualizarPasswordUser } from "@/repositories/user.repository";
+import { restablecerPasswordDeFamilia } from "@/repositories/user.repository";
+import { invalidarTokensDe } from "@/repositories/token-auth.repository";
 import { cuotasImpagasDeJugadores } from "@/repositories/membresia.repository";
 import { categoriasDelDt } from "@/services/dt-scope";
 import { registrarAuditoria } from "@/services/audit.service";
@@ -491,7 +492,12 @@ async function resetFamilia(
     throw new ValidationError("Este jugador no tiene cuenta de familia vinculada.");
   }
   const passwordTemporal = generarPasswordTemporal();
-  await actualizarPasswordUser(familia.id, await hashPassword(passwordTemporal));
+  await restablecerPasswordDeFamilia(
+    familia.id,
+    await hashPassword(passwordTemporal),
+  );
+  // Un cambio de correo pedido antes no puede aplicarse después.
+  await invalidarTokensDe(familia.id, "CAMBIO_EMAIL");
   await registrarAuditoria(ctx, {
     accion: "RESET_PASSWORD_FAMILIA",
     entidad: "Jugador",

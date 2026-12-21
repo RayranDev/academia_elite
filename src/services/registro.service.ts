@@ -22,8 +22,10 @@ import type { RegistroInput, VincularHijoInput } from "@/lib/validators/registro
 export async function registrarConCodigo(input: RegistroInput): Promise<void> {
   const codigo = await obtenerCodigoPorValor(input.codigo);
   const ahora = Date.now();
+  // El código de una escuela inactiva no vale: mismo mensaje que uno inválido.
   const valido =
     codigo &&
+    codigo.escuela.activa &&
     codigo.activo &&
     codigo.usos < codigo.usosMaximos &&
     codigo.expiraEn.getTime() > ahora;
@@ -62,7 +64,8 @@ export async function registrarConCodigo(input: RegistroInput): Promise<void> {
  */
 export async function registrarPadreYVincular(input: VincularHijoInput): Promise<void> {
   const escuela = await buscarEscuelaPorSlugOCodigoRef(input.codigoEscuela);
-  if (!escuela) {
+  // Inactiva responde igual que inexistente, como su landing pública.
+  if (!escuela?.activa) {
     throw new ValidationError("No encontramos esa escuela. Revisa el código de escuela.");
   }
   const jugador = await obtenerJugadorPorCodigo(escuela.id, input.codigoJugador);

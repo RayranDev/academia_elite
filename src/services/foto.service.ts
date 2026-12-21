@@ -8,6 +8,7 @@ import {
   actualizarConsentimientoJugador,
   actualizarAvatarJugador,
 } from "@/repositories/jugador.repository";
+import { obtenerUserSeguro } from "@/repositories/user.repository";
 import type { AvatarConfigInput } from "@/lib/validators/avatar";
 import { registrarAuditoria } from "@/services/audit.service";
 import { detectarTipoImagen, procesarFoto } from "@/lib/foto/process";
@@ -75,13 +76,27 @@ export async function actualizarAvatar(
   if (res.count === 0) throw new NotFoundError("Jugador no encontrado.");
 }
 
-/** Otorga o revoca el consentimiento de foto (solo el responsable). Auditado. */
+/**
+ * Otorga o revoca el consentimiento de foto (solo el responsable). Auditado.
+ *
+ * Otorgar exige el correo verificado de la cuenta: el personal de la escuela
+ * puede restablecer la clave de la familia, verla y entrar como ella, pero no
+ * leer su buzón. Revocar está siempre permitido.
+ */
 export async function actualizarConsentimiento(
   ctx: AuthContext,
   jugadorId: string,
   consiente: boolean,
 ): Promise<void> {
   const jugador = await cargarYAutorizarGestion(ctx, jugadorId);
+  if (consiente) {
+    const cuenta = await obtenerUserSeguro(ctx.userId);
+    if (!cuenta?.emailVerificado) {
+      throw new ValidationError(
+        "Para autorizar la foto primero verifica tu correo: pide el código e ingrésalo en tu perfil.",
+      );
+    }
+  }
   const res = await actualizarConsentimientoJugador(
     ctx.escuelaId,
     jugadorId,

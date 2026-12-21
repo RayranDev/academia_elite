@@ -42,5 +42,8 @@ export function obtenerCodigoParaEnvio(escuelaId: string, id: string) {
 // Búsqueda global por código (registro público, antes de tener tenant).
 export function obtenerCodigoPorValor(codigo: string) {
   // tenant-global: registro público por código único, antes de resolver el tenant
-  return db.codigoInvitacion.findUnique({ where: { codigo } });
+  return db.codigoInvitacion.findUnique({
+    where: { codigo },
+    include: { escuela: { select: { activa: true } } },
+  });
 }

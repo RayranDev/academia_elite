@@ -99,14 +99,19 @@ export async function equiparFondoAction(
 
 export async function actualizarConsentimientoAction(
   formData: FormData,
-): Promise<void> {
-  const ctx = await requireAuthContext();
-  const jugadorId = formData.get("jugadorId");
-  const consiente = formData.get("consiente") === "true";
-  if (typeof jugadorId !== "string" || !jugadorId) {
-    throw new ValidationError("Jugador inválido.");
+): Promise<ActionResult<{ consiente: boolean }>> {
+  try {
+    const ctx = await requireAuthContext();
+    const jugadorId = formData.get("jugadorId");
+    const consiente = formData.get("consiente") === "true";
+    if (typeof jugadorId !== "string" || !jugadorId) {
+      throw new ValidationError("Jugador inválido.");
+    }
+    await actualizarConsentimiento(ctx, jugadorId, consiente);
+    revalidatePath("/jugador");
+    revalidatePath("/jugador/perfil");
+    return { ok: true, data: { consiente } };
+  } catch (e) {
+    return mapError(e);
   }
-  await actualizarConsentimiento(ctx, jugadorId, consiente);
-  revalidatePath("/jugador");
-  revalidatePath("/jugador/perfil");
 }

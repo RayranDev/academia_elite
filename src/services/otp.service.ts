@@ -63,6 +63,8 @@ export interface UsuarioOtp {
   escuelaId: string | null;
   /** Huella de la contraseña vigente: la sesión que nace del OTP la lleva en el JWT. */
   huellaPassword: string;
+  /** false si la cuenta es de una escuela inactiva: `authorize` rechaza el ingreso. */
+  escuelaActiva: boolean;
 }
 
 /**
@@ -101,5 +103,6 @@ export async function verificarOtp(
     rol: user.rol,
     escuelaId: user.escuelaId,
     huellaPassword: estado.huellaPassword,
+    escuelaActiva: estado.escuelaActiva,
   };
 }

@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 import { aceptarPoliticaAction } from "@/actions/politica.actions";
-import { logout } from "@/actions/auth.actions";
+import { logoutAction } from "@/actions/auth.actions";
 import { Button } from "@/components/ui/Button";
 import { MensajeAccion } from "@/components/ui/MensajeAccion";
 import { useEnvioAccion } from "@/components/ui/useEnvioAccion";
@@ -58,7 +58,7 @@ export function AceptarPoliticaForm() {
 
       {/* suppressHydrationWarning: extensiones del navegador pueden inyectar
           atributos en el <form> antes de hidratar (mismo caso que /bloqueado). */}
-      <form action={logout} suppressHydrationWarning className="text-center">
+      <form action={logoutAction} suppressHydrationWarning className="text-center">
         <Button type="submit" variant="ghost" size="sm" disabled={pendiente}>
           No acepto, salir
         </Button>

@@ -2,15 +2,14 @@ import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import { authConfig } from "@/lib/auth/config";
 import { loginSchema, otpLoginSchema } from "@/lib/validators/auth";
-import { verifyPassword } from "@/lib/auth/password";
-import { huellaDePassword } from "@/lib/auth/huella-password";
 import {
   CANAL_OTP,
   CANAL_PASSWORD,
   exigirCupoDeLogin,
 } from "@/lib/auth/limite-login";
+import { EscuelaInactivaError } from "@/lib/auth/escuela-inactiva";
 import { verificarOtp } from "@/services/otp.service";
-import { buscarCredencialesPorEmail } from "@/repositories/user.repository";
+import { validarIngresoConClave } from "@/services/ingreso.service";
 import type { Rol } from "@/types";
 
 // En desarrollo, eliminamos las URLs estáticas si apuntan a localhost para que
@@ -45,20 +44,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         // Tope de intentos: acá y no en la action, porque el handler
         // /api/auth/callback/credentials llega a este mismo `authorize`.
         await exigirCupoDeLogin(request, CANAL_PASSWORD, email);
-        const user = await buscarCredencialesPorEmail(email);
-        if (!user || !user.activo) return null;
-
-        const ok = await verifyPassword(password, user.passwordHash);
-        if (!ok) return null;
-
-        return {
-          id: user.id,
-          email: user.email,
-          name: user.nombre,
-          rol: user.rol as Rol,
-          escuelaId: user.escuelaId,
-          huellaPassword: huellaDePassword(user.passwordHash),
-        };
+        return validarIngresoConClave(email, password);
       },
     }),
     // Login con código de un solo uso (OTP) enviado por correo. La validación
@@ -76,6 +62,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         await exigirCupoDeLogin(request, CANAL_OTP, parsed.data.email);
         const user = await verificarOtp(parsed.data.email, parsed.data.codigo);
         if (!user) return null;
+        if (!user.escuelaActiva) throw new EscuelaInactivaError();
 
         return {
           id: user.id,

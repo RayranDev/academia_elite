@@ -3,7 +3,7 @@ import { ShieldAlert } from "lucide-react";
 import { panelPorRol, requireAuthContext } from "@/lib/auth/session";
 import { obtenerEstadoBloqueo } from "@/services/cuenta.service";
 import { mensajeDeBloqueo } from "@/lib/bloqueo";
-import { logout } from "@/actions/auth.actions";
+import { logoutAction } from "@/actions/auth.actions";
 import { Button } from "@/components/ui/Button";
 import type { Rol } from "@/types";
 
@@ -37,7 +37,7 @@ export default async function BloqueadoPage() {
         </p>
         {/* suppressHydrationWarning: extensiones del navegador pueden inyectar
             atributos en el <form> (p. ej. __gcruniqueid) antes de hidratar. */}
-        <form action={logout} className="mt-6" suppressHydrationWarning>
+        <form action={logoutAction} className="mt-6" suppressHydrationWarning>
           <Button variant="ghost" type="submit">
             Cerrar sesión
           </Button>

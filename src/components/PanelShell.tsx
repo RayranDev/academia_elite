@@ -1,4 +1,4 @@
-import { logout } from "@/actions/auth.actions";
+import { logoutAction } from "@/actions/auth.actions";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui/Button";
 import { Sidebar, type NavItem } from "@/components/shell/Sidebar";
@@ -74,7 +74,7 @@ export async function PanelShell({
           </span>
           {/* suppressHydrationWarning: algunas extensiones del navegador inyectan
               atributos en los <form> (p. ej. __gcruniqueid) antes de hidratar. */}
-          <form action={logout} suppressHydrationWarning>
+          <form action={logoutAction} suppressHydrationWarning>
             <Button variant="ghost" size="sm" type="submit">
               Salir
             </Button>

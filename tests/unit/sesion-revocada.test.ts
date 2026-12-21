@@ -57,6 +57,7 @@ function sesion(
 function estado(parcial: Partial<{ activo: boolean; bloqueado: boolean; rol: string; huellaPassword: string }> = {}) {
   return {
     activo: true,
+    escuelaActiva: true,
     bloqueado: false,
     rol: "ESCUELA_ADMIN",
     huellaPassword: HUELLA,

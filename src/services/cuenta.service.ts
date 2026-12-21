@@ -20,6 +20,7 @@ import {
   buscarTokenVigenteDe,
   marcarTokenUsado,
   invalidarTokensDe,
+  invalidarTodosLosTokensDe,
   incrementarIntentos,
 } from "@/repositories/token-auth.repository";
 import { registrarAuditoria } from "@/services/audit.service";
@@ -41,6 +42,22 @@ const MAX_INTENTOS_CAMBIO_EMAIL = 5;
 function hashCodigoEmail(userId: string, codigo: string): string {
   return hashToken(`${userId}:${codigo}`);
 }
+
+/**
+ * El cambio de correo propio prueba el buzón nuevo, no que quien lo pide sea el
+ * titular. Por eso una cuenta de familia solo puede cambiarlo cuando el actual
+ * ya está verificado; los demás roles, siempre.
+ */
+function puedeCambiarSuEmail(user: {
+  rol: string;
+  emailVerificado: boolean;
+}): boolean {
+  return user.rol !== "JUGADOR" || user.emailVerificado;
+}
+
+/** La corrección de una dirección mal escrita solo la puede hacer el SUPER_ADMIN. */
+const MENSAJE_CAMBIO_EMAIL_BLOQUEADO =
+  "Para cambiar tu correo primero verifica el actual. Si está mal escrito, pide a tu escuela que solicite la corrección al equipo de Academia Élite.";
 
 export interface EstadoBloqueoDTO {
   rol: string;
@@ -68,6 +85,8 @@ export interface MiCuentaDTO {
   email: string;
   telefono: string | null;
   emailVerificado: boolean;
+  /** `false` en una familia que todavía no verificó su correo actual. */
+  puedeCambiarEmail: boolean;
   /** Identificación fiscal del acudiente, opcional (ver `prisma/schema.prisma`). */
   tipoDocumento: string | null;
   numeroDocumento: string | null;
@@ -83,6 +102,7 @@ export async function obtenerMiCuenta(ctx: AuthContext): Promise<MiCuentaDTO> {
     email: user.email,
     telefono: user.telefono,
     emailVerificado: user.emailVerificado,
+    puedeCambiarEmail: puedeCambiarSuEmail(user),
     tipoDocumento: user.tipoDocumento,
     numeroDocumento: user.numeroDocumento,
     direccion: user.direccion,
@@ -188,6 +208,9 @@ export async function solicitarCambioEmail(
 ): Promise<void> {
   const user = await obtenerUserSeguro(ctx.userId);
   if (!user) throw new ValidationError("Sesión inválida.");
+  if (!puedeCambiarSuEmail(user)) {
+    throw new ValidationError(MENSAJE_CAMBIO_EMAIL_BLOQUEADO);
+  }
   if (nuevoEmail === user.email) {
     throw new ValidationError("Ese ya es tu correo actual.");
   }
@@ -221,14 +244,21 @@ export async function confirmarCambioEmail(
   ctx: AuthContext,
   codigo: string,
 ): Promise<string> {
+  // Se vuelve a mirar al confirmar: la cuenta pudo dejar de estar verificada
+  // después de pedir el código.
+  const user = await obtenerUserSeguro(ctx.userId);
+  if (!user) throw new ValidationError("Sesión inválida.");
+  if (!puedeCambiarSuEmail(user)) {
+    throw new ValidationError(MENSAJE_CAMBIO_EMAIL_BLOQUEADO);
+  }
   const registro = await buscarTokenVigenteDe(ctx.userId, "CAMBIO_EMAIL");
   if (!registro || !registro.emailNuevo) {
     throw new ValidationError(
-      "No hay un cambio de correo pendiente o ya venció. Pedí uno nuevo.",
+      "No hay un cambio de correo pendiente o ya venció. Pide uno nuevo.",
     );
   }
   if (registro.intentos >= MAX_INTENTOS_CAMBIO_EMAIL) {
-    throw new ValidationError("Demasiados intentos. Pedí un código nuevo.");
+    throw new ValidationError("Demasiados intentos. Pide un código nuevo.");
   }
   if (registro.tokenHash !== hashCodigoEmail(ctx.userId, codigo)) {
     await incrementarIntentos(registro.id);
@@ -241,8 +271,10 @@ export async function confirmarCambioEmail(
     throw new ValidationError("Ese correo quedó en uso. Prueba con otro.");
   }
 
+  // Incluye este código y los que hayan salido hacia el buzón anterior: con uno
+  // de esos se podría fijar la clave de la cuenta ya con el correo nuevo.
+  await invalidarTodosLosTokensDe(ctx.userId);
   await actualizarEmailUser(ctx.userId, registro.emailNuevo);
-  await marcarTokenUsado(registro.id);
   await registrarAuditoria(ctx, {
     accion: "CAMBIAR_EMAIL",
     entidad: "User",

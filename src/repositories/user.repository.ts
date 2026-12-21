@@ -117,6 +117,10 @@ export function actualizarUserDatos(
     tipoDocumento?: string | null;
     numeroDocumento?: string | null;
     direccion?: string | null;
+    // Solo para ANULAR la verificación (el tipo impide marcarla desde acá):
+    // marcarla exige el código enviado al buzón.
+    emailVerificado?: false;
+    emailVerificadoEn?: null;
   },
 ) {
   return db.user.update({ where: { id }, data, select: { id: true } });
@@ -171,6 +175,19 @@ export function actualizarPasswordUser(id: string, passwordHash: string) {
   });
 }
 
+/**
+ * Contraseña de una cuenta de FAMILIA puesta por el personal: quien la
+ * restableció ve la temporal y puede entrar como el acudiente, así que la prueba
+ * de que el buzón es suyo deja de valer hasta que lo verifique de nuevo.
+ */
+export function restablecerPasswordDeFamilia(id: string, passwordHash: string) {
+  return db.user.update({
+    where: { id },
+    data: { passwordHash, emailVerificado: false, emailVerificadoEn: null },
+    select: { id: true },
+  });
+}
+
 export function obtenerPasswordHash(id: string) {
   return db.user.findUnique({
     where: { id },
@@ -197,25 +214,34 @@ export function buscarCredencialesPorEmail(email: string) {
       escuelaId: true,
       activo: true,
       passwordHash: true,
+      escuela: { select: { activa: true } },
     },
   });
 }
 
 /**
  * Lo que hace falta para decidir si una sesión (JWT) sigue siendo válida: si el
- * usuario existe y está activo, su bloqueo, su rol y la huella de su contraseña
- * actual. Devuelve la HUELLA, nunca el hash: `passwordHash` no sale de acá.
+ * usuario existe y está activo, si su escuela sigue activa (quien no tiene escuela,
+ * como el SUPER_ADMIN, cuenta como activa), su bloqueo, su rol y la huella de su
+ * contraseña actual. Devuelve la HUELLA, nunca el hash: `passwordHash` no sale de acá.
  * `null` si el usuario ya no existe. Lo usa `getAuthContext` y los guards de
  * página (`src/lib/auth/session.ts`), una vez por request.
  */
 export async function obtenerEstadoDeSesion(id: string) {
   const user = await db.user.findUnique({
     where: { id },
-    select: { activo: true, bloqueado: true, rol: true, passwordHash: true },
+    select: {
+      activo: true,
+      bloqueado: true,
+      rol: true,
+      passwordHash: true,
+      escuela: { select: { activa: true } },
+    },
   });
   if (!user) return null;
   return {
     activo: user.activo,
+    escuelaActiva: user.escuela?.activa ?? true,
     bloqueado: user.bloqueado,
     rol: user.rol,
     huellaPassword: huellaDePassword(user.passwordHash),
@@ -269,6 +295,8 @@ export function listarIdsSuperAdmin() {
 }
 
 /** Nombres de un conjunto de usuarios por id (para resolver autores/responsables). */
+// tenant-global: la usan los leads (plataforma, sin escuela) y los mensajes; los ids
+// salen de registros que el servicio ya autorizó y solo devuelve el nombre.
 export function nombresDeUsuarios(ids: string[]) {
   if (ids.length === 0) {
     return Promise.resolve([] as { id: string; nombre: string }[]);
