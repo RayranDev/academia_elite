@@ -40,6 +40,14 @@ describe("datosEstructuradosPortada", () => {
     expect(grafo.every((n) => n.url === `${BASE}/`)).toBe(true);
   });
 
+  it("vincula la organización con su Instagram oficial", () => {
+    const [organizacion] = datosEstructuradosPortada(BASE)["@graph"];
+
+    expect(organizacion).toHaveProperty("sameAs", [
+      "https://www.instagram.com/academia_elite_lat/",
+    ]);
+  });
+
   it("presenta el producto como plataforma, no como escuela", () => {
     expect(SITIO.titulo).toContain("Plataforma para escuelas");
   });

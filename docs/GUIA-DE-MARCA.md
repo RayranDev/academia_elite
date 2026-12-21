@@ -133,9 +133,10 @@ luz antes de publicarse.
 
 ### Handle
 
-Preferencia en orden: `@academiaelite.app` → `@academiaelite.pro` → `@academiaelite.io`.
+Instagram: `@academia_elite_lat` (<https://www.instagram.com/academia_elite_lat/>).
 
-El sufijo hace parte del trabajo de desambiguación: se lee ".app" y se entiende software.
+El nombre de usuario no dice que somos software: la desambiguación la hace el primer
+renglón de la bio (§2).
 
 ### Bio base
 

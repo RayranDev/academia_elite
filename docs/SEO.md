@@ -60,6 +60,15 @@ Se configura una sola vez (pasos para repetirlo si hiciera falta):
 Los datos empiezan a aparecer a los pocos días y son comparables a partir del
 primer mes.
 
+### Aviso «Página con redirección»: es lo esperado
+
+Google avisó el 21-12-2026 que no indexa `http://academiaelite.co/` ni
+`https://academiaelite.co/`. Es correcto: las dos responden 308 (redirección
+permanente) hacia `https://www.academiaelite.co/`, que es la canónica y la que se
+indexa. No hay nada que corregir ni se pulsa **Validar corrección**: esas direcciones
+tienen que seguir redirigiendo. Solo merece revisión si el informe incluye una
+dirección que empiece por `https://www.academiaelite.co/`.
+
 ## Seguimiento mensual
 
 En Search Console → **Rendimiento**, últimos 28 días.

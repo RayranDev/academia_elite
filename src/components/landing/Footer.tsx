@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SITIO } from "@/lib/seo";
 
 export function Footer() {
   return (
@@ -7,8 +8,19 @@ export function Footer() {
         <p className="font-black italic uppercase text-foreground">
           Academia Élite
         </p>
-        <p>Hecho para formar, no para rankear. Sin rankings entre niños.</p>
-        <div className="flex items-center gap-4">
+        <p className="text-center">
+          Hecho para formar, no para rankear. Sin rankings entre niños.
+        </p>
+        <div className="flex flex-wrap items-center justify-center gap-4">
+          <a
+            href={SITIO.instagram}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Instagram de Academia Élite (se abre en otra pestaña)"
+            className="hover:text-foreground"
+          >
+            Instagram
+          </a>
           <Link href="/legal" className="hover:text-foreground">
             Tratamiento de datos
           </Link>

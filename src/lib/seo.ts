@@ -16,6 +16,8 @@ export const SITIO = {
   descripcion:
     "Plataforma para escuelas de fútbol: evaluaciones físicas y técnicas, cartas de jugador, asistencia, cobros e informes de progreso para las familias.",
   localidad: "es_CO",
+  /** Perfil oficial: lo enlazan el pie de la portada y los datos estructurados. */
+  instagram: "https://www.instagram.com/academia_elite_lat/",
 } as const;
 
 /** Campos de Open Graph que comparten todas las páginas públicas. */
@@ -46,6 +48,7 @@ export function datosEstructuradosPortada(base: string) {
         name: SITIO.nombre,
         url: `${base}/`,
         logo: `${base}/icon.png`,
+        sameAs: [SITIO.instagram],
       },
       {
         "@type": "WebSite",
