@@ -2587,6 +2587,28 @@ al hidratar (React #418), se volvían a montar y perdían el tema claro.
   aplica la preferencia después de hidratar.
 - Prueba: `tests/e2e/12-movimiento-reducido.spec.ts`.
 
+## 71. El color de la escuela no se aplicaba (2026-12-18)
+
+El escudo y el nombre cambiaban, pero la navegación, las notificaciones y el
+encabezado seguían en el verde por defecto, eligiera lo que eligiera la escuela.
+
+- Causa: `--color-brand: var(--brand)` vivía en `@theme`, así que se resolvía en
+  `:root` y el `--brand` del layout del tenant nunca llegaba a las utilidades.
+- Arreglo: pasa a `@theme inline` en `src/app/globals.css`.
+- Como la escuela puede elegir cualquier color, se conserva su tono y se acota su
+  luminosidad según el tema (negro en tema oscuro daba 1,07:1; ahora todo color supera
+  4,5:1). En tema claro el verde por defecto pasa a verse más oscuro.
+- Pruebas: `tests/unit/marca-blanca.test.ts` y `tests/e2e/13-marca-y-portada.spec.ts`
+  (contraste medido en el navegador, en los dos temas); verificado en el entorno QA con
+  cuatro escuelas de colores distintos.
+
+## 72. La portada enlaza el Instagram oficial (2026-12-21)
+
+El pie de la portada enlaza `@academia_elite_lat` y la organización de los datos
+estructurados lo declara en `sameAs`. La dirección vive una sola vez, en `SITIO`
+(`src/lib/seo.ts`). El aviso de Search Console «Página con redirección» quedó explicado
+en `SEO.md`: es la redirección intencional hacia `www`.
+
 ---
 
 ## Observaciones abiertas (no bloquean, registradas para no perderlas)
