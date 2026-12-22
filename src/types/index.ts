@@ -41,6 +41,53 @@ export const ETIQUETA_GENERO: Record<Genero, string> = {
   X: "Prefiero no decirlo",
 };
 
+// Pie hábil: dato deportivo, opcional (NULL = sin declarar).
+export const PIES_HABILES = ["DERECHO", "IZQUIERDO", "AMBOS"] as const;
+export type PieHabil = (typeof PIES_HABILES)[number];
+
+export const ETIQUETA_PIE_HABIL: Record<PieHabil, string> = {
+  DERECHO: "Derecho",
+  IZQUIERDO: "Izquierdo",
+  AMBOS: "Ambos",
+};
+
+// Zonas del cuerpo para el historial de lesiones: lista cerrada a propósito, para
+// que no se escriban diagnósticos donde va un lugar.
+export const ZONAS_LESION = [
+  "CABEZA",
+  "CUELLO",
+  "HOMBRO",
+  "BRAZO_CODO",
+  "MUNECA_MANO",
+  "TORSO",
+  "ESPALDA",
+  "CADERA_INGLE",
+  "MUSLO",
+  "RODILLA",
+  "PIERNA",
+  "TOBILLO",
+  "PIE",
+  "OTRA",
+] as const;
+export type ZonaLesion = (typeof ZONAS_LESION)[number];
+
+export const ETIQUETA_ZONA_LESION: Record<ZonaLesion, string> = {
+  CABEZA: "Cabeza",
+  CUELLO: "Cuello",
+  HOMBRO: "Hombro",
+  BRAZO_CODO: "Brazo o codo",
+  MUNECA_MANO: "Muñeca o mano",
+  TORSO: "Pecho o abdomen",
+  ESPALDA: "Espalda",
+  CADERA_INGLE: "Cadera o ingle",
+  MUSLO: "Muslo",
+  RODILLA: "Rodilla",
+  PIERNA: "Pierna",
+  TOBILLO: "Tobillo",
+  PIE: "Pie",
+  OTRA: "Otra zona",
+};
+
 export const ESTADOS_JUGADOR = [
   "PENDIENTE",
   "ACTIVO",

@@ -14,6 +14,7 @@ import {
 import { categoriasDelDt } from "@/services/dt-scope";
 import { fotoCartaUrl } from "@/services/jugador.service";
 import { aPlayerCardData } from "@/lib/mappers/player-card";
+import { aPieHabil } from "@/lib/mappers/pie-habil";
 import {
   diaDeISO,
   diaEscuelaDe,
@@ -29,7 +30,7 @@ import {
 } from "@/lib/informe-progreso";
 import { LIMITES_MEDIDAS } from "@/lib/limites-medidas";
 import { INVERSO_PRUEBA, PRUEBAS_FISICAS } from "@/lib/stats-engine/ranges";
-import type { PlayerCardData } from "@/types";
+import type { PieHabil, PlayerCardData } from "@/types";
 
 export interface CartaInformeDTO {
   /** Día de la escuela en que se evaluó. */
@@ -44,6 +45,8 @@ export interface InformeDTO {
     apellido: string;
     categoriaNombre: string;
     posicion: string;
+    /** Dato deportivo. Los de salud no van en un informe que se imprime. */
+    pieHabil: PieHabil | null;
   };
   escuelaNombre: string;
   desde: string;
@@ -189,6 +192,7 @@ export async function obtenerInforme(
       apellido: jugador.apellido,
       categoriaNombre: jugador.categoria.nombre,
       posicion: jugador.posicion,
+      pieHabil: aPieHabil(jugador.pieHabil),
     },
     escuelaNombre: escuela?.nombre ?? "",
     desde,

@@ -7,7 +7,12 @@ import { formatearNombre } from "@/lib/texto/formatear-nombre";
 // Aceptación obligatoria de la Política de Tratamiento de Datos (habeas data). El
 // checkbox del formulario envía "on"; si falta, el registro se rechaza.
 const aceptaTerminosSchema = z.literal("on", {
-  error: "Debés aceptar la Política de Tratamiento de Datos para continuar.",
+  error: "Debes aceptar la Política de Tratamiento de Datos para continuar.",
+});
+
+// Declaración de ser el acudiente del menor: otra casilla, obligatoria aparte.
+const declaraAcudienteSchema = z.literal("on", {
+  error: "Debes declarar que eres el padre, la madre o el representante legal del menor.",
 });
 
 /**
@@ -32,6 +37,7 @@ export const registroSchema = z
       .union([z.literal(""), z.enum(GENEROS)])
       .optional()
       .transform((v) => (v === "" ? undefined : v)),
+    declaraAcudiente: declaraAcudienteSchema,
     aceptaTerminos: aceptaTerminosSchema,
   })
   .refine((d) => d.password === d.confirmacion, {
@@ -55,6 +61,7 @@ export const vincularHijoSchema = z
     padreEmail: z.email({ error: "Email inválido." }).trim().toLowerCase(),
     password: passwordSchema,
     confirmacion: z.string(),
+    declaraAcudiente: declaraAcudienteSchema,
     aceptaTerminos: aceptaTerminosSchema,
   })
   .refine((d) => d.password === d.confirmacion, {

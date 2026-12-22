@@ -12,7 +12,7 @@ import { emailExisteGlobal } from "@/repositories/escuela.repository";
 import { contarCategoriasDeEscuela } from "@/repositories/categoria.repository";
 import {
   actualizarUserDatos,
-  actualizarPasswordUser,
+  ponerPasswordTemporal,
 } from "@/repositories/user.repository";
 import { registrarAuditoria } from "@/services/audit.service";
 import type { DtInput } from "@/lib/validators/escuela";
@@ -68,6 +68,7 @@ export async function crearDt(
   await db.$transaction(async (tx) => {
     const user = await tx.user.create({
       data: {
+        debeCambiarClave: true,
         email: data.email,
         passwordHash,
         nombre: data.nombre,
@@ -130,7 +131,7 @@ export async function resetPasswordDt(
   if (!entrenador) throw new NotFoundError("DT no encontrado.");
 
   const passwordTemporal = generarPasswordTemporal();
-  await actualizarPasswordUser(
+  await ponerPasswordTemporal(
     entrenador.user.id,
     await hashPassword(passwordTemporal),
   );

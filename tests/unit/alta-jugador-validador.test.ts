@@ -29,16 +29,10 @@ const TODO = {
   genero: "M",
   tipoDocumento: "TI",
   numeroDocumento: "1023456789",
-  eps: "Sura",
-  rh: "O+",
-  alergias: "Penicilina",
-  condicionesMedicas: "Asma leve",
-  aptoMedicoVence: "2027-01-15",
   contactoEmergenciaNombre: "rosa pérez",
   contactoEmergenciaTelefono: "300 123 4567",
   contactoEmergenciaParentesco: "Madre",
   autorizaTraslado: "on",
-  autorizaDatosSalud: "on",
   acudienteNombre: "rosa pérez",
   acudienteEmail: "  Rosa@Correo.COM ",
   acudienteTelefono: "3001234567",
@@ -60,13 +54,6 @@ describe("alta completa: lo mínimo alcanza", () => {
     expect(r.data.nombre).toBe("Lucas");
     expect(r.data.dorsal).toBeUndefined();
     expect(r.data.genero).toBeUndefined();
-    // Ningún dato de salud es obligatorio (Ley 1581).
-    expect(r.data.autorizaDatosSalud).toBe(false);
-    expect(r.data.eps).toBeNull();
-    expect(r.data.rh).toBeNull();
-    expect(r.data.alergias).toBeNull();
-    expect(r.data.condicionesMedicas).toBeNull();
-    expect(r.data.aptoMedicoVence).toBeNull();
     expect(hayAcudiente(r.data)).toBe(false);
   });
 });
@@ -88,15 +75,10 @@ describe("alta completa: cada campo del formulario llega hasta el resultado", ()
       genero: "M",
       tipoDocumento: "TI",
       numeroDocumento: "1023456789",
-      eps: "Sura",
-      rh: "O+",
-      alergias: "Penicilina",
-      condicionesMedicas: "Asma leve",
       contactoEmergenciaNombre: "Rosa Pérez",
       contactoEmergenciaTelefono: "300 123 4567",
       contactoEmergenciaParentesco: "Madre",
       autorizaTraslado: true,
-      autorizaDatosSalud: true,
       acudienteNombre: "Rosa Pérez",
       acudienteEmail: "rosa@correo.com",
       acudienteTelefono: "3001234567",
@@ -108,7 +90,15 @@ describe("alta completa: cada campo del formulario llega hasta el resultado", ()
       contactoEsAcudiente: false,
     });
     expect(d.fechaNacimiento).toBeInstanceOf(Date);
-    expect(d.aptoMedicoVence).toBeInstanceOf(Date);
+  });
+
+  it("el alta no recoge datos de salud ni la autorización: eso es de la familia", () => {
+    const emitidos = Object.keys(
+      altaJugadorDesdeFormData(form({ ...TODO, alergias: "x", autorizaDatosSalud: "on" })),
+    );
+    for (const campo of ["eps", "rh", "alergias", "condicionesMedicas", "aptoMedicoVence", "autorizaDatosSalud"]) {
+      expect(emitidos).not.toContain(campo);
+    }
   });
 
   it("el mapper emite solo campos que algún paso del formulario valida", () => {
@@ -152,9 +142,6 @@ describe("alta completa: texto libre sanitizado (textoSeguro)", () => {
 
   it.each([
     "nombre",
-    "alergias",
-    "condicionesMedicas",
-    "eps",
     "contactoEmergenciaNombre",
     "acudienteNombre",
     "acudienteDireccion",
@@ -225,17 +212,17 @@ describe("validación por paso", () => {
   it("erroresDelPaso deja solo los campos de ese paso", () => {
     const errores = {
       nombre: "Nombre requerido.",
-      eps: "x",
+      autorizaTraslado: "x",
       acudienteEmail: "y",
     };
     expect(erroresDelPaso(errores, 0)).toEqual({ nombre: "Nombre requerido." });
-    expect(erroresDelPaso(errores, 1)).toEqual({ eps: "x" });
+    expect(erroresDelPaso(errores, 1)).toEqual({ autorizaTraslado: "x" });
     expect(erroresDelPaso(errores, 2)).toEqual({ acudienteEmail: "y" });
   });
 
   it("pasoDeCampo ubica cada campo y devuelve -1 si no es de ningún paso", () => {
     expect(pasoDeCampo("nombre")).toBe(0);
-    expect(pasoDeCampo("alergias")).toBe(1);
+    expect(pasoDeCampo("contactoEmergenciaNombre")).toBe(1);
     expect(pasoDeCampo("acudienteNombre")).toBe(2);
     expect(pasoDeCampo("inexistente")).toBe(-1);
   });

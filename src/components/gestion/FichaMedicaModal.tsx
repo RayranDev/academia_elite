@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import { Lock } from "lucide-react";
 import {
   obtenerFichaMedicaAction,
   actualizarFichaMedicaAction,
@@ -10,7 +11,7 @@ import { PARENTESCOS } from "@/lib/validators/cuenta";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { FechaLocal } from "@/components/ui/FechaLocal";
-import type { ActionResult } from "@/lib/action-result";
+import { useEnvioAccion } from "@/components/ui/useEnvioAccion";
 import type { FichaMedicaEscuelaDTO } from "@/services/gestion-jugadores.service";
 
 const input =
@@ -34,34 +35,26 @@ export function FichaMedicaModal({
 }) {
   const [ficha, setFicha] = useState<FichaMedicaEscuelaDTO | null>(null);
   const [errorCarga, setErrorCarga] = useState<string | null>(null);
-  const [autorizaSalud, setAutorizaSalud] = useState(false);
 
   useEffect(() => {
     let cancelado = false;
     obtenerFichaMedicaAction(jugadorId).then((res) => {
       if (cancelado) return;
-      if (res.ok && res.data) {
-        setFicha(res.data);
-        setAutorizaSalud(res.data.autorizaDatosSalud);
-      } else if (!res.ok) {
-        setErrorCarga(res.error);
-      }
+      if (res.ok && res.data) setFicha(res.data);
+      else if (!res.ok) setErrorCarga(res.error);
     });
     return () => {
       cancelado = true;
     };
   }, [jugadorId]);
 
-  const [state, action, pending] = useActionState<ActionResult | undefined, FormData>(
-    async (_prev, fd) => {
-      const res = await actualizarFichaMedicaAction(undefined, fd);
-      // El refresh lo dispara `cerrarModal` (el padre), igual que en el resto
-      // de los modales de esta lista — no duplicarlo acá.
-      if (res.ok) onClose(true);
-      return res;
-    },
-    undefined,
-  );
+  // Envío sin `<form action>`: ante un error (p. ej. la ficha cambió) lo escrito
+  // queda a la vista para copiarlo antes de abrirla de nuevo.
+  const envio = useEnvioAccion((fd) => actualizarFichaMedicaAction(undefined, fd), {
+    // El refresh lo dispara `cerrarModal` (el padre), igual que en el resto de
+    // los modales de esta lista — no duplicarlo acá.
+    alExito: () => onClose(true),
+  });
 
   return (
     <Modal open onClose={() => onClose(false)} title={`Ficha — ${nombreCompleto}`}>
@@ -70,13 +63,15 @@ export function FichaMedicaModal({
       ) : !ficha ? (
         <p className="text-sm text-muted">Cargando…</p>
       ) : (
-        <form action={action} className="max-h-[70vh] space-y-4 overflow-y-auto pr-1">
+        <form onSubmit={envio.enviar} className="max-h-[70vh] space-y-4 overflow-y-auto pr-1">
           <input type="hidden" name="jugadorId" value={ficha.jugadorId} />
+          <input type="hidden" name="huella" value={ficha.huella} />
 
           <p className="text-xs text-muted">
-            Opcional: la escuela funciona sin esta ficha. Los datos de salud
-            (EPS, RH, alergias, condiciones, apto médico) exigen autorización
-            específica de la familia — sin marcarla, no se guardan.
+            Opcional: la escuela funciona sin esta ficha. Los datos de salud (EPS,
+            RH, alergias, condiciones, apto médico, estatura, peso y lesiones)
+            solo se pueden ver y guardar cuando la familia los autoriza desde su
+            cuenta.
           </p>
 
           <fieldset className="space-y-3">
@@ -115,103 +110,99 @@ export function FichaMedicaModal({
 
           <fieldset className="space-y-3 border-t border-subtle pt-3">
             <legend className="text-sm font-bold">Datos de salud</legend>
-            <label className="flex items-start gap-2 text-sm">
-              <input
-                type="checkbox"
-                name="autorizaDatosSalud"
-                checked={autorizaSalud}
-                onChange={(e) => setAutorizaSalud(e.target.checked)}
-                className="mt-1"
-              />
-              <span>
-                <span className="font-semibold">Autorización de datos de salud.</span>{" "}
-                Sin esta autorización, EPS, RH, alergias, condiciones y apto
-                médico no se guardan aunque se completen abajo.
-                {ficha.autorizacionDatosSaludEn && (
-                  <span className="block text-xs text-muted">
-                    Última autorización:{" "}
-                    <FechaLocal iso={ficha.autorizacionDatosSaludEn} formato="d MMM yyyy" />
-                  </span>
-                )}
-              </span>
-            </label>
+            {ficha.autorizacionDecididaPorFamiliaEn ? (
+              <p className="flex items-start gap-2 rounded-lg border border-info/40 bg-info/10 p-3 text-sm">
+                <Lock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+                <span>
+                  La familia{" "}
+                  {ficha.saludAutorizada ? "autorizó" : "retiró la autorización"} el{" "}
+                  <FechaLocal
+                    iso={ficha.autorizacionDecididaPorFamiliaEn}
+                    formato="d MMM yyyy"
+                  />
+                  . Solo la familia puede cambiarlo, desde su perfil.
+                </span>
+              </p>
+            ) : (
+              <p className="flex items-start gap-2 rounded-lg border border-info/40 bg-info/10 p-3 text-sm">
+                <Lock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+                <span>
+                  La familia todavía no los ha autorizado. Solo puede hacerlo ella,
+                  desde su perfil: pídele que entre a su cuenta.
+                  {ficha.registroSinEfecto &&
+                    " La autorización que la escuela había registrado ya no vale; lo guardado sigue ahí, oculto."}
+                </span>
+              </p>
+            )}
 
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <label className="mb-1 block text-xs text-muted" htmlFor="eps">
-                  EPS
-                </label>
-                <input
-                  id="eps"
-                  name="eps"
-                  defaultValue={ficha.eps ?? ""}
-                  disabled={!autorizaSalud}
-                  maxLength={80}
-                  className={input}
-                />
+            {ficha.saludAutorizada && (
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs text-muted" htmlFor="eps">
+                    EPS
+                  </label>
+                  <input
+                    id="eps"
+                    name="eps"
+                    defaultValue={ficha.eps ?? ""}
+                    maxLength={80}
+                    className={input}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs text-muted" htmlFor="rh">
+                    RH
+                  </label>
+                  <select id="rh" name="rh" defaultValue={ficha.rh ?? ""} className={input}>
+                    <option value="">— Sin especificar —</option>
+                    {TIPOS_RH.map((r) => (
+                      <option key={r} value={r}>{r}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs text-muted" htmlFor="aptoMedicoVence">
+                    Apto médico vence
+                  </label>
+                  <input
+                    id="aptoMedicoVence"
+                    name="aptoMedicoVence"
+                    type="date"
+                    defaultValue={ficha.aptoMedicoVence?.slice(0, 10) ?? ""}
+                    className={input}
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="mb-1 block text-xs text-muted" htmlFor="alergias">
+                    Alergias
+                  </label>
+                  <textarea
+                    id="alergias"
+                    name="alergias"
+                    defaultValue={ficha.alergias ?? ""}
+                    maxLength={300}
+                    rows={2}
+                    className={input}
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label
+                    className="mb-1 block text-xs text-muted"
+                    htmlFor="condicionesMedicas"
+                  >
+                    Condiciones médicas
+                  </label>
+                  <textarea
+                    id="condicionesMedicas"
+                    name="condicionesMedicas"
+                    defaultValue={ficha.condicionesMedicas ?? ""}
+                    maxLength={300}
+                    rows={2}
+                    className={input}
+                  />
+                </div>
               </div>
-              <div>
-                <label className="mb-1 block text-xs text-muted" htmlFor="rh">
-                  RH
-                </label>
-                <select
-                  id="rh"
-                  name="rh"
-                  defaultValue={ficha.rh ?? ""}
-                  disabled={!autorizaSalud}
-                  className={input}
-                >
-                  <option value="">— Sin especificar —</option>
-                  {TIPOS_RH.map((r) => (
-                    <option key={r} value={r}>{r}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="mb-1 block text-xs text-muted" htmlFor="aptoMedicoVence">
-                  Apto médico vence
-                </label>
-                <input
-                  id="aptoMedicoVence"
-                  name="aptoMedicoVence"
-                  type="date"
-                  defaultValue={ficha.aptoMedicoVence?.slice(0, 10) ?? ""}
-                  disabled={!autorizaSalud}
-                  className={input}
-                />
-              </div>
-              <div className="sm:col-span-2">
-                <label className="mb-1 block text-xs text-muted" htmlFor="alergias">
-                  Alergias
-                </label>
-                <textarea
-                  id="alergias"
-                  name="alergias"
-                  defaultValue={ficha.alergias ?? ""}
-                  disabled={!autorizaSalud}
-                  maxLength={300}
-                  rows={2}
-                  className={input}
-                />
-              </div>
-              <div className="sm:col-span-2">
-                <label
-                  className="mb-1 block text-xs text-muted"
-                  htmlFor="condicionesMedicas"
-                >
-                  Condiciones médicas
-                </label>
-                <textarea
-                  id="condicionesMedicas"
-                  name="condicionesMedicas"
-                  defaultValue={ficha.condicionesMedicas ?? ""}
-                  disabled={!autorizaSalud}
-                  maxLength={300}
-                  rows={2}
-                  className={input}
-                />
-              </div>
-            </div>
+            )}
           </fieldset>
 
           <fieldset className="space-y-3 border-t border-subtle pt-3">
@@ -277,13 +268,13 @@ export function FichaMedicaModal({
             </label>
           </fieldset>
 
-          {state && !state.ok && (
-            <p className="text-sm text-alerta" role="alert">{state.error}</p>
+          {envio.error && (
+            <p className="text-sm text-alerta" role="alert">{envio.error}</p>
           )}
 
           <div className="flex gap-2">
-            <Button type="submit" className="flex-1" disabled={pending}>
-              {pending ? "Guardando…" : "Guardar ficha"}
+            <Button type="submit" className="flex-1" disabled={envio.pendiente}>
+              {envio.pendiente ? "Guardando…" : "Guardar ficha"}
             </Button>
             <Button type="button" variant="secondary" onClick={() => onClose(false)}>
               Cerrar

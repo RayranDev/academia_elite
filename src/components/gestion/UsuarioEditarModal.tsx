@@ -1,11 +1,10 @@
 "use client";
 
-import { useActionState } from "react";
 import { editarUsuarioAction } from "@/actions/gestion.actions";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
+import { useEnvioAccion } from "@/components/ui/useEnvioAccion";
 import type { UsuarioAdminDTO } from "@/services/admin-usuarios.service";
-import type { ActionResult } from "@/lib/action-result";
 
 const input =
   "w-full rounded-lg border border-subtle bg-surface-2 px-3 py-2 text-sm outline-none focus:border-brand";
@@ -17,18 +16,38 @@ export function UsuarioEditarModal({
   usuario: UsuarioAdminDTO;
   onClose: (cambio: boolean) => void;
 }) {
-  const [state, action, pending] = useActionState<ActionResult | undefined, FormData>(
-    async (prev, fd) => {
-      const res = await editarUsuarioAction(prev, fd);
-      if (res.ok) onClose(true);
-      return res;
+  // Se envía con `onSubmit` + transición: con `<form action>` React 19 reinicia el DOM
+  // al terminar y desmarcaría "Cuenta activa" ante un error (AGENTS.md §5).
+  const { enviar, pendiente, exito, error } = useEnvioAccion(
+    (fd: FormData) => editarUsuarioAction(undefined, fd),
+    {
+      // Una reactivación no se cierra sola: hay que decir que falta la contraseña.
+      alExito: (data) => {
+        if (!data?.reactivada) onClose(true);
+      },
     },
-    undefined,
   );
+
+  if (exito?.data?.reactivada) {
+    return (
+      <Modal open onClose={() => onClose(true)} title="Cuenta reactivada">
+        <div className="space-y-4">
+          <p className="text-sm" role="status">
+            La cuenta de {usuario.nombre} quedó activa, pero sin contraseña: la anterior se
+            anuló para que ninguna sesión vieja vuelva. Usa «Resetear contraseña» en su fila
+            para entregarle una temporal.
+          </p>
+          <Button className="w-full" onClick={() => onClose(true)}>
+            Entendido
+          </Button>
+        </div>
+      </Modal>
+    );
+  }
 
   return (
     <Modal open onClose={() => onClose(false)} title="Editar usuario">
-      <form action={action} className="space-y-3">
+      <form onSubmit={enviar} className="space-y-3">
         <input type="hidden" name="userId" value={usuario.id} />
         <div>
           <label className="mb-1 block text-xs text-muted">Nombre</label>
@@ -51,14 +70,14 @@ export function UsuarioEditarModal({
           Rol: {usuario.rol}
           {usuario.escuelaNombre && <> · {usuario.escuelaNombre}</>}
         </p>
-        {state && !state.ok && (
+        {error && (
           <p className="text-sm text-alerta" role="alert">
-            {state.error}
+            {error}
           </p>
         )}
         <div className="flex gap-2">
-          <Button type="submit" className="flex-1" disabled={pending}>
-            {pending ? "Guardando…" : "Guardar cambios"}
+          <Button type="submit" className="flex-1" disabled={pendiente}>
+            {pendiente ? "Guardando…" : "Guardar cambios"}
           </Button>
           <Button type="button" variant="secondary" onClick={() => onClose(false)}>
             Cancelar

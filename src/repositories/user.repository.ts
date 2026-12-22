@@ -1,5 +1,7 @@
 import { db } from "@/lib/db";
 import { huellaDePassword } from "@/lib/auth/huella-password";
+import { esperaConfirmacion } from "@/lib/vinculo";
+import { datosDeAuditoria, type CrearAuditInput } from "@/repositories/audit.repository";
 
 // Repositorio de usuarios (Capa 4). Nunca expone passwordHash hacia arriba.
 
@@ -113,6 +115,8 @@ export function actualizarUserDatos(
     nombre?: string;
     email?: string;
     activo?: boolean;
+    /** Solo al reactivar una cuenta: un hash que nadie conoce (ver el servicio). */
+    passwordHash?: string;
     telefono?: string | null;
     tipoDocumento?: string | null;
     numeroDocumento?: string | null;
@@ -123,7 +127,14 @@ export function actualizarUserDatos(
     emailVerificadoEn?: null;
   },
 ) {
-  return db.user.update({ where: { id }, data, select: { id: true } });
+  return db.user.update({
+    where: { id },
+    // Una decisión de la plataforma sobre el acceso (`activo` en la escritura)
+    // reemplaza a la del rechazo: la cuenta ya no puede volver sola. Quien llama
+    // solo manda `activo` cuando cambia.
+    data: data.activo === undefined ? data : { ...data, desactivadaPorRechazoEn: null },
+    select: { id: true },
+  });
 }
 
 /**
@@ -167,10 +178,20 @@ export function actualizarBloqueoUsers(
   return db.user.updateMany({ where: { id: { in: ids } }, data });
 }
 
+/** Contraseña elegida por el propio usuario (cambio en «Mi cuenta» o recuperación). */
 export function actualizarPasswordUser(id: string, passwordHash: string) {
   return db.user.update({
     where: { id },
-    data: { passwordHash },
+    data: { passwordHash, debeCambiarClave: false },
+    select: { id: true },
+  });
+}
+
+/** Contraseña temporal puesta por el personal: la ve alguien más, hay que cambiarla. */
+export function ponerPasswordTemporal(id: string, passwordHash: string) {
+  return db.user.update({
+    where: { id },
+    data: { passwordHash, debeCambiarClave: true },
     select: { id: true },
   });
 }
@@ -183,9 +204,19 @@ export function actualizarPasswordUser(id: string, passwordHash: string) {
 export function restablecerPasswordDeFamilia(id: string, passwordHash: string) {
   return db.user.update({
     where: { id },
-    data: { passwordHash, emailVerificado: false, emailVerificadoEn: null },
+    data: reinicioDeFamilia(passwordHash),
     select: { id: true },
   });
+}
+
+/** Lo que deja en una cuenta de familia una temporal entregada al personal. */
+export function reinicioDeFamilia(passwordHash: string) {
+  return {
+    passwordHash,
+    debeCambiarClave: true,
+    emailVerificado: false,
+    emailVerificadoEn: null,
+  };
 }
 
 export function obtenerPasswordHash(id: string) {
@@ -213,8 +244,24 @@ export function buscarCredencialesPorEmail(email: string) {
       rol: true,
       escuelaId: true,
       activo: true,
+      desactivadaPorRechazoEn: true,
       passwordHash: true,
       escuela: { select: { activa: true } },
+    },
+  });
+}
+
+/** Lo que el registro necesita para saber si un correo se puede reusar. */
+export function buscarCuentaPorCorreo(email: string) {
+  return db.user.findUnique({
+    where: { email },
+    select: {
+      id: true,
+      rol: true,
+      escuelaId: true,
+      activo: true,
+      desactivadaPorRechazoEn: true,
+      passwordHash: true,
     },
   });
 }
@@ -222,8 +269,8 @@ export function buscarCredencialesPorEmail(email: string) {
 /**
  * Lo que hace falta para decidir si una sesión (JWT) sigue siendo válida: si el
  * usuario existe y está activo, si su escuela sigue activa (quien no tiene escuela,
- * como el SUPER_ADMIN, cuenta como activa), su bloqueo, su rol y la huella de su
- * contraseña actual. Devuelve la HUELLA, nunca el hash: `passwordHash` no sale de acá.
+ * como el SUPER_ADMIN, cuenta como activa), su bloqueo, su rol, la huella de su
+ * contraseña actual y si todo lo que la une a un jugador está por confirmar. Devuelve la HUELLA, nunca el hash: `passwordHash` no sale de acá.
  * `null` si el usuario ya no existe. Lo usa `getAuthContext` y los guards de
  * página (`src/lib/auth/session.ts`), una vez por request.
  */
@@ -235,16 +282,31 @@ export async function obtenerEstadoDeSesion(id: string) {
       bloqueado: true,
       rol: true,
       passwordHash: true,
+      debeCambiarClave: true,
       escuela: { select: { activa: true } },
+      jugadorCuenta: { select: { id: true } },
+      jugadores: {
+        where: { estado: { not: "ELIMINADO" } },
+        select: { vinculoPorConfirmarDesde: true },
+      },
     },
   });
   if (!user) return null;
+  const vinculos = user.jugadores ?? [];
   return {
     activo: user.activo,
     escuelaActiva: user.escuela?.activa ?? true,
     bloqueado: user.bloqueado,
     rol: user.rol,
     huellaPassword: huellaDePassword(user.passwordHash),
+    debeCambiarClave: user.debeCambiarClave,
+    // Con un hijo ya confirmado (o siendo la cuenta propia de un jugador) la
+    // app sigue abierta; el pendiente simplemente no aparece.
+    vinculoEnEspera:
+      user.rol === "JUGADOR" &&
+      !user.jugadorCuenta &&
+      vinculos.length > 0 &&
+      vinculos.every(esperaConfirmacion),
   };
 }
 
@@ -260,6 +322,7 @@ export function buscarUserPorEmail(email: string) {
       rol: true,
       escuelaId: true,
       activo: true,
+      desactivadaPorRechazoEn: true,
       emailVerificado: true,
     },
   });
@@ -275,6 +338,67 @@ export function actualizarEmailUser(id: string, email: string) {
     data: { email, emailVerificado: true, emailVerificadoEn: new Date() },
     select: { id: true },
   });
+}
+
+/**
+ * Fijar la contraseña con el código del correo (recuperación o alta): la contraseña
+ * nueva, la verificación del correo, el gasto del código (de todos, si la cuenta
+ * estaba desactivada por un rechazo) y la auditoría son una sola transacción.
+ */
+export function aplicarPasswordConCodigo(input: {
+  userId: string;
+  passwordHash: string;
+  tokenId: string;
+  invalidarTodosLosCodigos: boolean;
+  auditoria: CrearAuditInput;
+}) {
+  const ahora = new Date();
+  return db.$transaction([
+    db.user.update({
+      where: { id: input.userId },
+      data: {
+        passwordHash: input.passwordHash,
+        debeCambiarClave: false,
+        emailVerificado: true,
+        emailVerificadoEn: ahora,
+      },
+      select: { id: true },
+    }),
+    input.invalidarTodosLosCodigos
+      ? db.tokenAuth.updateMany({
+          where: { userId: input.userId, usadoEn: null },
+          data: { usadoEn: ahora },
+        })
+      : db.tokenAuth.update({ where: { id: input.tokenId }, data: { usadoEn: ahora } }),
+    db.auditLog.create({ data: datosDeAuditoria(input.auditoria) }),
+  ]);
+}
+
+/**
+ * Verificación de una cuenta de familia: la contraseña nueva, la verificación y el
+ * gasto del código son un solo paso. Cambiar el hash cierra todas las sesiones y
+ * anula la contraseña anterior (la de quien la haya puesto antes).
+ */
+export function fijarPasswordYVerificarEmail(
+  id: string,
+  passwordHash: string,
+  tokenId: string,
+) {
+  const ahora = new Date();
+  return db.$transaction([
+    db.user.update({
+      where: { id },
+      data: {
+        passwordHash,
+        debeCambiarClave: false,
+        emailVerificado: true,
+        emailVerificadoEn: ahora,
+      },
+      select: { id: true },
+    }),
+    // El id sale del código ya validado; el token no pertenece a una escuela.
+    db.tokenAuth.update({ where: { id: tokenId }, data: { usadoEn: ahora } }),
+  ]);
 }
 
 export function marcarEmailVerificado(id: string) {
@@ -307,6 +431,21 @@ export function nombresDeUsuarios(ids: string[]) {
   });
 }
 
+/** Dirección de la escuela y entrenadores de la categoría, solo cuentas activas. */
+export function listarPersonalDeJugador(escuelaId: string, categoriaId: string) {
+  return db.user.findMany({
+    where: {
+      escuelaId,
+      activo: true,
+      OR: [
+        { rol: "ESCUELA_ADMIN" },
+        { rol: "DT", entrenador: { categorias: { some: { categoriaId } } } },
+      ],
+    },
+    select: { id: true, rol: true },
+  });
+}
+
 /**
  * Cuenta de FAMILIA (rol JUGADOR) de una escuela por su email. Sirve para no
  * duplicar al padre cuando llega otro hijo suyo (hermanos): se vincula en vez
@@ -316,6 +455,6 @@ export function nombresDeUsuarios(ids: string[]) {
 export function buscarFamiliaDeEscuela(escuelaId: string, email: string) {
   return db.user.findFirst({
     where: { escuelaId, email, rol: "JUGADOR" },
-    select: { id: true, nombre: true },
+    select: { id: true, nombre: true, activo: true },
   });
 }

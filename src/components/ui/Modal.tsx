@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useId } from "react";
 import { cn } from "@/lib/cn";
 
 export function Modal({
@@ -16,6 +16,7 @@ export function Modal({
   children: React.ReactNode;
   className?: string;
 }) {
+  const idTitulo = useId();
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -33,7 +34,7 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-overlay/60 p-4"
+      className="fixed inset-0 z-[55] flex items-center justify-center bg-overlay/60 p-4"
       onClick={onClose}
     >
       <div
@@ -47,9 +48,12 @@ export function Modal({
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
+        aria-labelledby={title ? idTitulo : undefined}
       >
         {title && (
-          <h2 className="mb-4 text-xl font-black italic uppercase">{title}</h2>
+          <h2 id={idTitulo} className="mb-4 text-xl font-black italic uppercase">
+            {title}
+          </h2>
         )}
         {children}
       </div>

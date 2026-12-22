@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import type { AuthContext } from "@/lib/auth/context";
 import { requirePermiso } from "@/lib/auth/guards";
 import { NotFoundError, ValidationError } from "@/lib/errors";
@@ -6,7 +7,7 @@ import {
   contarUsersAdmin,
   obtenerUserSeguro,
   actualizarUserDatos,
-  actualizarPasswordUser,
+  ponerPasswordTemporal,
   restablecerPasswordDeFamilia,
 } from "@/repositories/user.repository";
 import {
@@ -111,10 +112,17 @@ export async function listarEscuelasDropdown(
   return obtenerEscuelasDropdown();
 }
 
+/**
+ * Edita una cuenta desde la plataforma. El acceso (`activo`) solo se escribe cuando
+ * cambia: guardar otros datos no decide nada sobre una cuenta rechazada. Reactivar
+ * una cuenta la deja con una contraseña que nadie conoce, para que ninguna sesión de
+ * antes reviva; se restablece con el flujo de siempre (`resetPasswordUsuarioAdmin`)
+ * y el resultado avisa que hace falta.
+ */
 export async function editarUsuarioAdmin(
   ctx: AuthContext,
   data: UsuarioEditarInput,
-): Promise<void> {
+): Promise<{ reactivada: boolean }> {
   requirePermiso(ctx, "GESTIONAR_ESCUELAS");
   const user = await obtenerUserSeguro(data.userId);
   if (!user) throw new NotFoundError("Usuario no encontrado.");
@@ -128,10 +136,15 @@ export async function editarUsuarioAdmin(
   // Nadie probó todavía el buzón nuevo: la verificación y los códigos enviados
   // al anterior dejan de valer.
   if (cambiaEmail) await invalidarTodosLosTokensDe(user.id);
+  const cambiaAcceso = data.activo !== user.activo;
+  const reactivada = cambiaAcceso && data.activo;
   await actualizarUserDatos(user.id, {
     nombre: data.nombre,
     email: data.email,
-    activo: data.activo,
+    ...(cambiaAcceso ? { activo: data.activo } : {}),
+    ...(reactivada
+      ? { passwordHash: await hashPassword(randomBytes(32).toString("hex")) }
+      : {}),
     ...(cambiaEmail ? { emailVerificado: false, emailVerificadoEn: null } : {}),
   });
   await registrarAuditoria(ctx, {
@@ -139,7 +152,9 @@ export async function editarUsuarioAdmin(
     entidad: "User",
     entidadId: user.id,
     escuelaId: user.escuelaId,
+    motivo: reactivada ? "Cuenta reactivada: contraseña anulada" : undefined,
   });
+  return { reactivada };
 }
 
 export async function resetPasswordUsuarioAdmin(
@@ -159,7 +174,7 @@ export async function resetPasswordUsuarioAdmin(
     // Un cambio de correo pedido antes no puede aplicarse después.
     await invalidarTokensDe(user.id, "CAMBIO_EMAIL");
   } else {
-    await actualizarPasswordUser(user.id, passwordHash);
+    await ponerPasswordTemporal(user.id, passwordHash);
   }
   await registrarAuditoria(ctx, {
     accion: "RESET_PASSWORD_USUARIO",

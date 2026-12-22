@@ -24,7 +24,17 @@ export const fijarPasswordSchema = z
     path: ["confirmacion"],
   });
 
-/** Confirmar el correo (usuario logueado) con su código. */
-export const verificarCodigoSchema = z.object({
-  codigo: codigoSchema,
-});
+/**
+ * Confirmar el correo (usuario logueado) con su código. Las cuentas de familia
+ * suman una contraseña nueva; si falta, lo exige el servicio según el rol.
+ */
+export const verificarCodigoSchema = z
+  .object({
+    codigo: codigoSchema,
+    password: passwordSchema.optional(),
+    confirmacion: z.string().optional(),
+  })
+  .refine((d) => d.password === undefined || d.password === d.confirmacion, {
+    error: "Las contraseñas no coinciden.",
+    path: ["confirmacion"],
+  });

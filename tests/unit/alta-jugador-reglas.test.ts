@@ -11,8 +11,6 @@ import {
 } from "@/lib/jugadores/alta";
 import { ForbiddenError } from "@/lib/errors";
 
-const AHORA = new Date("2026-09-30T15:00:00.000Z");
-
 function alta(campos: Record<string, string>) {
   const fd = new FormData();
   const base = {
@@ -54,63 +52,43 @@ describe("alcanceDeRol", () => {
   });
 });
 
-describe("fichaParaGuardar: consentimiento de salud", () => {
-  it("sin autorización descarta TODO dato de salud aunque venga en el request", () => {
-    const f = fichaParaGuardar(alta(SALUD), "ESCUELA", AHORA);
-    expect(f.eps).toBeNull();
-    expect(f.rh).toBeNull();
-    expect(f.alergias).toBeNull();
-    expect(f.condicionesMedicas).toBeNull();
-    expect(f.aptoMedicoVence).toBeNull();
-    expect(f.autorizaDatosSalud).toBe(false);
-    expect(f.autorizacionDatosSaludEn).toBeNull();
+// La escuela no puede autorizar: el alta no recoge datos de salud. Los carga la
+// familia, o la escuela después de que la familia autorice.
+const DE_SALUD = [
+  "eps",
+  "rh",
+  "alergias",
+  "condicionesMedicas",
+  "aptoMedicoVence",
+  "autorizaDatosSalud",
+  "autorizacionDatosSaludEn",
+];
+
+describe("el alta no recoge datos de salud ni autorizaciones", () => {
+  it.each(["ESCUELA", "DT"] as const)("alcance %s: aunque vengan en el request", (alcance) => {
+    const input = alta({ ...SALUD, autorizaDatosSalud: "on" });
+    const f = fichaParaGuardar(input, alcance);
+    for (const campo of DE_SALUD) {
+      expect(input).not.toHaveProperty(campo);
+      expect(f).not.toHaveProperty(campo);
+    }
   });
 
-  it("documento y contacto de emergencia no dependen del consentimiento de salud", () => {
-    const f = fichaParaGuardar(alta(SALUD), "ESCUELA", AHORA);
-    expect(f.tipoDocumento).toBe("TI");
-    expect(f.numeroDocumento).toBe("1023456789");
-    expect(f.contactoEmergenciaNombre).toBe("Rosa Pérez");
-    expect(f.autorizaTraslado).toBe(true);
-  });
-
-  it("con autorización la escuela guarda la ficha completa y sella la fecha", () => {
-    const f = fichaParaGuardar(alta({ ...SALUD, autorizaDatosSalud: "on" }), "ESCUELA", AHORA);
+  it("documento, emergencia y traslado no son datos de salud: se guardan", () => {
+    const f = fichaParaGuardar(alta(SALUD), "ESCUELA");
     expect(f).toMatchObject({
-      eps: "Sura",
-      rh: "O+",
-      alergias: "Penicilina",
-      condicionesMedicas: "Asma",
-      autorizaDatosSalud: true,
+      tipoDocumento: "TI",
+      numeroDocumento: "1023456789",
+      contactoEmergenciaNombre: "Rosa Pérez",
+      autorizaTraslado: true,
     });
-    expect(f.aptoMedicoVence).toBeInstanceOf(Date);
-    expect(f.autorizacionDatosSaludEn).toEqual(AHORA);
   });
-});
 
-describe("fichaParaGuardar: alcance del DT (lo decide el servidor, no la UI)", () => {
-  it("el DT no guarda documento, EPS, RH ni condiciones aunque vengan en el request", () => {
-    const f = fichaParaGuardar(alta({ ...SALUD, autorizaDatosSalud: "on" }), "DT", AHORA);
+  it("el DT no guarda el documento aunque venga en el request", () => {
+    const f = fichaParaGuardar(alta(SALUD), "DT");
     expect(f.tipoDocumento).toBeNull();
     expect(f.numeroDocumento).toBeNull();
-    expect(f.eps).toBeNull();
-    expect(f.rh).toBeNull();
-    expect(f.condicionesMedicas).toBeNull();
-  });
-
-  it("el DT sí guarda lo que ve en cancha: alergias, apto médico, emergencia y traslado", () => {
-    const f = fichaParaGuardar(alta({ ...SALUD, autorizaDatosSalud: "on" }), "DT", AHORA);
-    expect(f.alergias).toBe("Penicilina");
-    expect(f.aptoMedicoVence).toBeInstanceOf(Date);
     expect(f.contactoEmergenciaNombre).toBe("Rosa Pérez");
-    expect(f.autorizaTraslado).toBe(true);
-    expect(f.autorizaDatosSalud).toBe(true);
-  });
-
-  it("el DT sin autorización tampoco guarda alergias ni apto", () => {
-    const f = fichaParaGuardar(alta(SALUD), "DT", AHORA);
-    expect(f.alergias).toBeNull();
-    expect(f.aptoMedicoVence).toBeNull();
   });
 });
 
@@ -188,27 +166,19 @@ describe("datosDeJugador y datosDeFamilia", () => {
 
 describe("auditoría del alta", () => {
   it("dice qué se cargó pero no copia valores sensibles", () => {
-    const ficha = fichaParaGuardar(
-      alta({ ...SALUD, autorizaDatosSalud: "on" }),
-      "ESCUELA",
-      AHORA,
-    );
+    const ficha = fichaParaGuardar(alta(SALUD), "ESCUELA");
     const detalle = detalleAuditoriaAlta({ ficha, familia: "CREADA", motivoSoporte: "Alta asistida" });
     expect(detalle).toContain("Alta asistida");
     expect(detalle).toContain("ficha=si");
-    expect(detalle).toContain("salud=autorizada");
     expect(detalle).toContain("familia=creada");
     expect(detalle).toContain("autorizacionAcudiente=declarada por quien da de alta");
-    for (const valor of ["Sura", "Penicilina", "Asma", "1023456789", "3001234567"]) {
-      expect(detalle).not.toContain(valor);
-    }
+    expect(detalle).not.toContain("salud=");
+    for (const valor of ["1023456789", "3001234567"]) expect(detalle).not.toContain(valor);
   });
 
   it("una ficha vacía se audita como ficha=no", () => {
-    const ficha = fichaParaGuardar(alta({}), "ESCUELA", AHORA);
+    const ficha = fichaParaGuardar(alta({}), "ESCUELA");
     expect(fichaTieneDatos(ficha)).toBe(false);
-    expect(detalleAuditoriaAlta({ ficha, familia: "NINGUNA" })).toBe(
-      "ficha=no · salud=no · familia=ninguna",
-    );
+    expect(detalleAuditoriaAlta({ ficha, familia: "NINGUNA" })).toBe("ficha=no · familia=ninguna");
   });
 });

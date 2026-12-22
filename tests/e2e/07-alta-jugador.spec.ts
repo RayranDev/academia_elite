@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { login } from "./helpers";
 
-// Alta completa de un jugador por pasos: identidad, ficha médica, acudiente y
+// Alta completa de un jugador por pasos: identidad, emergencia, acudiente y
 // confirmación. La escuela carga TODO en un solo flujo y la familia entra con la
 // contraseña temporal que se muestra una única vez.
 test("la escuela da de alta un jugador con ficha y acudiente; la familia entra con su cuenta", async ({
@@ -33,13 +33,12 @@ test("la escuela da de alta un jugador con ficha y acudiente; la familia entra c
   await dialogo.locator('[name="numeroDocumento"]').fill("1023456789");
   await dialogo.getByRole("button", { name: "Siguiente" }).click();
 
-  // Paso 2 · ficha médica: opcional; los datos de salud piden la autorización.
+  // Paso 2 · emergencia: opcional y sin datos de salud; esos los autoriza y
+  // carga la familia desde su cuenta.
   await expect(dialogo.getByText("Todo este paso es opcional.")).toBeVisible();
-  await expect(dialogo.locator('[name="eps"]')).toBeDisabled();
-  await dialogo.getByLabel(/La familia autoriza el tratamiento/).check();
-  await expect(dialogo.locator('[name="eps"]')).toBeEnabled();
-  await dialogo.locator('[name="eps"]').fill("Sura");
-  await dialogo.locator('[name="alergias"]').fill("Penicilina");
+  await expect(dialogo.locator('[name="eps"]')).toHaveCount(0);
+  await expect(dialogo.locator('[name="alergias"]')).toHaveCount(0);
+  await expect(dialogo.getByRole("checkbox", { name: /datos de salud/ })).toHaveCount(0);
   await dialogo.locator('[name="contactoEmergenciaNombre"]').fill("Rosa Pérez");
   await dialogo.getByRole("button", { name: "Siguiente" }).click();
 
@@ -70,12 +69,28 @@ test("la escuela da de alta un jugador con ficha y acudiente; la familia entra c
   await expect(pe.getByText(`${nombre} Completo`).first()).toBeVisible({ timeout: 15000 });
   await ctxEsc.close();
 
-  // La familia entra con la cuenta creada. Como el alta asistida no sella la
-  // aceptación de la Política, el primer ingreso cae en la pantalla de aceptación
-  // y el panel queda bloqueado hasta aceptarla.
+  // La familia entra con la contraseña temporal y no llega a ninguna parte hasta
+  // poner una propia: ni panel, ni Política, ni API.
   const ctxFam = await browser.newContext();
   const pf = await ctxFam.newPage();
   await login(pf, emailFamilia, password);
+  await expect(pf).toHaveURL(/\/cambiar-clave$/);
+  for (const ruta of ["/jugador", "/jugador/perfil", "/aceptar-politica", "/bloqueado"]) {
+    await pf.goto(ruta);
+    await expect(pf).toHaveURL(/\/cambiar-clave$/);
+  }
+  expect((await pf.request.get("/api/auditoria-export")).status()).toBe(401);
+
+  const nueva = `Propia#${ts}-clave`;
+  await pf.locator('[name="actual"]').fill(password);
+  await pf.locator('[name="nueva"]').fill(nueva);
+  await pf.locator('[name="confirmacion"]').fill(nueva);
+  await pf.getByRole("button", { name: "Cambiar contraseña" }).click();
+  await expect(pf).toHaveURL(/\/login\?clave=1$/, { timeout: 15000 });
+
+  // Como el alta asistida no sella la aceptación de la Política, el siguiente
+  // ingreso cae en la pantalla de aceptación y el panel queda bloqueado.
+  await login(pf, emailFamilia, nueva);
   await expect(pf).toHaveURL(/\/aceptar-politica$/);
   await expect(
     pf.getByRole("heading", { name: "Antes de continuar" }),
@@ -101,6 +116,11 @@ test("la escuela da de alta un jugador con ficha y acudiente; la familia entra c
   await aceptar.click();
   await expect(pf).toHaveURL(/\/jugador$/, { timeout: 15000 });
   await expect(pf.getByText(new RegExp(nombre, "i")).first()).toBeVisible({ timeout: 15000 });
+
+  // La escuela no puede autorizar los datos de salud: se le pide a la familia.
+  await expect(
+    pf.getByRole("complementary", { name: "Autorización de datos de salud pendiente" }),
+  ).toContainText("Falta tu autorización de datos de salud");
 
   // Ya aceptada: la pantalla de aceptación no vuelve a aparecer.
   await pf.goto("/aceptar-politica");
@@ -137,4 +157,68 @@ test("el DT da de alta un jugador sin acudiente y el formulario no le pide docum
   await expect(dialogo.getByText(/Código del jugador/)).toBeVisible();
   await dialogo.getByRole("button", { name: "Listo" }).click();
   await expect(page.getByText(`${nombre} Sin Acudiente`).first()).toBeVisible({ timeout: 15000 });
+});
+
+// Quien dio de alta al primer hijo vio la contraseña temporal. Al sumarle un
+// hermano a esa cuenta sin correo verificado, esa contraseña y su sesión caen.
+test("al vincular un hermano a una cuenta sin verificar, la contraseña anterior deja de servir", async ({
+  browser,
+}) => {
+  test.slow();
+  const ts = Date.now().toString().slice(-6);
+  const emailFamilia = `hermanos${ts}@e2e.test`;
+
+  const ctxEsc = await browser.newContext();
+  const pe = await ctxEsc.newPage();
+  const avisos = pe.getByRole("dialog", { name: "Avisos importantes" });
+  await pe.addLocatorHandler(avisos, async () => {
+    await avisos.getByRole("button", { name: "Aceptar" }).click();
+  });
+  // Otra escuela demo: el tope de ingresos por correo de la otra ya está cerca.
+  await login(pe, "elite-admin@demo.app", "Demo1234!");
+  await pe.goto("/escuela/jugadores");
+  await pe.getByRole("button", { name: "+ Nuevo jugador" }).click();
+  const dialogo = pe.getByRole("dialog").filter({ hasText: /Nuevo jugador|Jugador creado/ });
+
+  const darDeAlta = async (nombre: string) => {
+    await dialogo.locator('[name="nombre"]').fill(nombre);
+    await dialogo.locator('[name="apellido"]').fill("Hermano");
+    await dialogo.locator('[name="fechaNacimiento"]').fill("2014-05-20");
+    await dialogo.locator('[name="posicion"]').selectOption("MED");
+    await dialogo.locator('[name="categoriaId"]').selectOption({ index: 1 });
+    await dialogo.getByRole("button", { name: "Siguiente" }).click();
+    await dialogo.getByRole("button", { name: "Siguiente" }).click();
+    await dialogo.getByLabel("Registrar al acudiente ahora").check();
+    await dialogo.locator('[name="acudienteNombre"]').fill("Marta Prueba");
+    await dialogo.locator('[name="acudienteEmail"]').fill(emailFamilia);
+    await dialogo.getByLabel(/autoriza el tratamiento de sus datos/).check();
+    await dialogo.getByRole("button", { name: "Revisar" }).click();
+    await dialogo.getByRole("button", { name: "Crear jugador" }).click();
+    await expect(dialogo.getByText(/ya está en la plantilla/)).toBeVisible({ timeout: 20000 });
+    return (await dialogo.locator("p.select-all.font-mono").innerText()).trim();
+  };
+
+  const primera = await darDeAlta(`Mayor${ts}`);
+
+  // Quien tiene esa temporal ya tiene una sesión abierta.
+  const ctxFam = await browser.newContext();
+  const pf = await ctxFam.newPage();
+  await login(pf, emailFamilia, primera);
+  await expect(pf).toHaveURL(/\/cambiar-clave$/);
+
+  await dialogo.getByRole("button", { name: "Crear otro jugador" }).click();
+  const segunda = await darDeAlta(`Menor${ts}`);
+  await expect(dialogo.getByText(/la contraseña anterior se anuló/)).toBeVisible();
+  expect(segunda).not.toBe(primera);
+  await ctxEsc.close();
+
+  await pf.goto("/cambiar-clave");
+  await expect(pf).toHaveURL(/\/login/);
+  await pf.locator('input[name="email"]').fill(emailFamilia);
+  await pf.locator('input[name="password"]').fill(primera);
+  await pf.getByRole("button", { name: "Entrar" }).click();
+  await expect(pf.getByText("Credenciales inválidas.")).toBeVisible({ timeout: 15000 });
+  await login(pf, emailFamilia, segunda);
+  await expect(pf).toHaveURL(/\/cambiar-clave$/);
+  await ctxFam.close();
 });

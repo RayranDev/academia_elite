@@ -28,6 +28,7 @@ import { FONDOS_PRESETS } from "@/lib/cartas/fondos-presets";
 import { CONCEPTOS_SISTEMA } from "@/lib/validators/concepto-cobro";
 import { crearAcademiaElite } from "./seed-academia-elite";
 import { crearEvolucionDemo } from "./seed-demo-evolucion";
+import { sembrarFichaFisica } from "./seed-ficha-fisica";
 import type { Posicion } from "@/types";
 
 /**
@@ -105,6 +106,8 @@ async function limpiar() {
   // Arancel/Egreso y JugadorDescuento/DescuentoRegla arriba — sin esto,
   // `escuela.deleteMany()` rompe por su FK apenas exista una fila real.
   await db.staff.deleteMany();
+  await db.medicionCorporal.deleteMany();
+  await db.lesionJugador.deleteMany();
   await db.jugador.deleteMany();
   await db.entrenador.deleteMany();
   await db.cancha.deleteMany();
@@ -258,6 +261,9 @@ async function main() {
       // cuentas del alta asistida, no de la demo).
       terminosAceptadosEn: new Date(),
       terminosVersion: TERMINOS_VERSION,
+      // Verificada: sin esto la demo no puede ver ni cargar datos de salud.
+      emailVerificado: true,
+      emailVerificadoEn: new Date(),
     },
   });
 
@@ -307,6 +313,10 @@ async function main() {
         cuentaUserId: esCuentaDemo ? padreUser.id : null,
         consentimientoFoto: esCuentaDemo,
         consentimientoFotoFecha: esCuentaDemo ? new Date() : null,
+        autorizaDatosSalud: esCuentaDemo,
+        autorizacionDatosSaludEn: esCuentaDemo ? new Date() : null,
+        saludDecididaPorFamiliaEn: esCuentaDemo ? new Date() : null,
+        pieHabil: esCuentaDemo ? "DERECHO" : i === 1 ? "IZQUIERDO" : null,
       },
     });
     jugadoresCreados.push({ id: j.id, posicion, fechaNacimiento, index: i });
@@ -465,6 +475,19 @@ async function main() {
       },
     });
   }
+
+  // 9.c.bis) Estatura, peso y una lesión ya superada de Lucas (autorizó salud).
+  await sembrarFichaFisica(db, {
+    escuelaId: escuela.id,
+    jugadorId: jugadoresCreados[0].id,
+    registradaPorId: dtUser.id,
+    mediciones: [
+      [240, 140, 33.5],
+      [130, 142.5, 35],
+      [30, 144.5, 36.2],
+    ],
+    lesion: { zona: "TOBILLO", descripcion: "Esguince leve en un entrenamiento", inicio: 95, regreso: 74 },
+  });
 
   // 9.d) Objetivos de desarrollo para Lucas (2 activos + 1 cumplido).
   const lucasId = jugadoresCreados[0].id;

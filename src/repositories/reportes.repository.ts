@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { sinFamiliaPorConfirmar } from "@/lib/vinculo";
 
 // Lecturas de los reportes contables (Capa 4). Firma con escuelaId (multi-tenant).
 
@@ -76,20 +77,25 @@ export function cuotasDeJugadores(escuelaId: string, jugadorIds: string[]) {
   });
 }
 
-/** Jugadores con lo justo para llamar a cobrar. */
-export function contactosDeCobro(escuelaId: string, jugadorIds: string[]) {
-  if (jugadorIds.length === 0) return Promise.resolve([]);
-  return db.jugador.findMany({
+/**
+ * Jugadores con lo justo para llamar a cobrar. Quien espera que la escuela
+ * confirme su vínculo no es (todavía) a quien se le cobra.
+ */
+export async function contactosDeCobro(escuelaId: string, jugadorIds: string[]) {
+  if (jugadorIds.length === 0) return [];
+  const filas = await db.jugador.findMany({
     where: { escuelaId, id: { in: jugadorIds } },
     select: {
       id: true,
       nombre: true,
       apellido: true,
       categoria: { select: { nombre: true } },
+      vinculoPorConfirmarDesde: true,
       padre: { select: { nombre: true, telefono: true, email: true, bloqueado: true } },
       cuentaUser: { select: { telefono: true, email: true, bloqueado: true } },
     },
   });
+  return filas.map(sinFamiliaPorConfirmar);
 }
 
 /** Un pago que tiene (o tuvo) recibo: aprobado, o anulado después de aprobado. */

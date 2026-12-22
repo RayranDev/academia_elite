@@ -11,11 +11,18 @@ const { db } = vi.hoisted(() => {
     categoria: { count: vi.fn(async () => 1) },
     user: {
       findUnique: vi.fn(async () => null as { id: string } | null),
-      findFirst: vi.fn(async () => null as { id: string; nombre: string } | null),
+      findFirst: vi.fn(
+        async () =>
+          null as { id: string; nombre: string; activo: boolean; emailVerificado?: boolean } | null,
+      ),
       create: vi.fn(async () => ({ id: "fam1" })),
+      update: vi.fn(async () => ({ id: "famExistente" })),
     },
+    tokenAuth: { updateMany: vi.fn(async () => ({ count: 1 })) },
     jugador: {
       create: vi.fn(async () => ({ id: "jug1", codigoJugador: "ABC123" })),
+      findMany: vi.fn(async () => [] as { id: string }[]),
+      updateMany: vi.fn(async () => ({ count: 0 })),
     },
     auditLog: { create: vi.fn(async () => ({})) },
     $transaction: vi.fn(async (fn: (tx: unknown) => unknown) => fn(db)),
@@ -72,6 +79,7 @@ const SALUD = {
   eps: "Sura",
   alergias: "Penicilina",
   numeroDocumento: "1023456789",
+  contactoEmergenciaNombre: "Rosa Pérez",
   autorizaDatosSalud: "on",
 };
 
@@ -148,7 +156,6 @@ describe("crearJugadorCompleto: alta atómica", () => {
       nombreCompleto: "Lucas García",
       codigoJugador: "ABC123",
       fichaCargada: false,
-      saludGuardada: false,
       familia: null,
     });
     expect(db.user.create).not.toHaveBeenCalled();
@@ -161,34 +168,24 @@ describe("crearJugadorCompleto: alta atómica", () => {
   });
 });
 
-describe("crearJugadorCompleto: ficha y consentimiento", () => {
-  it("sin autorización de salud no guarda datos de salud aunque lleguen", async () => {
-    await crearJugadorCompleto(escuela, alta({ eps: "Sura", alergias: "Penicilina" }));
-    expect(argDe(db.jugador.create).data).toMatchObject({
-      eps: null,
-      alergias: null,
-      autorizaDatosSalud: false,
-    });
+describe("crearJugadorCompleto: la ficha no lleva datos de salud", () => {
+  it.each([
+    ["la escuela", escuela],
+    ["el DT", dt],
+  ])("%s no puede cargarlos ni autorizar, aunque el envío lo pida", async (_quien, ctx) => {
+    await crearJugadorCompleto(ctx, alta(SALUD));
+    const data = argDe(db.jugador.create).data;
+    for (const campo of ["eps", "alergias", "autorizaDatosSalud", "autorizacionDatosSaludEn"]) {
+      expect(data).not.toHaveProperty(campo);
+    }
+    expect(data).toMatchObject({ contactoEmergenciaNombre: "Rosa Pérez" });
   });
 
-  it("la escuela guarda la ficha completa con autorización", async () => {
-    const r = await crearJugadorCompleto(escuela, alta(SALUD));
-    expect(argDe(db.jugador.create).data).toMatchObject({
-      eps: "Sura",
-      alergias: "Penicilina",
-      numeroDocumento: "1023456789",
-      autorizaDatosSalud: true,
-    });
-    expect(r).toMatchObject({ fichaCargada: true, saludGuardada: true });
-  });
-
-  it("el DT no guarda EPS ni documento aunque el request los traiga", async () => {
+  it("la escuela guarda el documento; el DT no", async () => {
+    await crearJugadorCompleto(escuela, alta(SALUD));
     await crearJugadorCompleto(dt, alta(SALUD));
-    expect(argDe(db.jugador.create).data).toMatchObject({
-      eps: null,
-      numeroDocumento: null,
-      alergias: "Penicilina",
-    });
+    expect(argDe(db.jugador.create, 0).data).toMatchObject({ numeroDocumento: "1023456789" });
+    expect(argDe(db.jugador.create, 1).data).toMatchObject({ numeroDocumento: null });
   });
 });
 
@@ -227,9 +224,14 @@ describe("crearJugadorCompleto: acudiente", () => {
   });
 
   it("si ya existe la familia en la escuela (hermanos) vincula sin crear otra cuenta", async () => {
-    db.user.findFirst.mockResolvedValueOnce({ id: "famExistente", nombre: "Rosa Pérez" });
+    const existente = {
+      id: "famExistente",
+      nombre: "Rosa Pérez",
+      activo: true,
+      emailVerificado: true,
+    };
     // Dentro de la transacción se re-verifica la misma cuenta.
-    db.user.findFirst.mockResolvedValueOnce({ id: "famExistente", nombre: "Rosa Pérez" });
+    db.user.findFirst.mockResolvedValueOnce(existente).mockResolvedValueOnce(existente);
     const r = await crearJugadorCompleto(escuela, alta(ACUDIENTE));
     expect(db.user.create).not.toHaveBeenCalled();
     expect(argDe(db.jugador.create).data).toMatchObject({
@@ -241,6 +243,16 @@ describe("crearJugadorCompleto: acudiente", () => {
       email: "rosa@correo.com",
       nombre: "Rosa Pérez",
     });
+    // Correo verificado: la cuenta es de quien dice; no se le toca nada.
+    expect(db.user.update).not.toHaveBeenCalled();
+    expect(db.tokenAuth.updateMany).not.toHaveBeenCalled();
+    expect(db.jugador.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("no vincula con una cuenta desactivada (p. ej. de un vínculo rechazado)", async () => {
+    db.user.findFirst.mockResolvedValueOnce({ id: "f", nombre: "Rosa Pérez", activo: false });
+    await expect(crearJugadorCompleto(escuela, alta(ACUDIENTE))).rejects.toThrow("desactivada");
+    expect(db.jugador.create).not.toHaveBeenCalled();
   });
 
   it("un correo de otra escuela se rechaza sin revelar de quién es", async () => {
@@ -252,11 +264,47 @@ describe("crearJugadorCompleto: acudiente", () => {
     expect(db.user.create).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["una familia de su escuela", { id: "f", nombre: "Rosa Pérez", activo: true }],
+    ["una familia desactivada", { id: "f", nombre: "Rosa Pérez", activo: false }],
+    ["una cuenta de otra escuela o rol", null],
+  ])(
+    "el entrenador no vincula %s: lo hace la administración, sin decir de quién es",
+    async (_n, familiaDeLaEscuela) => {
+      db.user.findFirst.mockResolvedValue(familiaDeLaEscuela);
+      db.user.findUnique.mockResolvedValue({ id: "existe" });
+      await expect(crearJugadorCompleto(dt, alta(ACUDIENTE))).rejects.toThrow(
+        "Ya existe una cuenta con ese correo. El alta de este jugador la debe hacer la administración de tu escuela.",
+      );
+      expect(db.jugador.create).not.toHaveBeenCalled();
+      expect(db.user.create).not.toHaveBeenCalled();
+      // Ni siquiera consulta la familia: no hay nombre que filtrar.
+      expect(db.user.findFirst).not.toHaveBeenCalled();
+    },
+  );
+
+  it("el entrenador sí crea la cuenta de un correo nuevo", async () => {
+    const r = await crearJugadorCompleto(dt, alta(ACUDIENTE));
+    expect(r.familia?.tipo).toBe("CREADA");
+  });
+
+  it("la plataforma en soporte habilitado sí vincula una familia existente", async () => {
+    const existente = {
+      id: "famExistente",
+      nombre: "Rosa Pérez",
+      activo: true,
+      emailVerificado: true,
+    };
+    db.user.findFirst.mockResolvedValueOnce(existente).mockResolvedValueOnce(existente);
+    const r = await crearJugadorCompleto(soporte(false), alta(ACUDIENTE));
+    expect(r.familia?.tipo).toBe("VINCULADA");
+  });
+
   it("la búsqueda de la familia existente va acotada por escuela y rol", async () => {
     await crearJugadorCompleto(escuela, alta(ACUDIENTE));
     expect(db.user.findFirst).toHaveBeenCalledWith({
       where: { escuelaId: "esc1", email: "rosa@correo.com", rol: "JUGADOR" },
-      select: { id: true, nombre: true },
+      select: { id: true, nombre: true, activo: true },
     });
   });
 
@@ -271,5 +319,117 @@ describe("crearJugadorCompleto: acudiente", () => {
     await crearJugadorCompleto(escuela, alta());
     expect(db.user.create).not.toHaveBeenCalled();
     expect(db.user.findFirst).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * Con el correo sin verificar no se sabe quién tiene la contraseña (quien creó la
+ * cuenta la vio): al sumarle un hijo se anula y se entrega una temporal nueva.
+ */
+describe("vincular un hijo a una cuenta con el correo sin verificar", () => {
+  const sinVerificar = {
+    id: "famExistente",
+    nombre: "Rosa Pérez",
+    activo: true,
+    emailVerificado: false,
+  };
+  const vincular = async (ctx: AuthContext) => {
+    const r = await crearJugadorCompleto(ctx, alta(ACUDIENTE));
+    if (r.familia?.tipo !== "VINCULADA") throw new Error("no vinculó");
+    return r.familia;
+  };
+  const auditorias = () =>
+    (db.auditLog.create.mock.calls as unknown as unknown[][]).map((c) => (c[0] as ArgCrear).data);
+
+  beforeEach(() => db.user.findFirst.mockResolvedValue(sinVerificar));
+
+  it.each([
+    ["la escuela", escuela],
+    ["la plataforma en soporte", soporte(false)],
+  ])("%s: anula la anterior, cierra sesiones y códigos y entrega una temporal", async (_n, ctx) => {
+    const familia = await vincular(ctx);
+    expect(familia.passwordTemporal?.length).toBeGreaterThanOrEqual(12);
+
+    const { where, data } = argDe(db.user.update) as unknown as {
+      where: object;
+      data: Record<string, unknown>;
+    };
+    expect(where).toEqual({ id: "famExistente" });
+    expect(data).toEqual({
+      passwordHash: expect.stringMatching(/^\$2[aby]\$/),
+      debeCambiarClave: true,
+      emailVerificado: false,
+      emailVerificadoEn: null,
+    });
+    expect(data.passwordHash).not.toBe(familia.passwordTemporal);
+    expect(db.tokenAuth.updateMany).toHaveBeenCalledWith({
+      where: { userId: "famExistente", usadoEn: null },
+      data: { usadoEn: expect.any(Date) },
+    });
+
+    const reinicio = auditorias().find((a) => a.accion === "RESET_PASSWORD_FAMILIA")!;
+    expect(reinicio).toMatchObject({ actorId: ctx.userId, actorRol: ctx.rol, escuelaId: "esc1" });
+    expect(String(reinicio.motivo)).toContain("correo sin verificar");
+    expect(auditorias().map((a) => a.accion)).toContain("CREAR_JUGADOR");
+    expect(JSON.stringify(auditorias())).not.toContain(familia.passwordTemporal);
+  });
+
+  it("vale lo que diga la cuenta dentro de la transacción", async () => {
+    db.user.findFirst
+      .mockResolvedValueOnce({ ...sinVerificar, emailVerificado: true })
+      .mockResolvedValueOnce(sinVerificar);
+    await expect(vincular(escuela)).resolves.toMatchObject({
+      passwordTemporal: expect.any(String),
+    });
+  });
+
+  const transaccion = () => {
+    const tx = {
+      user: { findFirst: vi.fn(async () => sinVerificar), update: vi.fn(async () => ({})) },
+      tokenAuth: { updateMany: vi.fn(async () => ({ count: 0 })) },
+      jugador: {
+        create: vi.fn(async () => ({ id: "jug2", codigoJugador: "DEF456" })),
+        findMany: vi.fn(async () => [] as { id: string }[]),
+        updateMany: vi.fn(async () => ({ count: 0 })),
+      },
+      auditLog: { create: vi.fn(async () => ({})) },
+    };
+    db.$transaction.mockImplementationOnce(async (fn) => fn(tx));
+    return tx;
+  };
+
+  it("se anula en la misma transacción que vincula, con su rastro", async () => {
+    const tx = transaccion();
+    await vincular(escuela);
+    expect(tx.user.update).toHaveBeenCalled();
+    expect(tx.tokenAuth.updateMany).toHaveBeenCalled();
+    expect(tx.jugador.create).toHaveBeenCalled();
+    expect(tx.auditLog.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ accion: "RESET_PASSWORD_FAMILIA", entidadId: "jug2" }),
+    });
+    expect(db.user.update).not.toHaveBeenCalled();
+    expect(auditorias().map((a) => a.accion)).not.toContain("RESET_PASSWORD_FAMILIA");
+  });
+
+  it("las solicitudes pendientes de esa cuenta se descartan: no quedan para confirmar", async () => {
+    const tx = transaccion();
+    tx.jugador.findMany.mockResolvedValue([{ id: "ajeno" }]);
+    tx.jugador.updateMany.mockResolvedValue({ count: 1 });
+
+    await expect(vincular(escuela)).resolves.toMatchObject({ solicitudesDescartadas: 1 });
+
+    const pendientes = {
+      escuelaId: "esc1",
+      padreUserId: "famExistente",
+      vinculoPorConfirmarDesde: { not: null },
+    };
+    expect(tx.jugador.findMany).toHaveBeenCalledWith({ where: pendientes, select: { id: true } });
+    expect(tx.jugador.updateMany).toHaveBeenCalledWith({
+      where: { ...pendientes, id: { in: ["ajeno"] } },
+      data: { padreUserId: null, vinculoPorConfirmarDesde: null },
+    });
+    expect(tx.auditLog.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ accion: "DESCARTAR_VINCULO", entidadId: "ajeno" }),
+    });
   });
 });

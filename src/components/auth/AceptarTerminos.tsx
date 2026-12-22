@@ -1,31 +1,43 @@
 import Link from "next/link";
+import { DECLARACION_ACUDIENTE, TERMINOS_VERSION } from "@/lib/legal";
 
 /**
- * Checkbox obligatorio de aceptación de la Política de Tratamiento de Datos
- * (habeas data). `required` valida en el cliente; el schema de registro exige el
- * valor "on" en el servidor. La aceptación se guarda con fecha y versión.
+ * Las dos casillas obligatorias de los formularios de familia: declaración de ser
+ * el acudiente y aceptación de las condiciones y la Política de Tratamiento de
+ * Datos. `required` valida en el cliente; el schema de registro exige "on" en el
+ * servidor y ambas se guardan con fecha y versión.
  */
 export function AceptarTerminos() {
   return (
-    <label className="flex items-start gap-2 text-xs text-muted">
-      <input
-        type="checkbox"
-        name="aceptaTerminos"
-        required
-        className="mt-0.5 accent-[color:var(--brand)]"
-      />
-      <span>
-        Como representante legal, autorizo el tratamiento de mis datos y los de mi
-        hijo/a menor de edad conforme a la{" "}
+    <fieldset className="space-y-2">
+      <legend className="sr-only">Declaración y autorización</legend>
+      <Casilla name="declaraAcudiente">{DECLARACION_ACUDIENTE}</Casilla>
+      <Casilla name="aceptaTerminos">
+        Acepto las condiciones de las cuentas de familia y autorizo el tratamiento
+        de mis datos y los de mi hijo/a menor de edad conforme a la{" "}
         <Link
           href="/legal"
           target="_blank"
           className="font-semibold text-pitch hover:underline"
         >
           Política de Tratamiento de Datos y Habeas Data
-        </Link>
-        .
-      </span>
+        </Link>{" "}
+        (versión {TERMINOS_VERSION}).
+      </Casilla>
+    </fieldset>
+  );
+}
+
+function Casilla({ name, children }: { name: string; children: React.ReactNode }) {
+  return (
+    <label className="flex items-start gap-2 text-xs text-muted">
+      <input
+        type="checkbox"
+        name={name}
+        required
+        className="mt-0.5 accent-[color:var(--brand)]"
+      />
+      <span>{children}</span>
     </label>
   );
 }

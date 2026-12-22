@@ -6,6 +6,7 @@ const jugador = {
   escuelaId: "esc1",
   padreUserId: "padre1",
   cuentaUserId: null,
+  vinculoPorConfirmarDesde: null,
   consentimientoFoto: true,
 };
 const sinConsentimiento = { ...jugador, consentimientoFoto: false };
@@ -50,6 +51,14 @@ describe("puedeVerFoto", () => {
 
   it("el responsable ve la foto aun sin consentimiento", () => {
     expect(puedeVerFoto(padre, sinConsentimiento)).toBe(true);
+  });
+
+  it("con el vínculo por confirmar no es responsable: ni con consentimiento", () => {
+    const pendiente = { ...jugador, vinculoPorConfirmarDesde: new Date("2026-12-01") };
+    expect(puedeVerFoto(padre, pendiente)).toBe(false);
+    expect(puedeVerFoto(padre, { ...pendiente, consentimientoFoto: false })).toBe(false);
+    // Para el personal de la escuela no cambia nada.
+    expect(puedeVerFoto(admin, pendiente)).toBe(true);
   });
 
   it("otro padre de la misma escuela NO ve la foto", () => {

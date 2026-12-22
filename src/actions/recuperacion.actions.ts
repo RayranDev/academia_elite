@@ -1,6 +1,9 @@
 "use server";
 
 import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { signOut } from "@/auth";
+import { guardarPruebaDeClave } from "@/lib/auth/cookie-de-prueba";
 import { ipCliente } from "@/lib/ip-cliente";
 import { rateLimit } from "@/lib/rate-limit";
 import { requireAuthContext } from "@/lib/auth/session";
@@ -81,11 +84,12 @@ export async function fijarPasswordAction(
   }
 
   try {
-    await fijarPasswordConCodigo(
+    const { pruebaDeClave } = await fijarPasswordConCodigo(
       parsed.data.email,
       parsed.data.codigo,
       parsed.data.password,
     );
+    await guardarPruebaDeClave(pruebaDeClave);
     return { ok: true };
   } catch (e) {
     return mapError(e);
@@ -95,7 +99,7 @@ export async function fijarPasswordAction(
 /** Reenvía el código de verificación al usuario logueado (rate-limited). */
 export async function reenviarVerificacionAction(): Promise<ActionResult> {
   try {
-    const ctx = await requireAuthContext();
+    const ctx = await requireAuthContext({ permitirVinculoPendiente: true });
     const limit = await rateLimit(`reverif:${ctx.userId}`, 3, 30 * 60_000);
     if (!limit.ok) {
       return { ok: false, error: "Espera un momento antes de reenviar." };
@@ -113,13 +117,16 @@ export async function verificarMiEmailAction(
   formData: FormData,
 ): Promise<ActionResult> {
   try {
-    const ctx = await requireAuthContext();
+    const ctx = await requireAuthContext({ permitirVinculoPendiente: true });
     const limit = await rateLimit(`verifemail:${ctx.userId}`, 10, 30 * 60_000);
     if (!limit.ok) {
       return { ok: false, error: "Demasiados intentos. Espera un momento." };
     }
+    const clave = formData.get("password");
     const parsed = verificarCodigoSchema.safeParse({
       codigo: formData.get("codigo"),
+      password: typeof clave === "string" && clave !== "" ? clave : undefined,
+      confirmacion: formData.get("confirmacion") ?? undefined,
     });
     if (!parsed.success) {
       return {
@@ -127,7 +134,17 @@ export async function verificarMiEmailAction(
         error: parsed.error.issues[0]?.message ?? "Código inválido.",
       };
     }
-    await verificarMiEmailConCodigo(ctx.userId, parsed.data.codigo);
+    const { claveCambiada } = await verificarMiEmailConCodigo(
+      ctx.userId,
+      parsed.data.codigo,
+      parsed.data.password,
+    );
+    if (claveCambiada) {
+      // La contraseña nueva cerró todas las sesiones, también esta. La redirección
+      // es el resultado visible: el login explica por qué (como el cambio de clave).
+      await signOut({ redirect: false });
+      redirect("/login?verificado=1");
+    }
     return { ok: true };
   } catch (e) {
     return mapError(e);

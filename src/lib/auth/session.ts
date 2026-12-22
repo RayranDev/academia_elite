@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
+import type { Session } from "next-auth";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import type { AuthContext } from "@/lib/auth/context";
@@ -35,20 +36,14 @@ function sesionVigente(
   return !!huellaDelToken && huellaDelToken === estado.huellaPassword;
 }
 
-/**
- * Construye el AuthContext desde la sesión (Capa 2). NUNCA desde el body.
- * Completa entrenadorId / jugadorId con una consulta mínima según el rol.
- * Devuelve null si no hay sesión válida: sin sesión, usuario inexistente o
- * desactivado, escuela inactiva, o sesión revocada por cambio de contraseña. Es
- * la ÚNICA puerta de los route handlers de `/api`, así que acá se revoca, no solo
- * en las páginas.
- */
-export async function getAuthContext(): Promise<AuthContext | null> {
-  const session = await auth();
-  if (!session?.user?.id) return null;
-  const estado = await estadoDeUsuario(session.user.id);
-  if (!sesionVigente(estado, session.user.huellaPassword)) return null;
+/** Pantalla obligada mientras la cuenta tenga una contraseña temporal. */
+export const RUTA_CAMBIAR_CLAVE = "/cambiar-clave";
 
+/** Lo único que ve una familia mientras la escuela no confirma su vínculo. */
+export const RUTA_ESPERA = "/esperando-confirmacion";
+
+/** Completa entrenadorId / jugadorId / soporte con una consulta mínima según el rol. */
+async function contextoDe(session: Session): Promise<AuthContext> {
   const ctx: AuthContext = {
     userId: session.user.id,
     rol: session.user.rol as Rol,
@@ -89,6 +84,34 @@ export async function getAuthContext(): Promise<AuthContext | null> {
 }
 
 /**
+ * Construye el AuthContext desde la sesión (Capa 2). NUNCA desde el body.
+ * Devuelve null si no hay sesión válida: sin sesión, usuario inexistente o
+ * desactivado, escuela inactiva, sesión revocada por cambio de contraseña,
+ * contraseña temporal sin cambiar o vínculo con el jugador sin confirmar. Es la
+ * ÚNICA puerta de los route handlers de `/api`, así que acá se corta, no solo en
+ * las páginas.
+ */
+export async function getAuthContext(): Promise<AuthContext | null> {
+  const session = await auth();
+  if (!session?.user?.id) return null;
+  const estado = await estadoDeUsuario(session.user.id);
+  if (!sesionVigente(estado, session.user.huellaPassword)) return null;
+  if (estado.debeCambiarClave || estado.vinculoEnEspera) return null;
+  return contextoDe(session);
+}
+
+/** Sesión vigente para páginas y acciones: sin ella no se sigue. */
+async function exigirSesionVigente() {
+  const session = await auth();
+  if (!session?.user?.id) redirect("/login");
+  const user = await estadoDeUsuario(session.user.id);
+  // Usuario inexistente/desactivado o sesión revocada (cambió la contraseña): se
+  // limpia la cookie en /api/salir; ir a /login nos devolvería al panel (bucle).
+  if (!sesionVigente(user, session.user.huellaPassword)) redirect("/api/salir");
+  return { session, user };
+}
+
+/**
  * Versión para páginas/acciones: si no hay sesión va a /login; si la sesión
  * apunta a un usuario inexistente (p. ej. tras un re-seed) limpia la cookie vía
  * /api/salir. Así nunca se cae con un 500 por sesión obsoleta.
@@ -101,20 +124,36 @@ export async function requireAuthContext(opts?: {
    * sin el flag y conserva el bloqueo total de siempre.
    */
   permitirBloqueado?: boolean;
+  /** Solo para la acción que cambia la contraseña. */
+  permitirClaveTemporal?: boolean;
+  /**
+   * Solo para la pantalla de espera y la gestión de la propia cuenta (contraseña
+   * y verificación del correo) de quien todavía no está confirmado.
+   */
+  permitirVinculoPendiente?: boolean;
 }): Promise<AuthContext> {
-  const session = await auth();
-  if (!session?.user?.id) redirect("/login");
-  const user = await estadoDeUsuario(session.user.id);
-  // Usuario inexistente/desactivado o sesión revocada (cambió la contraseña): se
-  // limpia la cookie en /api/salir; ir a /login nos devolvería al panel (bucle).
-  if (!sesionVigente(user, session.user.huellaPassword)) redirect("/api/salir");
+  const { session, user } = await exigirSesionVigente();
+  if (user.debeCambiarClave) {
+    // Va antes que el resto: cambiar la clave no depende de estar al día.
+    if (!opts?.permitirClaveTemporal) redirect(RUTA_CAMBIAR_CLAVE);
+    return contextoDe(session);
+  }
+  if (user.vinculoEnEspera) {
+    if (!opts?.permitirVinculoPendiente) redirect(RUTA_ESPERA);
+    return contextoDe(session);
+  }
   // Familia bloqueada por la escuela → pantalla con el motivo (G2), salvo
   // que el llamador pida explícitamente permitir el acceso limitado.
   const bloqueado = user.bloqueado && user.rol === "JUGADOR";
   if (bloqueado && !opts?.permitirBloqueado) redirect("/bloqueado");
-  const ctx = await getAuthContext();
-  if (!ctx) redirect("/login");
-  return ctx;
+  return contextoDe(session);
+}
+
+/** Guard de la pantalla de cambio obligado; quien no la necesita va a su panel. */
+export async function requireCambioDeClave(): Promise<AuthContext> {
+  const { session, user } = await exigirSesionVigente();
+  if (!user.debeCambiarClave) redirect(panelPorRol(session.user.rol as Rol));
+  return contextoDe(session);
 }
 
 /**
@@ -145,6 +184,8 @@ export async function requirePanelUser(
   // Redirige a un endpoint que limpia la cookie (si fuéramos a /login el proxy
   // nos reenviaría al panel y entraríamos en bucle).
   if (!sesionVigente(user, session.user.huellaPassword)) redirect("/api/salir");
+  if (user.debeCambiarClave) redirect(RUTA_CAMBIAR_CLAVE);
+  if (user.vinculoEnEspera) redirect(RUTA_ESPERA);
   // Familia bloqueada por la escuela → pantalla con el motivo (G2), salvo
   // que el llamador pida explícitamente permitir el acceso limitado.
   const bloqueado = user.bloqueado && actual === "JUGADOR";

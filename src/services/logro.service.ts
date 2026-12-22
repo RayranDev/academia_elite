@@ -1,4 +1,5 @@
 import type { AuthContext } from "@/lib/auth/context";
+import { cuentasDelJugador } from "@/lib/vinculo";
 import { requirePermiso } from "@/lib/auth/guards";
 import { NotFoundError, ValidationError } from "@/lib/errors";
 import {
@@ -237,10 +238,7 @@ export async function otorgarLogroDt(
   const creado = await otorgarLogroJugador(escuelaId, jugador.id, logro.id);
 
   // Notifica a la familia (INAPP hoy; EMAIL/WHATSAPP cuando existan canales).
-  const destinos = [jugador.padreUserId, jugador.cuentaUserId].filter(
-    (v): v is string => !!v,
-  );
-  await notificar(destinos, {
+  await notificar(cuentasDelJugador(jugador), {
     tipo: "LOGRO",
     titulo: `¡Nuevo logro: ${logro.nombre}!`,
     cuerpo:

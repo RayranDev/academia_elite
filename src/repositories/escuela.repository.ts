@@ -89,6 +89,7 @@ export function crearEscuelaConAdmin(input: {
     });
     await tx.user.create({
       data: {
+        debeCambiarClave: true,
         email: input.adminEmail,
         passwordHash: input.passwordHash,
         nombre: input.adminNombre,

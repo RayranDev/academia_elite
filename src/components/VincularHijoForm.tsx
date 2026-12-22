@@ -1,7 +1,7 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useActionState, startTransition, type FormEvent } from "react";
+import Link from "next/link";
 import { vincularHijoAction } from "@/actions/registro.actions";
 import { AceptarTerminos } from "@/components/auth/AceptarTerminos";
 import { CamposPassword } from "@/components/auth/CamposPassword";
@@ -18,33 +18,43 @@ const input =
  * jugador ya tiene un padre, no se crea ninguna cuenta y se avisa.
  */
 export function VincularHijoForm() {
-  const router = useRouter();
   const [state, action, pending] = useActionState<
     ActionResult<{ redirectTo: string }> | undefined,
     FormData
   >(vincularHijoAction, undefined);
 
-  // Auto-login: la cuenta queda con sesión activa; la llevamos directo a su hub.
-  useEffect(() => {
-    if (!state?.ok || !state.data?.redirectTo) return;
-    const destino = state.data.redirectTo;
-    const t = setTimeout(() => {
-      router.push(destino);
-      router.refresh();
-    }, 900);
-    return () => clearTimeout(t);
-  }, [state, router]);
+  // Envío sin reiniciar el formulario: un error no borra lo escrito ni las casillas.
+  function enviar(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const datos = new FormData(e.currentTarget);
+    startTransition(() => action(datos));
+  }
 
+  // Sin redirección automática: hay que leer que falta la confirmación.
   if (state?.ok) {
     return (
       <Card className="w-full max-w-md text-center">
         <h1 className="text-2xl font-black italic uppercase text-pitch">
-          ¡Cuenta vinculada!
+          Cuenta creada
         </h1>
-        <p className="mt-3 text-muted">
-          Tu cuenta quedó asociada al perfil de tu hijo/a. Te llevamos a ver su
-          carta y sus estadísticas…
+        <p className="mt-3 font-semibold" role="status">
+          Falta que la escuela confirme que eres el acudiente.
         </p>
+        <p className="mt-2 text-sm text-muted">
+          Hasta entonces <b>no puedes ver nada del jugador</b>: ni su carta, foto,
+          datos de salud, estadísticas, agenda, mensajes o pagos, ni autorizar o
+          cargar información. La escuela ya recibió el aviso.
+        </p>
+        <p className="mt-2 text-sm font-semibold">
+          Verifica tu correo con el código que te enviamos (te pediremos crear una
+          contraseña nueva): la escuela solo puede confirmarte cuando esté verificado.
+        </p>
+        <Link
+          href={state.data?.redirectTo ?? "/esperando-confirmacion"}
+          className="mt-4 inline-block font-semibold text-pitch underline"
+        >
+          Entendido, ir a mi cuenta
+        </Link>
       </Card>
     );
   }
@@ -63,7 +73,7 @@ export function VincularHijoForm() {
         </p>
       </div>
 
-      <form action={action} className="space-y-3">
+      <form action={action} onSubmit={enviar} className="space-y-3">
         <div className="grid grid-cols-2 gap-3">
           <Field name="codigoEscuela" label="Código de escuela" />
           <Field name="codigoJugador" label="Código del jugador" />

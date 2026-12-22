@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ShieldAlert } from "lucide-react";
 
 /**
@@ -11,7 +12,11 @@ export function AvisoAccesoLimitado({ mensaje }: { mensaje: string }) {
       <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-alerta" aria-hidden />
       <p>
         {mensaje} Mientras tanto, puedes seguir escribiéndole al entrenador
-        acá.
+        acá. También puedes{" "}
+        <Link href="/bloqueado/privacidad" className="font-semibold underline">
+          retirar tus autorizaciones
+        </Link>
+        .
       </p>
     </div>
   );

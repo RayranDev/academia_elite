@@ -26,7 +26,10 @@ export function BannerVerificarEmail({ verificado }: { verificado: boolean }) {
             Verifica tu correo para asegurar tu cuenta. Pide un código e
             ingrésalo acá.
           </span>
-          <VerificarEmailInline onVerificado={() => setRecienVerificado(true)} />
+          <VerificarEmailInline
+            pedirClave
+            onVerificado={() => setRecienVerificado(true)}
+          />
         </>
       )}
     </div>

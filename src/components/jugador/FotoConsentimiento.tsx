@@ -272,6 +272,7 @@ export function FotoConsentimiento({
       <div className="space-y-3 border-t border-subtle pt-4">
         {!correoVerificado && (
           <div
+            id="verificar-correo"
             data-verificacion-correo
             className="space-y-2 rounded-lg border border-info/40 bg-info/10 p-3 text-sm"
           >
@@ -284,6 +285,7 @@ export function FotoConsentimiento({
               Enviaremos el código a <strong>{correo}</strong>.
             </p>
             <VerificarEmailInline
+              pedirClave
               onVerificado={() => {
                 // El mensaje de la revocación anterior ya no es lo último que pasó.
                 autorizacion.limpiar();

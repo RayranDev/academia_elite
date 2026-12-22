@@ -2,8 +2,10 @@ import { ValidationError } from "@/lib/errors";
 import {
   buscarUserPorEmail,
   obtenerUserSeguro,
-  actualizarPasswordUser,
+  obtenerPasswordHash,
   marcarEmailVerificado,
+  fijarPasswordYVerificarEmail,
+  aplicarPasswordConCodigo,
 } from "@/repositories/user.repository";
 import {
   crearTokenAuth,
@@ -15,7 +17,8 @@ import {
 } from "@/repositories/token-auth.repository";
 import { crearAuditGlobal } from "@/repositories/audit.repository";
 import { generarOtp, hashToken } from "@/lib/tokens";
-import { hashPassword, isCommonPassword } from "@/lib/auth/password";
+import { hashPassword, isCommonPassword, verifyPassword } from "@/lib/auth/password";
+import { firmarPruebaDeClave } from "@/lib/auth/prueba-de-clave";
 import {
   enviarRecuperacion,
   enviarSetPassword,
@@ -42,6 +45,8 @@ const TTL: Record<TipoCodigo, number> = {
 // persistido en el token; la primera barrera es el rate limit de la acción).
 const MAX_INTENTOS = 5;
 
+const MENSAJE_CLAVE_NUEVA = "Para verificar tu correo crea una contraseña nueva.";
+
 // El hash incluye el userId para que el tokenHash (@unique) no colisione entre
 // usuarios que reciban el mismo código de 6 dígitos.
 function hashCodigo(userId: string, codigo: string): string {
@@ -62,12 +67,21 @@ async function emitirCodigo(userId: string, tipo: TipoCodigo): Promise<string> {
 }
 
 /**
+ * Puede recuperar la contraseña una cuenta activa y también la desactivada SOLO
+ * por un vínculo rechazado: quien prueba el buzón se queda con la cuenta aunque
+ * otra persona la haya creado con su correo. Sigue desactivada hasta que vuelva
+ * a pedir el vínculo desde el registro.
+ */
+const admiteRecuperacion = (user: { activo: boolean; desactivadaPorRechazoEn: Date | null }) =>
+  user.activo || user.desactivadaPorRechazoEn != null;
+
+/**
  * "Olvidé mi contraseña". NO revela si el correo existe (anti-enumeración):
  * el llamador siempre responde con un mensaje genérico.
  */
 export async function solicitarRecuperacion(email: string): Promise<void> {
   const user = await buscarUserPorEmail(email);
-  if (!user || !user.activo) return;
+  if (!user || !admiteRecuperacion(user)) return;
   const codigo = await emitirCodigo(user.id, "RECUPERACION");
   await enviarRecuperacion(user.email, codigo);
 }
@@ -138,11 +152,17 @@ export async function reenviarVerificacion(userId: string): Promise<void> {
 /**
  * Confirma el correo del usuario LOGUEADO con su código. Lanza ValidationError
  * si el código es incorrecto o venció (contando intentos). Auditado.
+ *
+ * Una cuenta de familia, además, crea en el mismo paso una contraseña nueva: quien
+ * la tuvo antes (el personal que la restableció, o quien registró un correo ajeno)
+ * no debe seguir entrando una vez que el titular probó su buzón. Cambiar el hash
+ * cierra todas las sesiones, incluida esta: quien llama debe pedir ingresar de nuevo.
  */
 export async function verificarMiEmailConCodigo(
   userId: string,
   codigo: string,
-): Promise<void> {
+  passwordNueva?: string,
+): Promise<{ claveCambiada: boolean }> {
   const registro = await buscarTokenVigenteDe(userId, "VERIFICACION_EMAIL");
   if (!registro || registro.intentos >= MAX_INTENTOS) {
     throw new ValidationError(
@@ -156,16 +176,47 @@ export async function verificarMiEmailConCodigo(
   const user = await obtenerUserSeguro(userId);
   if (!user) throw new ValidationError("Sesión inválida.");
 
-  await marcarEmailVerificado(user.id);
-  await marcarTokenUsado(registro.id);
-  await crearAuditGlobal({
-    actorId: user.id,
-    actorRol: user.rol,
-    accion: "VERIFICAR_EMAIL",
-    entidad: "User",
-    entidadId: user.id,
-    escuelaId: user.escuelaId,
-  });
+  const auditar = (accion: string) =>
+    crearAuditGlobal({
+      actorId: user.id,
+      actorRol: user.rol,
+      accion,
+      entidad: "User",
+      entidadId: user.id,
+      escuelaId: user.escuelaId,
+    });
+
+  if (user.rol !== "JUGADOR") {
+    await marcarEmailVerificado(user.id);
+    await marcarTokenUsado(registro.id);
+    await auditar("VERIFICAR_EMAIL");
+    return { claveCambiada: false };
+  }
+
+  // Se valida antes de gastar el código: si la contraseña no sirve, el titular
+  // puede corregirla con el mismo código.
+  if (!passwordNueva) {
+    throw new ValidationError(MENSAJE_CLAVE_NUEVA);
+  }
+  if (isCommonPassword(passwordNueva)) {
+    throw new ValidationError("Esa contraseña es demasiado común, elige otra.");
+  }
+  const actual = await obtenerPasswordHash(user.id);
+  if (!actual) throw new ValidationError("Sesión inválida.");
+  if (await verifyPassword(passwordNueva, actual.passwordHash)) {
+    throw new ValidationError(
+      "La contraseña nueva debe ser distinta de la que usas ahora.",
+    );
+  }
+
+  await fijarPasswordYVerificarEmail(
+    user.id,
+    await hashPassword(passwordNueva),
+    registro.id,
+  );
+  await auditar("VERIFICAR_EMAIL");
+  await auditar("CAMBIAR_PASSWORD");
+  return { claveCambiada: true };
 }
 
 /**
@@ -177,7 +228,7 @@ export async function fijarPasswordConCodigo(
   email: string,
   codigo: string,
   nueva: string,
-): Promise<void> {
+): Promise<{ pruebaDeClave?: string }> {
   if (isCommonPassword(nueva)) {
     throw new ValidationError("Esa contraseña es demasiado común, elige otra.");
   }
@@ -188,32 +239,51 @@ export async function fijarPasswordConCodigo(
   const invalido = new ValidationError(
     "El código no es válido o venció. Pide uno nuevo.",
   );
-  if (!user || !user.activo) throw invalido;
+  if (!user || !admiteRecuperacion(user)) throw invalido;
 
+  // Los códigos vigentes de los dos tipos: el que se presenta puede ser de
+  // cualquiera. Solo un código que no coincide con ninguno cuenta como intento
+  // fallido (en todos); uno válido de otro tipo no gasta los del primero.
   const hash = hashCodigo(user.id, codigo);
   const tipos: TipoTokenAuth[] = ["SET_PASSWORD", "RECUPERACION"];
-  let registro: Awaited<ReturnType<typeof buscarTokenVigenteDe>> = null;
+  const vigentes = [];
   for (const tipo of tipos) {
     const reg = await buscarTokenVigenteDe(user.id, tipo);
-    if (!reg || reg.intentos >= MAX_INTENTOS) continue;
-    if (reg.tokenHash === hash) {
-      registro = reg;
-      break;
-    }
-    await incrementarIntentos(reg.id);
+    if (reg && reg.intentos < MAX_INTENTOS) vigentes.push(reg);
   }
-  if (!registro) throw invalido;
+  const registro = vigentes.find((reg) => reg.tokenHash === hash);
+  if (!registro) {
+    for (const reg of vigentes) await incrementarIntentos(reg.id);
+    throw invalido;
+  }
 
-  await actualizarPasswordUser(user.id, await hashPassword(nueva));
-  await marcarTokenUsado(registro.id);
-  // El usuario probó acceso a su correo al recibir el código → email verificado.
-  await marcarEmailVerificado(user.id);
-  await crearAuditGlobal({
-    actorId: user.id,
-    actorRol: user.rol,
-    accion: "FIJAR_PASSWORD",
-    entidad: "User",
-    entidadId: user.id,
-    escuelaId: user.escuelaId,
+  // Una familia no puede dejar la contraseña que ya tiene: es la que pudo poner
+  // quien la restableció. Se mira con el código ya validado y antes de gastarlo.
+  if (user.rol === "JUGADOR") {
+    const actual = await obtenerPasswordHash(user.id);
+    if (!actual) throw invalido;
+    if (await verifyPassword(nueva, actual.passwordHash)) {
+      throw new ValidationError("La contraseña nueva debe ser distinta de la que usas ahora.");
+    }
+  }
+
+  const passwordHash = await hashPassword(nueva);
+  // Todo en una transacción. Cuenta rechazada: ningún código pedido por quien la
+  // tenía antes sigue vivo (sus sesiones ya cayeron con la contraseña). Fijarla con
+  // un código prueba el buzón → el correo queda verificado.
+  await aplicarPasswordConCodigo({
+    userId: user.id,
+    passwordHash,
+    tokenId: registro.id,
+    invalidarTodosLosCodigos: !user.activo,
+    auditoria: {
+      actorId: user.id,
+      actorRol: user.rol,
+      accion: "FIJAR_PASSWORD",
+      entidad: "User",
+      entidadId: user.id,
+      escuelaId: user.escuelaId,
+    },
   });
+  return user.activo ? {} : { pruebaDeClave: firmarPruebaDeClave(user.id, passwordHash) };
 }

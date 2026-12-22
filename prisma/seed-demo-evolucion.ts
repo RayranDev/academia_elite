@@ -279,6 +279,8 @@ async function limpiarPropio(db: PrismaClient, jugadorIds: string[]): Promise<vo
   await db.objetivoJugador.deleteMany({ where: { jugadorId: { in: jugadorIds } } });
   await db.progresoSemanal.deleteMany({ where: { jugadorId: { in: jugadorIds } } });
   await db.observacionJugador.deleteMany({ where: { jugadorId: { in: jugadorIds } } });
+  await db.medicionCorporal.deleteMany({ where: { jugadorId: { in: jugadorIds } } });
+  await db.lesionJugador.deleteMany({ where: { jugadorId: { in: jugadorIds } } });
   await db.jugador.deleteMany({ where: { id: { in: jugadorIds } } });
   // Los eventos dedicados solo tienen asistencia de estos 4 jugadores (ya
   // borrada arriba), así que borrarlos por prefijo es seguro.

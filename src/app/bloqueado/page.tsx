@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ShieldAlert } from "lucide-react";
 import { panelPorRol, requireAuthContext } from "@/lib/auth/session";
@@ -35,9 +36,15 @@ export default async function BloqueadoPage() {
         <p className="mt-3 text-sm text-muted">
           {mensajeDeBloqueo(user.bloqueoTipo, user.bloqueoMensaje)}
         </p>
+        {/* La suspensión no quita el derecho a retirar autorizaciones. */}
+        <p className="mt-6 text-sm">
+          <Link href="/bloqueado/privacidad" className="font-semibold underline">
+            Retirar mis autorizaciones (privacidad)
+          </Link>
+        </p>
         {/* suppressHydrationWarning: extensiones del navegador pueden inyectar
             atributos en el <form> (p. ej. __gcruniqueid) antes de hidratar. */}
-        <form action={logoutAction} className="mt-6" suppressHydrationWarning>
+        <form action={logoutAction} className="mt-4" suppressHydrationWarning>
           <Button variant="ghost" type="submit">
             Cerrar sesión
           </Button>

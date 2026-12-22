@@ -275,6 +275,7 @@ export function DatosCuentaForm({
                   corrección al equipo de Academia Élite.
                 </p>
                 <VerificarEmailInline
+                  pedirClave
                   onVerificado={() => setRecienVerificado(true)}
                 />
               </div>

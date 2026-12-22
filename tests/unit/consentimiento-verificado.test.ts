@@ -76,6 +76,10 @@ const { db, datos, correo } = vi.hoisted(() => {
         const j = datos.jugadores.find((x) => cumple(x, where));
         return j ? conRelaciones(j) : null;
       }),
+      // Hijos de una cuenta: lo que mira el DT antes de reiniciarle la clave.
+      findMany: vi.fn(async ({ where }: { where: { OR: Fila[] } }) =>
+        datos.jugadores.filter((j) => where.OR.some((o) => cumple(j, o))),
+      ),
       updateMany: vi.fn(async ({ where, data }: { where: Fila; data: Fila }) => {
         const filas = datos.jugadores.filter((j) => cumple(j, where));
         filas.forEach((j) => Object.assign(j, data));
@@ -85,6 +89,8 @@ const { db, datos, correo } = vi.hoisted(() => {
     auditLog: {
       create: vi.fn(async ({ data }: { data: Fila }) => datos.audit.push(data)),
     },
+    // Forma de arreglo: las operaciones ya corrieron al armarlas.
+    $transaction: vi.fn(async (operaciones: Promise<unknown>[]) => Promise.all(operaciones)),
   };
 
   const correo = {
@@ -102,7 +108,7 @@ vi.mock("@/lib/db", () => ({ db }));
 vi.mock("@/services/email.service", () => correo);
 vi.mock("@/lib/auth/password", () => ({
   hashPassword: vi.fn(async (clave: string) => `hash:${clave}`),
-  verifyPassword: vi.fn(async () => true),
+  verifyPassword: vi.fn(async (clave: string, hash: string) => hash === `hash:${clave}`),
   isCommonPassword: () => false,
   generarPasswordTemporal: () => "Temporal-123",
 }));
@@ -132,16 +138,20 @@ import {
 import {
   solicitarCambioEmail,
   confirmarCambioEmail,
+  cambiarMiPassword,
   obtenerMiCuenta,
 } from "@/services/cuenta.service";
+import { huellaDePassword } from "@/lib/auth/huella-password";
 import {
   emitirSetPassword,
   fijarPasswordConCodigo,
   reenviarVerificacion,
+  solicitarRecuperacion,
   verificarMiEmailConCodigo,
 } from "@/services/recuperacion.service";
 
 const FAMILIA = "familia@correo.co";
+const CLAVE_NUEVA = "Clave-propia-9";
 
 const ctxFamilia: AuthContext = {
   userId: "fam1",
@@ -245,7 +255,7 @@ describe("autorizar la foto exige el correo verificado", () => {
     familia().emailVerificado = false;
     await reenviarVerificacion("fam1");
     expect(correo.enviarVerificacion.mock.calls.at(-1)![0]).toBe(FAMILIA);
-    await verificarMiEmailConCodigo("fam1", ultimoCodigo(correo.enviarVerificacion, 2));
+    await verificarMiEmailConCodigo("fam1", ultimoCodigo(correo.enviarVerificacion, 2), CLAVE_NUEVA);
     await otorgar();
     expect(jugador().consentimientoFoto).toBe(true);
     expect(datos.audit.at(-1)).toMatchObject({ accion: "OTORGAR_CONSENTIMIENTO" });
@@ -312,7 +322,7 @@ describe("un cambio de correo anula lo probado con el anterior", () => {
     await reenviarVerificacion("fam1");
     const codigo = ultimoCodigo(correo.enviarVerificacion, 2);
     await editar("otro@correo.co");
-    await expect(verificarMiEmailConCodigo("fam1", codigo)).rejects.toThrow();
+    await expect(verificarMiEmailConCodigo("fam1", codigo, CLAVE_NUEVA)).rejects.toThrow();
     expect(familia().emailVerificado).toBe(false);
   });
 
@@ -378,6 +388,7 @@ describe("una familia solo cambia su correo si el actual está verificado", () =
       await verificarMiEmailConCodigo(
         "fam1",
         ultimoCodigo(correo.enviarVerificacion, 2),
+        CLAVE_NUEVA,
       );
       await expect(confirmar(codigo)).rejects.toThrow();
       expect(familia().email).toBe(FAMILIA);
@@ -390,6 +401,7 @@ describe("una familia solo cambia su correo si el actual está verificado", () =
     await verificarMiEmailConCodigo(
       "fam1",
       ultimoCodigo(correo.enviarVerificacion, 2),
+      CLAVE_NUEVA,
     );
     await pedirCambio();
     await confirmar(codigoDeCambio());
@@ -416,5 +428,167 @@ describe("una familia solo cambia su correo si el actual está verificado", () =
     await expect(obtenerMiCuenta(ctxDt)).resolves.toMatchObject({
       puedeCambiarEmail: true,
     });
+  });
+});
+
+describe("verificar el correo de una familia exige una contraseña nueva", () => {
+  const pedirCodigo = async () => {
+    familia().emailVerificado = false;
+    await reenviarVerificacion("fam1");
+    return ultimoCodigo(correo.enviarVerificacion, 2);
+  };
+
+  it("sin contraseña nueva se rechaza y no cambia nada", async () => {
+    const codigo = await pedirCodigo();
+    await expect(verificarMiEmailConCodigo("fam1", codigo)).rejects.toThrow(
+      /contraseña nueva/i,
+    );
+    expect(familia().emailVerificado).toBe(false);
+    expect(familia().passwordHash).toBe("hash:original");
+    expect(datos.tokens.every((t) => t.usadoEn === null)).toBe(true);
+    // El código sigue sirviendo cuando la contraseña sí llega.
+    await verificarMiEmailConCodigo("fam1", codigo, CLAVE_NUEVA);
+    expect(familia().emailVerificado).toBe(true);
+  });
+
+  it("la contraseña nueva no puede ser la que ya tiene la cuenta", async () => {
+    const codigo = await pedirCodigo();
+    await expect(verificarMiEmailConCodigo("fam1", codigo, "original")).rejects.toThrow(
+      /distinta/i,
+    );
+    expect(familia().emailVerificado).toBe(false);
+    expect(familia().passwordHash).toBe("hash:original");
+  });
+
+  it("un código incorrecto no toca la contraseña", async () => {
+    await pedirCodigo();
+    await expect(verificarMiEmailConCodigo("fam1", "000000", CLAVE_NUEVA)).rejects.toThrow(
+      /incorrecto/i,
+    );
+    expect(familia().passwordHash).toBe("hash:original");
+    expect(familia().emailVerificado).toBe(false);
+  });
+
+  it("con la contraseña nueva verifica, deja la clave propia y gasta el código", async () => {
+    const codigo = await pedirCodigo();
+    familia().debeCambiarClave = true;
+    const resultado = await verificarMiEmailConCodigo("fam1", codigo, CLAVE_NUEVA);
+    expect(resultado).toEqual({ claveCambiada: true });
+    expect(familia().passwordHash).toBe(`hash:${CLAVE_NUEVA}`);
+    expect(familia().emailVerificado).toBe(true);
+    expect(familia().debeCambiarClave).toBe(false);
+    expect(datos.tokens.every((t) => t.usadoEn !== null)).toBe(true);
+    expect(datos.audit.map((a) => a.accion)).toEqual(
+      expect.arrayContaining(["VERIFICAR_EMAIL", "CAMBIAR_PASSWORD"]),
+    );
+    await expect(verificarMiEmailConCodigo("fam1", codigo, "Otra-clave-9")).rejects.toThrow();
+  });
+
+  it("los demás roles verifican sin cambiar su contraseña", async () => {
+    const dt = datos.users.find((u) => u.id === "dtu1")!;
+    dt.emailVerificado = false;
+    await reenviarVerificacion("dtu1");
+    const resultado = await verificarMiEmailConCodigo(
+      "dtu1",
+      ultimoCodigo(correo.enviarVerificacion, 2),
+    );
+    expect(resultado).toEqual({ claveCambiada: false });
+    expect(dt.emailVerificado).toBe(true);
+    expect(dt.passwordHash).toBe("hash:original");
+  });
+
+  it("la clave que puso el personal deja de servir (reinicio, clave propia del personal, verificación)", async () => {
+    await resetPasswordFamilia(ctxEscuela, "ju1");
+    expect(familia().emailVerificado).toBe(false);
+    // Quien vio la temporal entra y fija su propia clave.
+    await cambiarMiPassword(ctxFamilia, "Temporal-123", "Clave-del-personal-1");
+    const huellaDelPersonal = huellaDePassword(familia().passwordHash as string);
+    // La familia pide el código a su buzón y verifica con una clave nueva.
+    await reenviarVerificacion("fam1");
+    await verificarMiEmailConCodigo(
+      "fam1",
+      ultimoCodigo(correo.enviarVerificacion, 2),
+      CLAVE_NUEVA,
+    );
+    expect(familia().passwordHash).toBe(`hash:${CLAVE_NUEVA}`);
+    // Las sesiones se atan a la huella de la clave: la del personal ya no coincide.
+    expect(huellaDePassword(familia().passwordHash as string)).not.toBe(huellaDelPersonal);
+  });
+
+  it("entrar con el código del correo también deja una clave nueva y verificada", async () => {
+    await resetPasswordFamilia(ctxEscuela, "ju1");
+    await cambiarMiPassword(ctxFamilia, "Temporal-123", "Clave-del-personal-1");
+    const huellaDelPersonal = huellaDePassword(familia().passwordHash as string);
+    await emitirSetPassword(FAMILIA, "https://ejemplo.co");
+    await fijarPasswordConCodigo(
+      FAMILIA,
+      ultimoCodigo(correo.enviarSetPassword, 2),
+      CLAVE_NUEVA,
+    );
+    expect(familia().emailVerificado).toBe(true);
+    expect(familia().passwordHash).toBe(`hash:${CLAVE_NUEVA}`);
+    expect(huellaDePassword(familia().passwordHash as string)).not.toBe(huellaDelPersonal);
+  });
+});
+
+describe("fijar la contraseña con el código del correo", () => {
+  const pedirRecuperacion = async () => {
+    await solicitarRecuperacion(FAMILIA);
+    return ultimoCodigo(correo.enviarRecuperacion, 1);
+  };
+
+  it("una familia no puede dejar la misma contraseña que ya tiene", async () => {
+    const codigo = await pedirRecuperacion();
+    await expect(fijarPasswordConCodigo(FAMILIA, codigo, "original")).rejects.toThrow(/distinta/i);
+    expect(familia().passwordHash).toBe("hash:original");
+    expect(datos.tokens.every((t) => t.usadoEn === null)).toBe(true);
+    // El mismo código sirve con otra contraseña.
+    await fijarPasswordConCodigo(FAMILIA, codigo, CLAVE_NUEVA);
+    expect(familia().passwordHash).toBe(`hash:${CLAVE_NUEVA}`);
+  });
+
+  it("otros roles no tienen esa regla", async () => {
+    await solicitarRecuperacion("dt@correo.co");
+    await fijarPasswordConCodigo("dt@correo.co", ultimoCodigo(correo.enviarRecuperacion, 1), "original");
+    expect(datos.users.find((u) => u.id === "dtu1")!.passwordHash).toBe("hash:original");
+  });
+
+  it("un código válido de otro tipo no gasta los intentos del primero", async () => {
+    await emitirSetPassword(FAMILIA, "https://ejemplo.co");
+    const codigoDeAlta = ultimoCodigo(correo.enviarSetPassword, 2);
+    const codigoDeRecuperacion = await pedirRecuperacion();
+    for (const t of datos.tokens) expect(t.intentos).toBe(0);
+    await fijarPasswordConCodigo(FAMILIA, codigoDeRecuperacion, CLAVE_NUEVA);
+    for (const t of datos.tokens) expect(t.intentos).toBe(0);
+    expect(codigoDeAlta).not.toBe(codigoDeRecuperacion);
+  });
+
+  it("un código incorrecto cuenta como intento en los códigos vigentes", async () => {
+    await emitirSetPassword(FAMILIA, "https://ejemplo.co");
+    await pedirRecuperacion();
+    await expect(fijarPasswordConCodigo(FAMILIA, "000000", CLAVE_NUEVA)).rejects.toThrow();
+    expect(datos.tokens.map((t) => t.intentos)).toEqual([1, 1]);
+    expect(familia().passwordHash).toBe("hash:original");
+  });
+
+  it("contraseña, verificación, código gastado y auditoría son una sola transacción", async () => {
+    familia().emailVerificado = false;
+    const codigo = await pedirRecuperacion();
+    db.$transaction.mockClear();
+    await fijarPasswordConCodigo(FAMILIA, codigo, CLAVE_NUEVA);
+    expect(db.$transaction).toHaveBeenCalledTimes(1);
+    expect(familia()).toMatchObject({ passwordHash: `hash:${CLAVE_NUEVA}`, emailVerificado: true });
+    expect(datos.tokens.every((t) => t.usadoEn !== null)).toBe(true);
+    expect(datos.audit.at(-1)).toMatchObject({ accion: "FIJAR_PASSWORD" });
+  });
+
+  it("agrupa las tres escrituras y, si la transacción falla, el error sale", async () => {
+    familia().emailVerificado = false;
+    const codigo = await pedirRecuperacion();
+    db.$transaction.mockClear();
+    db.$transaction.mockRejectedValueOnce(new Error("caída"));
+    await expect(fijarPasswordConCodigo(FAMILIA, codigo, CLAVE_NUEVA)).rejects.toThrow("caída");
+    // Contraseña + verificación, código gastado y auditoría viajan juntos.
+    expect(db.$transaction.mock.calls[0][0]).toHaveLength(3);
   });
 });

@@ -1,5 +1,6 @@
 import type { AuthContext } from "@/lib/auth/context";
-import { requireRole, requireEscuela, assertTenant } from "@/lib/auth/guards";
+import { cuentasDelJugador, esDeLaCuenta } from "@/lib/vinculo";
+import { requireRole, requireEscuela, assertTenant, escuelaDeTrabajo } from "@/lib/auth/guards";
 import { ForbiddenError, NotFoundError } from "@/lib/errors";
 import { notificar } from "@/services/notificacion.service";
 import {
@@ -37,15 +38,12 @@ async function autorizarJugador(
   ctx: AuthContext,
   jugadorId: string,
 ): Promise<JugadorAcc> {
-  const jugador = await obtenerJugadorParaFoto(ctx.escuelaId, jugadorId);
+  const jugador = await obtenerJugadorParaFoto(escuelaDeTrabajo(ctx), jugadorId);
   if (!jugador) throw new NotFoundError("Jugador no encontrado.");
   assertTenant(ctx, jugador.escuelaId);
 
   if (ctx.rol === "JUGADOR") {
-    if (
-      ctx.userId !== jugador.padreUserId &&
-      ctx.userId !== jugador.cuentaUserId
-    ) {
+    if (!esDeLaCuenta(ctx.userId, jugador)) {
       throw new NotFoundError("Jugador no encontrado.");
     }
   } else if (ctx.rol === "DT") {
@@ -128,15 +126,10 @@ async function notificarOtros(
   jugadorId: string,
   asunto: string,
 ): Promise<void> {
-  const jugador = await obtenerJugadorParaFoto(ctx.escuelaId, jugadorId);
+  const jugador = await obtenerJugadorParaFoto(escuelaDeTrabajo(ctx), jugadorId);
   if (!jugador) return;
-  const destinos: string[] = [];
-  if (ctx.rol === "JUGADOR") {
-    // avisar al DT de la categoría no es trivial sin su userId; se omite en Fase 1
-  } else {
-    if (jugador.padreUserId) destinos.push(jugador.padreUserId);
-    if (jugador.cuentaUserId) destinos.push(jugador.cuentaUserId);
-  }
+  // De la familia al DT: avisarle no es trivial sin su userId; se omite en Fase 1.
+  const destinos = ctx.rol === "JUGADOR" ? [] : cuentasDelJugador(jugador);
   await notificar(
     destinos.filter((d) => d !== ctx.userId),
     {

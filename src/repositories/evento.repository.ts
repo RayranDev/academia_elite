@@ -675,7 +675,12 @@ export async function padresDeJugadores(jugadorIds: string[]) {
   // tenant-global: ids ya tenant-scoped por la convocatoria; solo lee contactos para notificar
   const jugadores = await db.jugador.findMany({
     where: { id: { in: jugadorIds } },
-    select: { id: true, padreUserId: true, cuentaUserId: true },
+    select: {
+      id: true,
+      padreUserId: true,
+      cuentaUserId: true,
+      vinculoPorConfirmarDesde: true,
+    },
   });
   return jugadores;
 }

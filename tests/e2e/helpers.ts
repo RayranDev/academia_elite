@@ -1,19 +1,31 @@
 import { type Page, expect } from "@playwright/test";
 
 /**
- * Inicia sesión y espera la redirección al panel del rol. Una cuenta de familia
- * creada por el alta asistida aterriza en `/aceptar-politica` (primer ingreso,
- * antes de aceptar la Política): también cuenta como destino válido.
+ * Destinos válidos tras iniciar sesión: el panel del rol y las pantallas a las que
+ * el panel redirige. Una familia sin Política aceptada aterriza en
+ * `/aceptar-politica`; con contraseña temporal, en `/cambiar-clave`; con el vínculo
+ * por confirmar, en `/esperando-confirmacion`. Esa última llega con un salto
+ * intermedio a `/jugador` de pocos milisegundos: sin listarla, la prueba aprobaba o
+ * fallaba según quién llegara primero, el redireccionamiento o la comprobación.
  */
+const DESTINO_TRAS_LOGIN =
+  /\/(admin|escuela|dt|jugador|aceptar-politica|cambiar-clave|esperando-confirmacion)(\/|\?|$)/;
+
+/** Inicia sesión y espera la redirección al panel del rol (o a su pantalla obligada). */
 export async function login(page: Page, email: string, password: string) {
+  // Cada ingreso llega desde su propia IP de prueba: la suite entra muchas veces
+  // por minuto con las mismas cuentas demo y el tope real (5 por minuto por IP y
+  // correo, que prueba el spec 08) la cortaría. El tope por correo sigue contando.
+  const octeto = () => Math.floor(Math.random() * 254) + 1;
+  await page.setExtraHTTPHeaders({
+    "x-forwarded-for": `10.${octeto()}.${octeto()}.${octeto()}`,
+  });
   await page.goto("/login");
   await page.fill('input[name="email"]', email);
   await page.fill('input[name="password"]', password);
   await page.getByRole("button", { name: "Entrar" }).click();
-  await page.waitForURL(/\/(admin|escuela|dt|jugador|aceptar-politica)(\/|$)/, {
-    timeout: 15000,
-  });
-  await expect(page).toHaveURL(/\/(admin|escuela|dt|jugador|aceptar-politica)/);
+  await page.waitForURL(DESTINO_TRAS_LOGIN, { timeout: 15000 });
+  await expect(page).toHaveURL(DESTINO_TRAS_LOGIN);
 }
 
 /**

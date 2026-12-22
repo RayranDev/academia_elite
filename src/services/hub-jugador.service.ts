@@ -137,7 +137,7 @@ export async function obtenerHub(
   const desdeCurva = new Date(Date.now() - CURVA.VENTANA_DIAS * 24 * 60 * 60 * 1000);
   const [full, evals, catalogo, proximos, ultimoPartido, resumenPartidos, noticiasRows, escuela, paramMen, asistenciasCurva] =
     await Promise.all([
-      obtenerJugadorHub(ctx.escuelaId, elegido.id),
+      obtenerJugadorHub(elegido.escuelaId, elegido.id),
       listarEvaluacionesJugador(elegido.escuelaId, elegido.id),
       listarInsignias(elegido.escuelaId),
       proximosEventosJugador(elegido.escuelaId, elegido.categoriaId, elegido.id),

@@ -14,13 +14,19 @@ import {
   type AltaJugadorInput,
   type ErroresAlta,
 } from "@/lib/validators/alta-jugador";
-import { TIPOS_DOCUMENTO, TIPOS_RH } from "@/lib/validators/gestion";
+import { TIPOS_DOCUMENTO } from "@/lib/validators/gestion";
 import { PARENTESCOS } from "@/lib/validators/cuenta";
 import { TIPOS_DOCUMENTO_FISCAL } from "@/lib/validators/cuenta";
 import { resumenAlta, etiquetaPosicion } from "@/lib/jugadores/resumen-alta";
 import type { AlcanceAlta } from "@/lib/jugadores/alta";
 import type { ResultadoAltaJugador } from "@/services/alta-jugador.service";
-import { POSICIONES, GENEROS, ETIQUETA_GENERO } from "@/types";
+import {
+  POSICIONES,
+  GENEROS,
+  ETIQUETA_GENERO,
+  PIES_HABILES,
+  ETIQUETA_PIE_HABIL,
+} from "@/types";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { MensajeAccion } from "@/components/ui/MensajeAccion";
@@ -35,8 +41,8 @@ const TITULOS_PASO = [...PASOS_ALTA.map((p) => p.titulo), "Confirmar"];
 const PASO_CONFIRMAR = PASOS_ALTA.length;
 
 /**
- * Alta de un jugador con TODOS sus datos en un solo flujo: identidad, ficha
- * médica y administrativa, acudiente y confirmación. Lo usan el DT y la escuela
+ * Alta de un jugador con sus datos en un solo flujo: identidad, contacto de
+ * emergencia, acudiente y confirmación. Lo usan el DT y la escuela
  * (`alcance`): el flujo es el mismo, cambia cuánto de la ficha se pide. El
  * servidor aplica ese mismo alcance por rol, así que ocultar un campo acá no es
  * la barrera de seguridad sino la cortesía.
@@ -47,8 +53,8 @@ const PASO_CONFIRMAR = PASOS_ALTA.length;
  *    por un error del servidor. El envío es imperativo, sin reinicio de campos.
  *  - Validación en línea por paso con el MISMO schema del servidor, así los
  *    mensajes son idénticos y no hay reglas duplicadas.
- *  - Nada médico es obligatorio (HABEAS-DATA.md §6): los datos de salud exigen
- *    la autorización de la familia y, sin marcarla, sus campos quedan inertes.
+ *  - No se piden datos de salud (HABEAS-DATA.md §6): solo la familia puede
+ *    autorizarlos, desde su cuenta.
  */
 export function AltaJugadorDialog({
   categorias,
@@ -66,7 +72,6 @@ export function AltaJugadorDialog({
   const [errorServidor, setErrorServidor] = useState<string | null>(null);
   const [resumen, setResumen] = useState<AltaJugadorInput | null>(null);
   const [resultado, setResultado] = useState<ResultadoAltaJugador | null>(null);
-  const [autorizaSalud, setAutorizaSalud] = useState(false);
   const [conAcudiente, setConAcudiente] = useState(false);
   const [sucio, setSucio] = useState(false);
   const [pendiente, iniciar] = useTransition();
@@ -96,7 +101,6 @@ export function AltaJugadorDialog({
     setErrorServidor(null);
     setResumen(null);
     setResultado(null);
-    setAutorizaSalud(false);
     setConAcudiente(false);
     setSucio(false);
   }
@@ -316,6 +320,18 @@ export function AltaJugadorDialog({
                     </select>
                   )}
                 </Campo>
+                <Campo nombre="pieHabil" etiqueta="Pie hábil" opcional error={errores.pieHabil}>
+                  {(p) => (
+                    <select {...p} name="pieHabil" defaultValue="" className={input}>
+                      <option value="">Sin especificar</option>
+                      {PIES_HABILES.map((pie) => (
+                        <option key={pie} value={pie}>
+                          {ETIQUETA_PIE_HABIL[pie]}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </Campo>
               </div>
 
               {escuela && (
@@ -344,83 +360,20 @@ export function AltaJugadorDialog({
               )}
             </section>
 
-            {/* ── Paso 2 · Ficha médica ── */}
+            {/* ── Paso 2 · Emergencia ── */}
             <section hidden={paso !== 1} className="space-y-4">
               <div className="flex gap-2 rounded-lg border border-subtle bg-surface-2 p-3 text-xs text-muted">
                 <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden />
                 <p>
                   <span className="font-semibold text-foreground">Todo este paso es opcional.</span>{" "}
-                  Se pide para atender una urgencia en entrenamientos y partidos. Los datos de salud
-                  son datos sensibles de un menor (Ley 1581 de 2012): solo se guardan con la
-                  autorización de la familia y la escuela decide quién los ve.{" "}
-                  {escuela
-                    ? "El DT solo ve alergias, apto médico y contacto de emergencia."
-                    : "Documento, EPS, RH y condiciones médicas los completa la escuela."}{" "}
-                  Si la familia revoca la autorización, los datos se ocultan al instante.
+                  Se pide para atender una urgencia en entrenamientos y partidos. Los datos de
+                  salud (EPS, alergias, apto médico, estatura, peso y lesiones) no se cargan aquí:
+                  son datos sensibles de un menor (Ley 1581 de 2012) y solo la familia puede
+                  autorizarlos, desde su cuenta. Después de eso aparecen en la ficha del jugador.
                 </p>
               </div>
 
               <fieldset className="space-y-3">
-                <legend className="text-sm font-bold">Datos de salud</legend>
-                <label className="flex items-start gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    name="autorizaDatosSalud"
-                    checked={autorizaSalud}
-                    onChange={(e) => setAutorizaSalud(e.target.checked)}
-                    className="mt-1 accent-[color:var(--brand)]"
-                  />
-                  <span>
-                    <span className="font-semibold">La familia autoriza el tratamiento de los datos de salud.</span>{" "}
-                    Sin esta autorización, los campos de abajo no se guardan.
-                  </span>
-                </label>
-                <fieldset disabled={!autorizaSalud} className="space-y-3 border-0 p-0">
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    {escuela && (
-                      <>
-                        <Campo nombre="eps" etiqueta="EPS" opcional error={errores.eps}>
-                          {(p) => <input {...p} name="eps" maxLength={80} autoComplete="off" className={input} />}
-                        </Campo>
-                        <Campo nombre="rh" etiqueta="RH (tipo de sangre)" opcional error={errores.rh}>
-                          {(p) => (
-                            <select {...p} name="rh" defaultValue="" className={input}>
-                              <option value="">Sin especificar</option>
-                              {TIPOS_RH.map((r) => (
-                                <option key={r} value={r}>
-                                  {r}
-                                </option>
-                              ))}
-                            </select>
-                          )}
-                        </Campo>
-                      </>
-                    )}
-                    <Campo nombre="aptoMedicoVence" etiqueta="El apto médico vence" opcional error={errores.aptoMedicoVence}>
-                      {(p) => <input {...p} name="aptoMedicoVence" type="date" className={input} />}
-                    </Campo>
-                    <div className="sm:col-span-2">
-                      <Campo nombre="alergias" etiqueta="Alergias" opcional error={errores.alergias}>
-                        {(p) => <textarea {...p} name="alergias" rows={2} maxLength={300} className={input} />}
-                      </Campo>
-                    </div>
-                    {escuela && (
-                      <div className="sm:col-span-2">
-                        <Campo nombre="condicionesMedicas" etiqueta="Condiciones médicas" opcional error={errores.condicionesMedicas}>
-                          {(p) => <textarea {...p} name="condicionesMedicas" rows={2} maxLength={300} className={input} />}
-                        </Campo>
-                      </div>
-                    )}
-                  </div>
-                </fieldset>
-                {!autorizaSalud && (
-                  <p className="text-xs text-muted">
-                    Marca la autorización para poder cargar estos datos.
-                  </p>
-                )}
-              </fieldset>
-
-              <fieldset className="space-y-3 border-t border-subtle pt-4">
                 <legend className="text-sm font-bold">Contacto de emergencia</legend>
                 <div className="grid gap-3 sm:grid-cols-3">
                   <Campo nombre="contactoEmergenciaNombre" etiqueta="Nombre" opcional error={errores.contactoEmergenciaNombre}>
@@ -581,8 +534,9 @@ export function AltaJugadorDialog({
                 <p className="rounded-lg border border-subtle bg-surface-2 p-3 text-xs text-muted">
                   Se crea la cuenta del acudiente con una contraseña temporal que verás{" "}
                   <span className="font-semibold text-foreground">una sola vez</span> al terminar.
-                  Si ya tiene cuenta en la escuela (por ejemplo, otro hijo), el jugador se vincula a
-                  esa cuenta.
+                  {escuela
+                    ? "Si ya tiene cuenta en la escuela (por ejemplo, otro hijo), el jugador se vincula a esa cuenta. Si esa cuenta no ha verificado su correo, se anula su contraseña y verás una temporal nueva."
+                    : "Si ese correo ya tiene cuenta (por ejemplo, por un hermano), el alta la debe hacer la administración de la escuela."}
                 </p>
               </fieldset>
             </section>
@@ -777,9 +731,7 @@ function Exito({
       <ul className="space-y-1 text-sm text-muted">
         <li>
           {resultado.fichaCargada
-            ? resultado.saludGuardada
-              ? "Se guardó la ficha, con los datos de salud autorizados."
-              : "Se guardó la ficha (sin datos de salud: no hubo autorización)."
+            ? "Se guardó la ficha. Los datos de salud se cargan cuando la familia los autorice."
             : "Sin datos de ficha: se pueden completar después."}
         </li>
         {resultado.codigoJugador && (
@@ -802,12 +754,37 @@ function Exito({
           />
         </div>
       )}
-      {resultado.familia?.tipo === "VINCULADA" && (
-        <p className="rounded-lg border border-subtle bg-surface-2 p-3 text-sm">
-          {resultado.familia.nombre} ya tenía cuenta en la escuela: el jugador quedó vinculado a
-          <span className="font-mono"> {resultado.familia.email}</span>. No se generó una contraseña nueva.
-        </p>
-      )}
+      {resultado.familia?.tipo === "VINCULADA" &&
+        (resultado.familia.passwordTemporal ? (
+          <div className="space-y-2">
+            <p className="text-sm font-semibold">
+              {resultado.familia.nombre} ya tenía cuenta: el jugador quedó vinculado y la
+              contraseña anterior se anuló.
+            </p>
+            <p className="text-sm text-muted">
+              Su correo todavía no estaba verificado, así que no sabemos quién tiene la
+              contraseña anterior. Por seguridad la anulamos y cerramos las sesiones abiertas.
+              Entrega esta temporal a la familia; tendrá que cambiarla al entrar.
+            </p>
+            {!!resultado.familia.solicitudesDescartadas && (
+              <p className="text-sm font-semibold text-alerta">
+                También quitamos las solicitudes de vínculo que esa cuenta tenía sin confirmar (
+                {resultado.familia.solicitudesDescartadas}). Esos jugadores quedaron sin
+                acudiente.
+              </p>
+            )}
+            <CredencialesBox
+              email={resultado.familia.email}
+              passwordTemporal={resultado.familia.passwordTemporal}
+            />
+          </div>
+        ) : (
+          <p className="rounded-lg border border-subtle bg-surface-2 p-3 text-sm">
+            {resultado.familia.nombre} ya tenía cuenta en la escuela: el jugador quedó vinculado a
+            <span className="font-mono"> {resultado.familia.email}</span>. No se generó una
+            contraseña nueva.
+          </p>
+        ))}
 
       <div className="flex flex-wrap justify-end gap-2 border-t border-subtle pt-4">
         <Button type="button" variant="secondary" onClick={onOtro}>

@@ -7,7 +7,8 @@ import { protegerCelda } from "@/lib/xlsx";
 import { categoriasDelDt } from "@/services/dt-scope";
 import { listarPlantilla, listarJugadoresGestion } from "@/repositories/jugador.repository";
 import { aGenero } from "@/lib/mappers/genero";
-import { ETIQUETA_GENERO } from "@/types";
+import { aPieHabil } from "@/lib/mappers/pie-habil";
+import { ETIQUETA_GENERO, ETIQUETA_PIE_HABIL } from "@/types";
 import { obtenerEscuela } from "@/repositories/escuela.repository";
 import { registrarAuditoria } from "@/services/audit.service";
 
@@ -28,6 +29,8 @@ const CABECERAS = [
   "Código jugador",
   "Familia",
   "Email familia",
+  // Al final para no correr las columnas de planillas que ya se usan.
+  "Pie hábil",
 ] as const;
 
 interface FilaExport {
@@ -42,6 +45,7 @@ interface FilaExport {
   codigo: string;
   familia: string;
   email: string;
+  pieHabil: string;
 }
 
 /**
@@ -52,6 +56,11 @@ interface FilaExport {
 function etiquetaGenero(valor: string | null): string {
   const g = aGenero(valor);
   return g ? ETIQUETA_GENERO[g] : "";
+}
+
+function etiquetaPieHabil(valor: string | null): string {
+  const pie = aPieHabil(valor);
+  return pie ? ETIQUETA_PIE_HABIL[pie] : "";
 }
 
 function escuelaObjetivo(ctx: AuthContext, escuelaId?: string): string {
@@ -85,6 +94,7 @@ async function filasParaActor(
         codigo: j.codigoJugador ?? "",
         familia: "",
         email: "",
+        pieHabil: etiquetaPieHabil(j.pieHabil),
       })),
     };
   }
@@ -110,6 +120,7 @@ async function filasParaActor(
         codigo: j.codigoJugador ?? "",
         familia: j.padre?.nombre ?? "",
         email: familia?.email ?? "",
+        pieHabil: etiquetaPieHabil(j.pieHabil),
       };
     }),
   };
@@ -150,6 +161,7 @@ export async function exportarJugadores(
       f.codigo,
       protegerCelda(f.familia),
       protegerCelda(f.email),
+      f.pieHabil,
     ]);
   }
   ws.columns.forEach((c) => {

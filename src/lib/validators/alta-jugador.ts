@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { POSICIONES } from "@/types";
+import { PIES_HABILES, POSICIONES } from "@/types";
 import { formatearNombre } from "@/lib/texto/formatear-nombre";
 import { textoSeguro } from "@/lib/validators/sanitizar";
 import { jugadorSchema } from "@/lib/validators/jugador";
@@ -22,9 +22,9 @@ import {
  * un teléfono— cambia en UN solo lugar y vale para el alta, la edición y el
  * autoservicio.
  *
- * TODO lo que no es identidad básica es OPCIONAL. La ficha de salud es un dato
- * sensible (Ley 1581, HABEAS-DATA.md §6): ningún campo médico se exige, y el
- * servicio los descarta si no viene la autorización específica.
+ * TODO lo que no es identidad básica es OPCIONAL. El alta NO recoge datos de
+ * salud (Ley 1581, HABEAS-DATA.md §6): solo la familia puede autorizarlos, así
+ * que se cargan después, desde su cuenta o por la escuela una vez autorizados.
  */
 
 const acudienteCampos = {
@@ -76,8 +76,23 @@ export const altaJugadorSchema = jugadorSchema
       .min(1, { error: "El dorsal va de 1 a 100." })
       .max(100, { error: "El dorsal va de 1 a 100." })
       .optional(),
+    // Opcional y no es dato de salud: no depende de la autorización.
+    pieHabil: z
+      .union([z.literal(""), z.enum(PIES_HABILES)])
+      .optional()
+      .transform((v) => (v === "" || v == null ? null : v)),
   })
-  .extend(fichaMedicaSchema.omit({ jugadorId: true }).shape)
+  .extend(
+    fichaMedicaSchema.omit({
+      jugadorId: true,
+      huella: true,
+      eps: true,
+      rh: true,
+      alergias: true,
+      condicionesMedicas: true,
+      aptoMedicoVence: true,
+    }).shape,
+  )
   .extend(acudienteCampos)
   .refine((d) => d.fechaNacimiento.getTime() <= Date.now(), {
     error: "La fecha de nacimiento no puede ser futura.",
@@ -143,18 +158,13 @@ export function altaJugadorDesdeFormData(fd: FormData) {
     // El `""` del campo vacío se pasaría a `coerce.number` como 0 y fallaría el mínimo.
     dorsal: fd.get("dorsal") || undefined,
     genero: texto("genero"),
+    pieHabil: texto("pieHabil"),
     tipoDocumento: texto("tipoDocumento"),
     numeroDocumento: texto("numeroDocumento"),
-    eps: texto("eps"),
-    rh: texto("rh"),
-    alergias: texto("alergias"),
-    condicionesMedicas: texto("condicionesMedicas"),
-    aptoMedicoVence: texto("aptoMedicoVence"),
     contactoEmergenciaNombre: texto("contactoEmergenciaNombre"),
     contactoEmergenciaTelefono: fd.get("contactoEmergenciaTelefono"),
     contactoEmergenciaParentesco: texto("contactoEmergenciaParentesco"),
     autorizaTraslado: fd.get("autorizaTraslado") === "on",
-    autorizaDatosSalud: fd.get("autorizaDatosSalud") === "on",
     acudienteNombre: texto("acudienteNombre"),
     acudienteEmail: texto("acudienteEmail"),
     acudienteTelefono: fd.get("acudienteTelefono"),
@@ -180,24 +190,19 @@ export const PASOS_ALTA = [
       "categoriaId",
       "dorsal",
       "genero",
+      "pieHabil",
       "tipoDocumento",
       "numeroDocumento",
     ],
   },
   {
     id: "ficha",
-    titulo: "Ficha médica",
+    titulo: "Emergencia",
     campos: [
-      "eps",
-      "rh",
-      "alergias",
-      "condicionesMedicas",
-      "aptoMedicoVence",
       "contactoEmergenciaNombre",
       "contactoEmergenciaTelefono",
       "contactoEmergenciaParentesco",
       "autorizaTraslado",
-      "autorizaDatosSalud",
     ],
   },
   {

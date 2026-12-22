@@ -5,6 +5,7 @@ import { requireAuthContext } from "@/lib/auth/session";
 import { mapError, type ActionResult } from "@/lib/action-result";
 import { ValidationError } from "@/lib/errors";
 import { rateLimit } from "@/lib/rate-limit";
+import { urlBase } from "@/lib/url";
 import {
   altaJugadorSchema,
   altaJugadorDesdeFormData,
@@ -13,6 +14,7 @@ import {
   crearJugadorCompleto,
   type ResultadoAltaJugador,
 } from "@/services/alta-jugador.service";
+import { avisarSetPassword } from "@/services/recuperacion.service";
 
 /**
  * Alta completa de un jugador (identidad, ficha y acudiente) para el DT, la
@@ -39,6 +41,10 @@ export async function crearJugadorCompletoAction(
     }
 
     const data = await crearJugadorCompleto(ctx, parsed.data);
+    // Se le anuló la contraseña: que también pueda definirla desde su buzón.
+    if (data.familia?.tipo === "VINCULADA" && data.familia.passwordTemporal) {
+      await avisarSetPassword(data.familia.email, await urlBase());
+    }
 
     // Lo ven la plantilla y el Hoy del DT, y las listas de la escuela y del
     // Súper Admin en soporte.

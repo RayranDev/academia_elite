@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { AuthContext } from "@/lib/auth/context";
-import { requireRole, assertTenant } from "@/lib/auth/guards";
+import { requireRole, assertTenant, escuelaDeTrabajo } from "@/lib/auth/guards";
 import { NotFoundError, ValidationError } from "@/lib/errors";
 import {
   obtenerJugadorParaFoto,
@@ -29,7 +29,7 @@ async function cargarYAutorizarGestion(
   jugadorId: string,
 ): Promise<JugadorFoto> {
   requireRole(ctx, ["JUGADOR"]);
-  const jugador = await obtenerJugadorParaFoto(ctx.escuelaId, jugadorId);
+  const jugador = await obtenerJugadorParaFoto(escuelaDeTrabajo(ctx), jugadorId);
   if (!jugador) throw new NotFoundError("Jugador no encontrado.");
   assertTenant(ctx, jugador.escuelaId);
   if (!esResponsable(ctx, jugador)) {
@@ -53,7 +53,7 @@ export async function subirFoto(
   const procesada = await procesarFoto(original); // strip EXIF + resize + webp
   const nombre = `${randomUUID()}.webp`;
   await guardarFoto(nombre, procesada);
-  const res = await actualizarFotoJugador(ctx.escuelaId, jugadorId, nombre);
+  const res = await actualizarFotoJugador(jugador.escuelaId, jugadorId, nombre);
   if (res.count === 0) throw new NotFoundError("Jugador no encontrado.");
   // La foto anterior queda huérfana en el bucket: se borra best-effort.
   if (jugador.fotoUrl && jugador.fotoUrl !== nombre) {
@@ -67,9 +67,9 @@ export async function actualizarAvatar(
   jugadorId: string,
   config: AvatarConfigInput,
 ): Promise<void> {
-  await cargarYAutorizarGestion(ctx, jugadorId);
+  const jugador = await cargarYAutorizarGestion(ctx, jugadorId);
   const res = await actualizarAvatarJugador(
-    ctx.escuelaId,
+    jugador.escuelaId,
     jugadorId,
     JSON.stringify(config),
   );
@@ -98,7 +98,7 @@ export async function actualizarConsentimiento(
     }
   }
   const res = await actualizarConsentimientoJugador(
-    ctx.escuelaId,
+    jugador.escuelaId,
     jugadorId,
     consiente,
   );

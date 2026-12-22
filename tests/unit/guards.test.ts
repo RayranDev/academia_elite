@@ -4,6 +4,7 @@ import {
   assertTenant,
   assertOwnPlayer,
   assertSoportePuedeEscribir,
+  escuelaDeTrabajo,
   requirePermiso,
   tienePermiso,
 } from "@/lib/auth/guards";
@@ -71,6 +72,22 @@ describe("assertTenant", () => {
     expect(() => assertTenant(saSoporteLectura, "esc2")).toThrow(
       TenantMismatchError,
     );
+  });
+});
+
+describe("escuelaDeTrabajo", () => {
+  it("devuelve la escuela propia del personal y de la familia", () => {
+    expect(escuelaDeTrabajo(dt)).toBe("esc1");
+    expect(escuelaDeTrabajo(padre)).toBe("esc1");
+  });
+  it("el SUPER_ADMIN usa la escuela de su sesión de soporte", () => {
+    expect(escuelaDeTrabajo(saSoporteLectura)).toBe("esc1");
+  });
+  it("el SUPER_ADMIN sin sesión de soporte no tiene escuela: ForbiddenError", () => {
+    expect(() => escuelaDeTrabajo(superAdmin)).toThrow(ForbiddenError);
+  });
+  it("un rol de escuela sin escuelaId es ForbiddenError, nunca sin filtro", () => {
+    expect(() => escuelaDeTrabajo({ ...dt, escuelaId: null })).toThrow(ForbiddenError);
   });
 });
 

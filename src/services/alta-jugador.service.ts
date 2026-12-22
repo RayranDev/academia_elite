@@ -31,7 +31,14 @@ import {
 /** Qué pasó con la familia del jugador recién creado. */
 export type FamiliaAlta =
   | { tipo: "CREADA"; email: string; passwordTemporal: string }
-  | { tipo: "VINCULADA"; email: string; nombre: string }
+  /** `passwordTemporal` solo si se le anuló la anterior (correo sin verificar). */
+  | {
+      tipo: "VINCULADA";
+      email: string;
+      nombre: string;
+      passwordTemporal?: string;
+      solicitudesDescartadas?: number;
+    }
   | null;
 
 export interface ResultadoAltaJugador {
@@ -40,8 +47,6 @@ export interface ResultadoAltaJugador {
   codigoJugador: string | null;
   /** Se guardó algún dato de la ficha administrativa o médica. */
   fichaCargada: boolean;
-  /** Se guardaron datos de salud (hubo autorización específica). */
-  saludGuardada: boolean;
   familia: FamiliaAlta;
 }
 
@@ -88,25 +93,53 @@ async function resolverDestino(
 /**
  * Decide qué hacer con el acudiente: nada, crear su cuenta o vincular al
  * jugador con una cuenta de familia que YA existe en esta escuela (hermanos).
- * Un correo que pertenece a otra escuela o a otro rol se rechaza SIN decir de
- * quién es: no se confirma la existencia de cuentas ajenas.
+ * Vincular es solo de la administración: al entrenador le daría alcance sobre una
+ * familia que quizá no es de sus categorías. Un correo que pertenece a otra
+ * escuela o a otro rol se rechaza SIN decir de quién es: no se confirma la
+ * existencia de cuentas ajenas.
+ *
+ * La temporal se genera también al vincular: si la cuenta tiene el correo sin
+ * verificar, la escritura anula la anterior y la deja en su lugar.
  */
 async function resolverFamilia(
+  ctx: AuthContext,
   escuelaId: string,
   input: AltaJugadorInput,
+  motivoSoporte: string | undefined,
 ): Promise<{ familia: FamiliaParaAlta | null; passwordTemporal?: string; nombreExistente?: string }> {
   const datos = datosDeFamilia(input);
   if (!datos) return { familia: null };
 
-  const existente = await buscarFamiliaDeEscuela(escuelaId, datos.email);
+  const puedeVincular = ctx.rol === "ESCUELA_ADMIN" || ctx.rol === "SUPER_ADMIN";
+  const existente = puedeVincular
+    ? await buscarFamiliaDeEscuela(escuelaId, datos.email)
+    : null;
+  if (existente && !existente.activo) {
+    // P. ej. la cuenta de un vínculo rechazado: vincular ahí dejaría al jugador
+    // con una familia que no puede entrar.
+    throw new ValidationError(
+      "La cuenta de ese correo está desactivada. Pide al equipo de la plataforma que la reactive o usa otro correo.",
+    );
+  }
   if (existente) {
+    const passwordTemporal = generarPasswordTemporal();
     return {
-      familia: { tipo: "VINCULAR", userId: existente.id },
+      familia: {
+        tipo: "VINCULAR",
+        userId: existente.id,
+        passwordHashSiSinVerificar: await hashPassword(passwordTemporal),
+        actor: { actorId: ctx.userId, actorRol: ctx.rol, motivo: motivoSoporte },
+      },
+      passwordTemporal,
       nombreExistente: existente.nombre,
     };
   }
   if (await emailExisteGlobal(datos.email)) {
-    throw new ValidationError("Ya existe una cuenta con ese correo.");
+    throw new ValidationError(
+      puedeVincular
+        ? "Ya existe una cuenta con ese correo."
+        : "Ya existe una cuenta con ese correo. El alta de este jugador la debe hacer la administración de tu escuela.",
+    );
   }
 
   const passwordTemporal = generarPasswordTemporal();
@@ -130,14 +163,15 @@ function esViolacionDeUnico(e: unknown): boolean {
 }
 
 /**
- * Alta completa de un jugador: identidad, ficha administrativa y médica y
+ * Alta completa de un jugador: identidad, ficha administrativa y de emergencia y
  * acudiente, todo en UNA transacción. Lo usan el DT y la escuela (y el Súper
  * Admin en soporte); cambia el alcance sobre la ficha, no el flujo.
  *
  * Seguridad y habeas data (HABEAS-DATA.md §6-7):
- *  - el alcance se decide por ROL en el servidor: el DT no guarda documento ni
- *    EPS/RH/condiciones aunque el request los traiga;
- *  - sin `autorizaDatosSalud` no se guarda ningún dato de salud;
+ *  - el alcance se decide por ROL en el servidor: el DT no guarda el documento
+ *    aunque el request lo traiga;
+ *  - no se guarda ningún dato de salud ni ninguna autorización: eso es solo de
+ *    la familia;
  *  - la contraseña del acudiente es temporal y cripto-segura, se devuelve UNA
  *    vez y no se almacena ni se audita en claro;
  *  - el AuditLog dice QUÉ se cargó, no los valores sensibles.
@@ -148,7 +182,12 @@ export async function crearJugadorCompleto(
 ): Promise<ResultadoAltaJugador> {
   const alcance = alcanceDeRol(ctx.rol);
   const { escuelaId, motivoSoporte } = await resolverDestino(ctx, input.categoriaId);
-  const { familia, passwordTemporal, nombreExistente } = await resolverFamilia(escuelaId, input);
+  const { familia, passwordTemporal, nombreExistente } = await resolverFamilia(
+    ctx,
+    escuelaId,
+    input,
+    motivoSoporte,
+  );
 
   const ficha = fichaParaGuardar(input, alcance);
   const datos = { ...datosDeJugador(input), ...ficha };
@@ -181,13 +220,11 @@ export async function crearJugadorCompleto(
       motivo: motivoSoporte,
     });
   }
-
   return {
     jugadorId: res.jugadorId,
     nombreCompleto: `${input.nombre} ${input.apellido}`,
     codigoJugador: res.codigoJugador,
     fichaCargada: fichaTieneDatos(ficha),
-    saludGuardada: ficha.autorizaDatosSalud,
     familia:
       familia?.tipo === "CREAR" && passwordTemporal
         ? { tipo: "CREADA", email: familia.email, passwordTemporal }
@@ -196,6 +233,9 @@ export async function crearJugadorCompleto(
               tipo: "VINCULADA",
               email: datosDeFamilia(input)?.email ?? "",
               nombre: nombreExistente ?? "",
+              ...(res.claveAnulada
+                ? { passwordTemporal, solicitudesDescartadas: res.solicitudesDescartadas }
+                : {}),
             }
           : null,
   };

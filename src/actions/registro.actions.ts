@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { signIn } from "@/auth";
 import { mapError, type ActionResult } from "@/lib/action-result";
+import { guardarPruebaDeClave, leerPruebaDeClave } from "@/lib/auth/cookie-de-prueba";
 import { ValidationError } from "@/lib/errors";
 import { ipCliente } from "@/lib/ip-cliente";
 import { rateLimit } from "@/lib/rate-limit";
@@ -77,14 +78,21 @@ export async function vincularHijoAction(
     if (!parsed.success) {
       throw new ValidationError(primerError(parsed.error.issues));
     }
-    await registrarPadreYVincular(parsed.data);
+    // El tope del reintento de una cuenta rechazada vive en el servicio: por
+    // correo y acá, cualquiera que lo sepa podría dejar afuera a la familia.
+    const { pruebaDeClave } = await registrarPadreYVincular(
+      parsed.data,
+      await leerPruebaDeClave(),
+    );
+    await guardarPruebaDeClave(pruebaDeClave);
     await avisarVerificacion(parsed.data.padreEmail);
     await signIn("credentials", {
       email: parsed.data.padreEmail,
       password: parsed.data.password,
       redirect: false,
     });
-    return { ok: true, data: { redirectTo: "/jugador" } };
+    // La cuenta entra, pero hasta que la escuela confirme solo ve la espera.
+    return { ok: true, data: { redirectTo: "/esperando-confirmacion" } };
   } catch (e) {
     return mapError(e);
   }

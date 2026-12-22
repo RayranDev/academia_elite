@@ -11,18 +11,22 @@ export interface CrearAuditInput {
 }
 
 // Repositorio de auditoría (Capa 4). Append-only: solo crear y leer.
+
+/** La fila tal como se guarda; también la usan las escrituras que van en transacción. */
+export function datosDeAuditoria(data: CrearAuditInput) {
+  return {
+    actorId: data.actorId,
+    actorRol: data.actorRol,
+    accion: data.accion,
+    entidad: data.entidad,
+    entidadId: data.entidadId,
+    escuelaId: data.escuelaId ?? null,
+    motivo: data.motivo ?? null,
+  };
+}
+
 export function crearAuditGlobal(data: CrearAuditInput) {
-  return db.auditLog.create({
-    data: {
-      actorId: data.actorId,
-      actorRol: data.actorRol,
-      accion: data.accion,
-      entidad: data.entidad,
-      entidadId: data.entidadId,
-      escuelaId: data.escuelaId ?? null,
-      motivo: data.motivo ?? null,
-    },
-  });
+  return db.auditLog.create({ data: datosDeAuditoria(data) });
 }
 
 export interface FiltrosAudit {

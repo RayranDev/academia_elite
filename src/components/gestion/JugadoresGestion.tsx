@@ -4,7 +4,7 @@ import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Search, Users } from "lucide-react";
-import { ETIQUETA_GENERO } from "@/types";
+import { ETIQUETA_GENERO, ETIQUETA_PIE_HABIL } from "@/types";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -13,6 +13,8 @@ import { JugadorEstadoModal } from "@/components/gestion/JugadorEstadoModal";
 import { JugadorBloqueoModal } from "@/components/gestion/JugadorBloqueoModal";
 import { JugadorEliminarModal } from "@/components/gestion/JugadorEliminarModal";
 import { FichaMedicaModal } from "@/components/gestion/FichaMedicaModal";
+import { FichaFisicaModal } from "@/components/gestion/FichaFisicaModal";
+import { HistorialSaludEliminarModal } from "@/components/gestion/HistorialSaludEliminarModal";
 import { ResetPasswordButton } from "@/components/gestion/ResetPasswordButton";
 import { Paginacion } from "@/components/ui/Paginacion";
 import {
@@ -22,7 +24,7 @@ import {
 import type { PaginatedJugadoresDTO, JugadorGestionDTO } from "@/services/gestion-jugadores.service";
 import { formatearMonto } from "@/lib/cobranza";
 
-type Accion = "editar" | "estado" | "bloqueo" | "eliminar" | "ficha";
+type Accion = "editar" | "estado" | "bloqueo" | "eliminar" | "ficha" | "fisico" | "borrar-salud";
 
 const TONO_ESTADO: Record<string, "pitch" | "neutral" | "alerta" | "info"> = {
   ACTIVO: "pitch",
@@ -170,6 +172,7 @@ export function JugadoresGestion({
                         el lugar donde el género tiene que verse (DECISIONES.md
                         §86). Sin declarar no se muestra nada. */}
                     {j.genero && ` · ${ETIQUETA_GENERO[j.genero]}`}
+                    {j.pieHabil && ` · Pie hábil: ${ETIQUETA_PIE_HABIL[j.pieHabil]}`}
                     {j.codigoRef && (
                       <>
                         {" · "}
@@ -201,6 +204,17 @@ export function JugadoresGestion({
                   )}
                 </div>
                 <div className="flex flex-wrap items-center gap-1">
+                  {/* A pedido de la familia; vale también para un jugador eliminado. */}
+                  {esSuperAdmin && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="text-alerta hover:text-alerta"
+                      onClick={() => setModal({ accion: "borrar-salud", jugador: j })}
+                    >
+                      Borrar salud
+                    </Button>
+                  )}
                   {j.estado === "ELIMINADO" ? (
                     esSuperAdmin && (
                       <Button variant="ghost" size="sm" onClick={() => restaurar(j.id)} disabled={pending}>
@@ -217,6 +231,9 @@ export function JugadoresGestion({
                       </Button>
                       <Button variant="ghost" size="sm" onClick={() => setModal({ accion: "ficha", jugador: j })}>
                         Ficha
+                      </Button>
+                      <Button variant="ghost" size="sm" onClick={() => setModal({ accion: "fisico", jugador: j })}>
+                        Físico
                       </Button>
                       {/* El super admin reusa esta tabla y no tiene informe. */}
                       {!esSuperAdmin && (
@@ -272,6 +289,20 @@ export function JugadoresGestion({
           jugadorId={modal.jugador.id}
           nombreCompleto={`${modal.jugador.nombre} ${modal.jugador.apellido}`}
           onClose={cerrarModal}
+        />
+      )}
+      {modal?.accion === "fisico" && (
+        <FichaFisicaModal
+          jugadorId={modal.jugador.id}
+          nombreCompleto={`${modal.jugador.nombre} ${modal.jugador.apellido}`}
+          onClose={() => setModal(null)}
+        />
+      )}
+      {modal?.accion === "borrar-salud" && (
+        <HistorialSaludEliminarModal
+          jugadorId={modal.jugador.id}
+          nombreCompleto={`${modal.jugador.nombre} ${modal.jugador.apellido}`}
+          onClose={() => setModal(null)}
         />
       )}
       {modal?.accion === "bloqueo" && (

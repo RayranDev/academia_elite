@@ -40,6 +40,8 @@ const { capturado, auth, signIn, redirect, mundo, db, registro, sesionActivaDe, 
           findUnique: vi.fn(async ({ where }: { where: { email?: string } }) =>
             where.email && where.email !== "cuenta@escuela.co" ? null : cuenta(),
           ),
+          // A quién avisar de un vínculo por confirmar.
+          findMany: vi.fn(async () => []),
         },
         entrenador: { findUnique: vi.fn(async () => ({ id: "dt1" })) },
         jugador: { findUnique: vi.fn(async () => ({ id: "ju1" })) },

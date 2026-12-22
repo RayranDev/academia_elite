@@ -4,6 +4,8 @@ import { listarCategoriasEscuela } from "@/services/categoria.service";
 import { JugadoresGestion } from "@/components/gestion/JugadoresGestion";
 import { ImportarJugadoresDialog } from "@/components/gestion/ImportarJugadoresDialog";
 import { AltaJugadorDialog } from "@/components/jugadores/AltaJugadorDialog";
+import { VinculosPorConfirmar } from "@/components/gestion/VinculosPorConfirmar";
+import { listarVinculosPorConfirmar } from "@/services/vinculo.service";
 
 export default async function JugadoresEscuelaPage({
   searchParams,
@@ -21,7 +23,7 @@ export default async function JugadoresEscuelaPage({
   const { page: pageStr, q, categoriaId, estado, jugadorId, bloqueado } = await searchParams;
   const page = pageStr ? Math.max(1, parseInt(pageStr, 10)) : 1;
 
-  const [res, categorias] = await Promise.all([
+  const [res, categorias, vinculos] = await Promise.all([
     listarJugadoresGestion(ctx, {
       page,
       limit: 20,
@@ -32,6 +34,7 @@ export default async function JugadoresEscuelaPage({
       bloqueado: bloqueado === "1",
     }),
     listarCategoriasEscuela(ctx),
+    listarVinculosPorConfirmar(ctx),
   ]);
 
   return (
@@ -69,6 +72,7 @@ export default async function JugadoresEscuelaPage({
         Edita datos, inactiva/reactiva, bloquea el acceso de la familia y
         resetea contraseñas. Todas las acciones quedan auditadas.
       </p>
+      <VinculosPorConfirmar pendientes={vinculos} />
       <JugadoresGestion
         res={res}
         categorias={categorias.map((c) => ({ id: c.id, nombre: c.nombre }))}

@@ -4,17 +4,15 @@ import { hayAcudiente, type AltaJugadorInput } from "@/lib/validators/alta-jugad
 
 /**
  * Reglas PURAS del alta completa de un jugador: qué se guarda según quién da de
- * alta, cómo se aplica el consentimiento de salud y qué se arma para el
- * acudiente. Sin Prisma ni React: el servicio orquesta y estas reglas se prueban
+ * alta y qué se arma para el acudiente. Sin Prisma ni React: el servicio orquesta y estas reglas se prueban
  * solas (HABEAS-DATA.md §6-7, DECISIONES #67-68).
  */
 
 /**
  * Alcance sobre la ficha. Es el mismo reparto que ya rige la LECTURA
  * (DECISIONES #68): la escuela ve y carga la ficha completa; el DT solo lo que
- * necesita en cancha —contacto de emergencia, autorización de traslado,
- * alergias y apto médico—, nunca documento ni EPS. Escribir lo que no se puede
- * leer tampoco corresponde: sería recolectar un dato sensible sin necesidad.
+ * necesita en cancha, nunca el documento. Escribir lo que no se puede leer
+ * tampoco corresponde: sería recolectar un dato sensible sin necesidad.
  */
 export type AlcanceAlta = "DT" | "ESCUELA";
 
@@ -40,6 +38,7 @@ export function datosDeJugador(input: AltaJugadorInput) {
     posicion: input.posicion,
     dorsal: input.dorsal ?? null,
     genero: input.genero ?? null,
+    pieHabil: input.pieHabil ?? null,
     // Parentesco del acudiente con el jugador: vive en `Jugador`, no en `User`.
     parentescoAcudiente: hayAcudiente(input) ? input.acudienteParentesco : null,
   };
@@ -62,35 +61,20 @@ export function resolverContactoEmergencia(input: AltaJugadorInput) {
 }
 
 /**
- * Ficha administrativa y médica a guardar.
+ * Ficha administrativa y de emergencia a guardar. Sin datos de salud: la escuela
+ * no puede autorizarlos, así que el alta no los recoge.
  *
- * - Sin `autorizaDatosSalud` se DESCARTA todo dato de salud (art. 9 Ley 1581:
- *   la autorización es previa a la recolección, no solo a la exhibición; mismo
- *   criterio que `actualizarFichaMedica`).
- * - El DT no guarda documento, EPS, RH ni condiciones médicas aunque el request
- *   los traiga: la restricción es del servidor, no de la UI.
- * - Contacto de emergencia y traslado no son datos de salud: no dependen del
- *   consentimiento específico.
+ * - El DT no guarda el documento aunque el request lo traiga: la restricción es
+ *   del servidor, no de la UI.
+ * - Contacto de emergencia y traslado no son datos de salud.
  */
-export function fichaParaGuardar(
-  input: AltaJugadorInput,
-  alcance: AlcanceAlta,
-  ahora: Date = new Date(),
-) {
+export function fichaParaGuardar(input: AltaJugadorInput, alcance: AlcanceAlta) {
   const escuela = alcance === "ESCUELA";
-  const salud = input.autorizaDatosSalud;
   return {
     tipoDocumento: escuela ? input.tipoDocumento : null,
     numeroDocumento: escuela ? input.numeroDocumento : null,
-    eps: escuela && salud ? input.eps : null,
-    rh: escuela && salud ? input.rh : null,
-    condicionesMedicas: escuela && salud ? input.condicionesMedicas : null,
-    alergias: salud ? input.alergias : null,
-    aptoMedicoVence: salud ? input.aptoMedicoVence : null,
     ...resolverContactoEmergencia(input),
     autorizaTraslado: input.autorizaTraslado,
-    autorizaDatosSalud: salud,
-    autorizacionDatosSaludEn: salud ? ahora : null,
   };
 }
 
@@ -102,17 +86,10 @@ export function fichaTieneDatos(f: FichaGuardada): boolean {
     [
       f.tipoDocumento,
       f.numeroDocumento,
-      f.eps,
-      f.rh,
-      f.condicionesMedicas,
-      f.alergias,
-      f.aptoMedicoVence,
       f.contactoEmergenciaNombre,
       f.contactoEmergenciaTelefono,
       f.contactoEmergenciaParentesco,
-    ].some((v) => v != null) ||
-    f.autorizaTraslado ||
-    f.autorizaDatosSalud
+    ].some((v) => v != null) || f.autorizaTraslado
   );
 }
 
@@ -141,7 +118,6 @@ export function detalleAuditoriaAlta(args: {
   return [
     args.motivoSoporte?.trim(),
     `ficha=${fichaTieneDatos(args.ficha) ? "si" : "no"}`,
-    `salud=${args.ficha.autorizaDatosSalud ? "autorizada" : "no"}`,
     `familia=${args.familia.toLowerCase()}`,
     args.familia === "CREADA" ? "autorizacionAcudiente=declarada por quien da de alta" : null,
   ]

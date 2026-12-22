@@ -18,20 +18,23 @@ import {
 // no se acumulen sesión tras sesión (decisión del usuario, 2026-07-26).
 const RETENCION_LEIDAS_DIAS = 7;
 
+/** Las filas de un aviso dentro de la app, una por destinatario. */
+export function armarNotificaciones(userIds: string[], mensaje: MensajeNotificacion) {
+  return userIds.map((userId) => ({
+    userId,
+    tipo: mensaje.tipo,
+    titulo: mensaje.titulo,
+    cuerpo: mensaje.cuerpo ?? null,
+    url: mensaje.url ?? null,
+    prioridad: mensaje.prioridad ?? "media",
+  }));
+}
+
 // Canal INAPP del despachador (G9): persiste en la tabla Notificacion.
 registrarCanal({
   canal: "INAPP",
   async enviar(userIds: string[], mensaje: MensajeNotificacion) {
-    await crearNotificaciones(
-      userIds.map((userId) => ({
-        userId,
-        tipo: mensaje.tipo,
-        titulo: mensaje.titulo,
-        cuerpo: mensaje.cuerpo ?? null,
-        url: mensaje.url ?? null,
-        prioridad: mensaje.prioridad ?? "media",
-      })),
-    );
+    await crearNotificaciones(armarNotificaciones(userIds, mensaje));
   },
 });
 

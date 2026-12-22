@@ -12,3 +12,14 @@ export const LIMITES_MEDIDAS = {
 } as const;
 
 export type MedidaFisica = keyof typeof LIMITES_MEDIDAS;
+
+/**
+ * Mismo criterio para estatura y peso: límites holgados de digitación (metros
+ * escritos como centímetros, gramos como kilos), no una referencia de salud.
+ */
+export const LIMITES_CORPORALES = {
+  estaturaCm: { min: 80, max: 220, medida: "Estatura", unidad: "cm" },
+  pesoKg: { min: 10, max: 160, medida: "Peso", unidad: "kg" },
+} as const;
+
+export type MedidaCorporal = keyof typeof LIMITES_CORPORALES;

@@ -8,6 +8,7 @@ import { listarCodigosEscuela } from "@/services/codigo.service";
 import { resumenMembresias } from "@/services/membresia.service";
 import { resumenCaja } from "@/services/egreso.service";
 import { contarAptosMedicosVencidosEscuela } from "@/services/gestion-jugadores.service";
+import { contarVinculosPorConfirmar } from "@/services/vinculo.service";
 import { Card } from "@/components/ui/Card";
 import { FechaLocal } from "@/components/ui/FechaLocal";
 import { formatearMonto } from "@/lib/cobranza";
@@ -15,7 +16,7 @@ import { formatearMonto } from "@/lib/cobranza";
 export default async function EscuelaDashboardPage() {
   const ctx = await requireAuthContext();
 
-  const [resumen, categorias, sedes, dts, codigos, membresias, aptosVencidos, caja] =
+  const [resumen, categorias, sedes, dts, codigos, membresias, aptosVencidos, caja, vinculos] =
     await Promise.all([
       resumenEscuela(ctx),
       listarCategoriasEscuela(ctx),
@@ -25,6 +26,7 @@ export default async function EscuelaDashboardPage() {
       resumenMembresias(ctx),
       contarAptosMedicosVencidosEscuela(ctx),
       resumenCaja(ctx),
+      contarVinculosPorConfirmar(ctx),
     ]);
 
   const codigosVigentes = codigos.filter((c) => c.vigente).length;
@@ -32,6 +34,22 @@ export default async function EscuelaDashboardPage() {
   return (
     <div className="space-y-8">
       <h1 className="text-3xl font-black italic uppercase">Dashboard</h1>
+
+      {vinculos > 0 && (
+        <Link href="/escuela/jugadores" className="block">
+          <Card className="border-info/40 bg-info/10 transition-colors hover:border-brand">
+            <p className="font-bold">
+              {vinculos === 1
+                ? "Hay 1 vínculo de familia por confirmar"
+                : `Hay ${vinculos} vínculos de familia por confirmar`}
+              <span className="ml-1 text-brand">→</span>
+            </p>
+            <p className="text-sm text-muted">
+              Esas cuentas no ven nada del jugador hasta que la escuela confirme.
+            </p>
+          </Card>
+        </Link>
+      )}
 
       {/* Código de la escuela: el que las familias usan para registrarse/vincularse. */}
       {resumen.codigoRef && (

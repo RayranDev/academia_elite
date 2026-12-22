@@ -75,13 +75,12 @@ export function obtenerFondo(fondoId: string) {
 }
 
 export async function equiparFondoJugador(
-  escuelaId: string | null,
+  escuelaId: string,
   jugadorId: string,
   fondoEquipadoId: string | null,
 ) {
-  const scope = escuelaId === null ? {} : { escuelaId };
   return db.jugador.updateMany({
-    where: { id: jugadorId, ...scope },
+    where: { id: jugadorId, escuelaId },
     data: { fondoEquipadoId },
   });
 }

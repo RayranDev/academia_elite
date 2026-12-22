@@ -1,5 +1,6 @@
 import { addWeeks } from "date-fns";
 import type { AuthContext } from "@/lib/auth/context";
+import { cuentasDelJugador } from "@/lib/vinculo";
 import { requireRole, assertTenant, assertOwnPlayer } from "@/lib/auth/guards";
 import { NotFoundError, ValidationError } from "@/lib/errors";
 import { categoriasDelDt } from "@/services/dt-scope";
@@ -63,13 +64,7 @@ export interface EventoCalendarioDTO {
 }
 
 async function userIdsDePadres(jugadorIds: string[]): Promise<string[]> {
-  const padres = await padresDeJugadores(jugadorIds);
-  const ids: string[] = [];
-  for (const p of padres) {
-    if (p.padreUserId) ids.push(p.padreUserId);
-    if (p.cuentaUserId) ids.push(p.cuentaUserId);
-  }
-  return ids;
+  return (await padresDeJugadores(jugadorIds)).flatMap(cuentasDelJugador);
 }
 
 /**

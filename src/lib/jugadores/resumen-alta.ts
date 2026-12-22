@@ -1,5 +1,6 @@
 import { hayAcudiente, type AltaJugadorInput } from "@/lib/validators/alta-jugador";
 import type { AlcanceAlta } from "@/lib/jugadores/alta";
+import { ETIQUETA_PIE_HABIL } from "@/types";
 
 /**
  * Resumen del paso "Confirmar" del alta de jugador. PURO: arma las filas que la
@@ -7,8 +8,8 @@ import type { AlcanceAlta } from "@/lib/jugadores/alta";
  *
  * Criterio sobre lo sensible: el resumen lo ve quien acaba de escribir los
  * datos, pero sigue siendo una pantalla —con la ficha de un menor— que puede
- * estar a la vista de otros. Por eso los datos de salud y el número de
- * documento se confirman como "cargados" (o enmascarados), no se repiten.
+ * estar a la vista de otros. Por eso el número de documento se muestra
+ * enmascarado.
  */
 
 export interface FilaResumen {
@@ -71,6 +72,7 @@ export function resumenAlta(
   ];
   if (d.dorsal != null) jugador.push({ etiqueta: "Dorsal", valor: String(d.dorsal) });
   if (d.genero) jugador.push({ etiqueta: "Género", valor: ETIQUETA_GENERO[d.genero] ?? d.genero });
+  if (d.pieHabil) jugador.push({ etiqueta: "Pie hábil", valor: ETIQUETA_PIE_HABIL[d.pieHabil] });
   if (escuela && (d.tipoDocumento || d.numeroDocumento)) {
     jugador.push({
       etiqueta: "Documento",
@@ -81,20 +83,6 @@ export function resumenAlta(
   }
 
   const ficha: FilaResumen[] = [];
-  if (d.autorizaDatosSalud) {
-    const cargados = [
-      escuela && d.eps ? "EPS" : null,
-      escuela && d.rh ? "RH" : null,
-      d.alergias ? "alergias" : null,
-      escuela && d.condicionesMedicas ? "condiciones médicas" : null,
-      d.aptoMedicoVence ? `apto médico (vence ${FECHA.format(d.aptoMedicoVence)})` : null,
-    ].filter(Boolean);
-    ficha.push({ etiqueta: "Datos de salud", valor: "Autorizados por la familia" });
-    ficha.push({
-      etiqueta: "Se guardará",
-      valor: cargados.length > 0 ? cargados.join(", ") : "Ningún dato de salud todavía",
-    });
-  }
   const contactoManual = Boolean(d.contactoEmergenciaNombre || d.contactoEmergenciaTelefono);
   if (contactoManual) {
     ficha.push({
@@ -138,10 +126,10 @@ export function resumenAlta(
   return [
     { titulo: "Datos del jugador", paso: 0, filas: jugador },
     {
-      titulo: "Ficha médica",
+      titulo: "Emergencia",
       paso: 1,
       filas: ficha,
-      vacio: "Sin datos de ficha. La escuela puede completarla después.",
+      vacio: "Sin contacto de emergencia. La escuela puede completarlo después.",
     },
     {
       titulo: "Acudiente",

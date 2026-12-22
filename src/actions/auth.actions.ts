@@ -9,6 +9,10 @@ import {
   esEscuelaInactiva,
   MENSAJE_ESCUELA_INACTIVA,
 } from "@/lib/auth/escuela-inactiva";
+import {
+  esVinculoRechazado,
+  MENSAJE_VINCULO_RECHAZADO,
+} from "@/lib/auth/vinculo-rechazado";
 import { panelPorRol } from "@/lib/auth/session";
 import { rolPorEmail } from "@/services/otp.service";
 import type { Rol } from "@/types";
@@ -22,8 +26,8 @@ export type LoginResult = ActionResult<{ redirectTo: string }>;
  * por IP+email y el tope por correo) vive en el `authorize` de `src/auth.ts`, que
  * es por donde pasa TAMBIÉN el endpoint /api/auth/callback: acá solo se traduce
  * ese error al mensaje de siempre, sin contar el intento dos veces. Mensajes de
- * error genéricos (no revela cuentas); la única excepción es la escuela inactiva,
- * que solo se informa a quien acertó sus credenciales.
+ * error genéricos (no revela cuentas); las excepciones (escuela inactiva y
+ * vínculo rechazado) solo se informan a quien acertó sus credenciales.
  */
 export async function loginAction(
   _prev: LoginResult | undefined,
@@ -53,6 +57,9 @@ export async function loginAction(
       }
       if (esEscuelaInactiva(error)) {
         return { ok: false, error: MENSAJE_ESCUELA_INACTIVA };
+      }
+      if (esVinculoRechazado(error)) {
+        return { ok: false, error: MENSAJE_VINCULO_RECHAZADO };
       }
       if (error instanceof AuthError) {
         return { ok: false, error: "Credenciales inválidas." };

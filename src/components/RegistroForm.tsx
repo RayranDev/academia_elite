@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, startTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { registrarConCodigoAction } from "@/actions/registro.actions";
 import { AceptarTerminos } from "@/components/auth/AceptarTerminos";
@@ -19,6 +19,13 @@ export function RegistroForm({ codigo }: { codigo: string }) {
     ActionResult<{ redirectTo: string }> | undefined,
     FormData
   >(registrarConCodigoAction, undefined);
+
+  // Envío sin reiniciar el formulario: un error no borra lo escrito ni las casillas.
+  function enviar(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const datos = new FormData(e.currentTarget);
+    startTransition(() => action(datos));
+  }
 
   // Auto-login: tras crear la cuenta el padre ya queda con sesión; lo llevamos a su hub.
   useEffect(() => {
@@ -57,7 +64,7 @@ export function RegistroForm({ codigo }: { codigo: string }) {
         </p>
       </div>
 
-      <form action={action} className="space-y-3">
+      <form action={action} onSubmit={enviar} className="space-y-3">
         <input type="hidden" name="codigo" value={codigo} />
 
         <p className="text-xs font-bold uppercase text-muted">Tus datos (tutor)</p>

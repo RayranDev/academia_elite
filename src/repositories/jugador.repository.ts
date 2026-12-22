@@ -1,6 +1,11 @@
 import { db } from "@/lib/db";
+import { reinicioDeFamilia } from "@/repositories/user.repository";
 import type { Prisma } from "@/generated/prisma/client";
 import { generarCodigoInvitacion, generarCodigoRef } from "@/lib/codes";
+import { DONDE_SALUD_AUTORIZADA } from "@/lib/salud-autorizacion";
+import { dondeEsDeLaCuenta, sinFamiliaPorConfirmar } from "@/lib/vinculo";
+import { datosDeAuditoria, type CrearAuditInput } from "@/repositories/audit.repository";
+import type { NotificacionData } from "@/repositories/notificacion.repository";
 
 // Repositorio de jugadores (Capa 4). Firma con escuelaId (multi-tenant).
 
@@ -53,8 +58,8 @@ export function listarPlantilla(escuelaId: string, categoriaIds: string[]) {
 }
 
 /** Solicitudes pendientes de aprobación en las categorías del DT. */
-export function listarSolicitudes(escuelaId: string, categoriaIds: string[]) {
-  return db.jugador.findMany({
+export async function listarSolicitudes(escuelaId: string, categoriaIds: string[]) {
+  const filas = await db.jugador.findMany({
     where: { escuelaId, categoriaId: { in: categoriaIds }, estado: "PENDIENTE" },
     include: {
       categoria: { select: { id: true, nombre: true } },
@@ -62,6 +67,7 @@ export function listarSolicitudes(escuelaId: string, categoriaIds: string[]) {
     },
     orderBy: { createdAt: "asc" },
   });
+  return filas.map(sinFamiliaPorConfirmar);
 }
 
 export function obtenerJugador(escuelaId: string, id: string) {
@@ -111,7 +117,14 @@ export type FamiliaParaAlta =
       numeroDocumento: string | null;
       direccion: string | null;
     }
-  | { tipo: "VINCULAR"; userId: string };
+  /** El hash solo se usa si la cuenta resulta tener el correo sin verificar. */
+  | {
+      tipo: "VINCULAR";
+      userId: string;
+      passwordHashSiSinVerificar: string;
+      /** Quien vincula, para el rastro de lo que se anule en la transacción. */
+      actor: { actorId: string; actorRol: string; motivo?: string };
+    };
 
 export type DatosAltaJugador = {
   categoriaId: string;
@@ -121,20 +134,16 @@ export type DatosAltaJugador = {
   posicion: string;
   dorsal: number | null;
   genero: string | null;
+  pieHabil: string | null;
   parentescoAcudiente: string | null;
   tipoDocumento: string | null;
   numeroDocumento: string | null;
-  eps: string | null;
-  rh: string | null;
-  alergias: string | null;
-  condicionesMedicas: string | null;
-  aptoMedicoVence: Date | null;
+  // Sin datos de salud: los carga la familia, o la escuela después de que la
+  // familia autorice.
   contactoEmergenciaNombre: string | null;
   contactoEmergenciaTelefono: string | null;
   contactoEmergenciaParentesco: string | null;
   autorizaTraslado: boolean;
-  autorizaDatosSalud: boolean;
-  autorizacionDatosSaludEn: Date | null;
 };
 
 export type ResultadoAltaJugador =
@@ -144,6 +153,10 @@ export type ResultadoAltaJugador =
       codigoJugador: string | null;
       /** Id de la cuenta de familia creada en esta transacción (null si no se creó). */
       familiaCreadaId: string | null;
+      /** Se le anuló la contraseña a la cuenta existente que se vinculó. */
+      claveAnulada: boolean;
+      /** Solicitudes de vínculo sin confirmar que se quitaron al anularla. */
+      solicitudesDescartadas: number;
     }
   | { ok: false; motivo: "FAMILIA_NO_ENCONTRADA" };
 
@@ -157,7 +170,11 @@ export type ResultadoAltaJugador =
  * Vincular a una familia existente re-verifica DENTRO de la transacción que
  * pertenece a esta escuela y es de rol JUGADOR: el servicio ya lo comprobó, pero
  * la guarda final va junto a la escritura (mismo criterio que
- * `registro.repository`).
+ * `registro.repository`). Si esa cuenta no tiene el correo verificado, en la
+ * misma transacción se le anulan la contraseña, las sesiones y los códigos:
+ * no se sabe quién la tiene, y vería al hijo que se le suma. Por lo mismo se
+ * quitan sus solicitudes sin confirmar (el jugador queda sin acudiente; no se
+ * borra nada ni se desactiva la cuenta) y todo queda auditado ahí mismo.
  */
 export function crearJugadorConFamilia(
   escuelaId: string,
@@ -168,10 +185,13 @@ export function crearJugadorConFamilia(
     let padreUserId: string | null = null;
     let cuentaUserId: string | null = null;
     let familiaCreadaId: string | null = null;
+    let claveAnulada = false;
+    let descartadas: string[] = [];
 
     if (familia?.tipo === "CREAR") {
       const user = await tx.user.create({
         data: {
+          debeCambiarClave: true,
           escuelaId,
           email: familia.email,
           passwordHash: familia.passwordHash,
@@ -191,9 +211,35 @@ export function crearJugadorConFamilia(
     } else if (familia?.tipo === "VINCULAR") {
       const existente = await tx.user.findFirst({
         where: { id: familia.userId, escuelaId, rol: "JUGADOR" },
-        select: { id: true },
+        select: { id: true, emailVerificado: true },
       });
       if (!existente) return { ok: false, motivo: "FAMILIA_NO_ENCONTRADA" } as const;
+      if (!existente.emailVerificado) {
+        // La huella de la contraseña cambia, así que las sesiones abiertas caen.
+        await tx.user.update({
+          where: { id: existente.id },
+          data: reinicioDeFamilia(familia.passwordHashSiSinVerificar),
+        });
+        await tx.tokenAuth.updateMany({
+          where: { userId: existente.id, usadoEn: null },
+          data: { usadoEn: new Date() },
+        });
+        claveAnulada = true;
+
+        const pendientes = {
+          padreUserId: existente.id,
+          vinculoPorConfirmarDesde: { not: null },
+        };
+        descartadas = (
+          await tx.jugador.findMany({ where: { escuelaId, ...pendientes }, select: { id: true } })
+        ).map((j) => j.id);
+        if (descartadas.length > 0) {
+          await tx.jugador.updateMany({
+            where: { escuelaId, ...pendientes, id: { in: descartadas } },
+            data: { padreUserId: null, vinculoPorConfirmarDesde: null },
+          });
+        }
+      }
       // Hermanos: el mismo padre con otro hijo. `cuentaUserId` es único (una
       // cuenta por jugador), así que acá solo se vincula como padre.
       padreUserId = existente.id;
@@ -211,11 +257,32 @@ export function crearJugadorConFamilia(
       },
       select: { id: true, codigoJugador: true },
     });
+    if (claveAnulada && familia?.tipo === "VINCULAR") {
+      const { actorId, actorRol, motivo } = familia.actor;
+      const rastro = (accion: string, entidadId: string, detalle: string) =>
+        tx.auditLog.create({
+          data: datosDeAuditoria({
+            actorId,
+            actorRol,
+            accion,
+            entidad: "Jugador",
+            entidadId,
+            escuelaId,
+            motivo: [motivo, detalle].filter(Boolean).join(" · "),
+          }),
+        });
+      await rastro("RESET_PASSWORD_FAMILIA", jugador.id, "correo sin verificar al vincular");
+      for (const id of descartadas) {
+        await rastro("DESCARTAR_VINCULO", id, "se anuló la contraseña de la cuenta");
+      }
+    }
     return {
       ok: true,
       jugadorId: jugador.id,
       codigoJugador: jugador.codigoJugador,
       familiaCreadaId,
+      claveAnulada,
+      solicitudesDescartadas: descartadas.length,
     } as const;
   });
 }
@@ -403,14 +470,14 @@ export function listarJugadoresParaCombo(escuelaId: string) {
   });
 }
 
-/** Hijos/cuenta vinculados a un usuario JUGADOR (padre/tutor). */
+/**
+ * Hijos/cuenta vinculados a un usuario JUGADOR (padre/tutor). Es EL resolutor de
+ * qué jugadores son de una cuenta: un vínculo por confirmar no está.
+ */
 export function listarHijos(userId: string) {
   // tenant-global: lookup por propiedad del usuario (padre/cuenta), no por escuela
   return db.jugador.findMany({
-    where: {
-      OR: [{ padreUserId: userId }, { cuentaUserId: userId }],
-      estado: { not: "ELIMINADO" },
-    },
+    where: { ...dondeEsDeLaCuenta(userId), estado: { not: "ELIMINADO" } },
     include: {
       categoria: { select: { nombre: true } },
       stats: statsVigentes,
@@ -456,30 +523,39 @@ function condicionesJugadorGestion(
   // bloqueada, no el registro del jugador en sí.
   if (filtros.bloqueado) {
     AND.push({
-      OR: [{ padre: { bloqueado: true } }, { cuentaUser: { bloqueado: true } }],
+      OR: [
+        { vinculoPorConfirmarDesde: null, padre: { bloqueado: true } },
+        { cuentaUser: { bloqueado: true } },
+      ],
     });
   }
   return AND;
 }
 
-/** Jugadores para gestión (Escuela/Súper Admin), con vínculos de familia. */
-export function listarJugadoresGestion(
+const VINCULOS_DE_FAMILIA = {
+  categoria: { select: { id: true, nombre: true } },
+  padre: {
+    select: { id: true, nombre: true, email: true, telefono: true, bloqueado: true, bloqueoTipo: true },
+  },
+  cuentaUser: { select: { id: true, email: true, telefono: true, bloqueado: true } },
+} satisfies Prisma.JugadorInclude;
+
+/**
+ * Jugadores para gestión (Escuela/Súper Admin), con vínculos de familia. Quien
+ * espera confirmación no figura como su familia: ni contacto, ni cobro, ni clave.
+ */
+export async function listarJugadoresGestion(
   escuelaId: string,
   filtros: FiltrosJugadoresGestion & { skip?: number; take?: number },
 ) {
-  return db.jugador.findMany({
+  const filas = await db.jugador.findMany({
     where: { AND: condicionesJugadorGestion(escuelaId, filtros) },
     skip: filtros.skip,
     take: filtros.take,
-    include: {
-      categoria: { select: { id: true, nombre: true } },
-      padre: {
-        select: { id: true, nombre: true, email: true, telefono: true, bloqueado: true, bloqueoTipo: true },
-      },
-      cuentaUser: { select: { id: true, email: true, telefono: true, bloqueado: true } },
-    },
+    include: VINCULOS_DE_FAMILIA,
     orderBy: [{ apellido: "asc" }, { nombre: "asc" }],
   });
+  return filas.map(sinFamiliaPorConfirmar);
 }
 
 export function contarJugadoresGestion(
@@ -491,22 +567,16 @@ export function contarJugadoresGestion(
   });
 }
 
-export function obtenerJugadorGestion(escuelaId: string | null, id: string) {
-  const scope = escuelaId === null ? {} : { escuelaId };
-  return db.jugador.findFirst({
-    where: { id, ...scope },
-    include: {
-      categoria: { select: { id: true, nombre: true } },
-      padre: {
-        select: { id: true, nombre: true, email: true, telefono: true, bloqueado: true, bloqueoTipo: true },
-      },
-      cuentaUser: { select: { id: true, email: true, telefono: true, bloqueado: true } },
-    },
+export async function obtenerJugadorGestion(escuelaId: string, id: string) {
+  const fila = await db.jugador.findFirst({
+    where: { id, escuelaId },
+    include: VINCULOS_DE_FAMILIA,
   });
+  return fila && sinFamiliaPorConfirmar(fila);
 }
 
 export async function actualizarJugadorDatos(
-  escuelaId: string | null,
+  escuelaId: string,
   id: string,
   data: {
     nombre: string;
@@ -516,38 +586,111 @@ export async function actualizarJugadorDatos(
     dorsal: number | null;
     categoriaId: string;
     genero: string | null;
+    pieHabil: string | null;
   },
 ) {
-  const scope = escuelaId === null ? {} : { escuelaId };
-  return db.jugador.updateMany({ where: { id, ...scope }, data });
+  return db.jugador.updateMany({ where: { id, escuelaId }, data });
+}
+
+export function actualizarPieHabilJugador(
+  escuelaId: string,
+  id: string,
+  pieHabil: string | null,
+) {
+  return db.jugador.updateMany({ where: { id, escuelaId }, data: { pieHabil } });
+}
+
+/** Lo de salud propiamente dicho más el contacto: lo que la familia puede cargar. */
+export interface DatosSaludJugador {
+  eps: string | null;
+  rh: string | null;
+  alergias: string | null;
+  condicionesMedicas: string | null;
+  aptoMedicoVence: Date | null;
+  contactoEmergenciaNombre: string | null;
+  contactoEmergenciaTelefono: string | null;
+  contactoEmergenciaParentesco: string | null;
 }
 
 /**
  * Ficha administrativa y médica (datos sensibles, HABEAS-DATA.md). El servicio
- * decide qué persistir según `autorizaDatosSalud` — este repositorio escribe
- * exactamente lo que recibe, sin lógica de consentimiento.
+ * decide qué persistir según la autorización — este repositorio escribe
+ * exactamente lo que recibe, y solo si `siSigue` (lo que el formulario tenía a la
+ * vista) todavía se cumple: alguien puede guardar entre la lectura y la escritura.
  */
 export function actualizarFichaMedica(
-  escuelaId: string | null,
+  escuelaId: string,
   id: string,
-  data: {
+  data: Partial<DatosSaludJugador> & {
     tipoDocumento: string | null;
     numeroDocumento: string | null;
-    eps: string | null;
-    rh: string | null;
-    alergias: string | null;
-    condicionesMedicas: string | null;
-    aptoMedicoVence: Date | null;
-    contactoEmergenciaNombre: string | null;
-    contactoEmergenciaTelefono: string | null;
-    contactoEmergenciaParentesco: string | null;
     autorizaTraslado: boolean;
+  },
+  siSigue: Prisma.JugadorWhereInput,
+) {
+  return db.jugador.updateMany({ where: { ...siSigue, id, escuelaId }, data });
+}
+
+/** Lo que queda escrito junto con la decisión o el cambio de la familia. */
+export interface RastroDeFamilia {
+  auditoria: CrearAuditInput;
+  avisos: NotificacionData[];
+}
+
+/**
+ * El cambio, su auditoría y el aviso a la escuela son una sola cosa: si algo
+ * falla no queda nada y el reintento vuelve a avisar. Con el dato ya guardado, el
+ * reintento no vería cambio alguno y el aviso se perdería para siempre.
+ */
+function escribirConRastro(
+  escribir: (tx: Prisma.TransactionClient) => Promise<{ count: number }>,
+  rastro: RastroDeFamilia,
+) {
+  return db.$transaction(async (tx) => {
+    const res = await escribir(tx);
+    if (res.count === 0) return res;
+    await tx.auditLog.create({ data: datosDeAuditoria(rastro.auditoria) });
+    if (rastro.avisos.length > 0) await tx.notificacion.createMany({ data: rastro.avisos });
+    return res;
+  });
+}
+
+/** La familia otorga o revoca: su decisión queda sellada. */
+export function decidirAutorizacionSalud(
+  escuelaId: string,
+  id: string,
+  data: {
     autorizaDatosSalud: boolean;
     autorizacionDatosSaludEn: Date | null;
+    saludDecididaPorFamiliaEn: Date;
   },
+  rastro: RastroDeFamilia,
 ) {
-  const scope = escuelaId === null ? {} : { escuelaId };
-  return db.jugador.updateMany({ where: { id, ...scope }, data });
+  return escribirConRastro(
+    (tx) => tx.jugador.updateMany({ where: { id, escuelaId }, data }),
+    rastro,
+  );
+}
+
+/**
+ * Escritura de la familia: solo si la autorización sigue vigente y los valores
+ * son los que tenía a la vista.
+ */
+export function actualizarSaludPorFamilia(
+  escuelaId: string,
+  id: string,
+  data: DatosSaludJugador,
+  siSigue: Prisma.JugadorWhereInput,
+  rastro: RastroDeFamilia,
+) {
+  return escribirConRastro(
+    (tx) =>
+      tx.jugador.updateMany({
+        where: { ...siSigue, ...DONDE_SALUD_AUTORIZADA, id, escuelaId },
+        data,
+      }),
+    rastro,
+  );
 }
 
 /** Jugadores ACTIVO con apto médico vencido y consentimiento de salud vigente. */
@@ -556,7 +699,7 @@ export function contarAptosMedicosVencidos(escuelaId: string, hoy: Date) {
     where: {
       escuelaId,
       estado: "ACTIVO",
-      autorizaDatosSalud: true,
+      ...DONDE_SALUD_AUTORIZADA,
       aptoMedicoVence: { lt: hoy },
     },
   });
@@ -581,16 +724,15 @@ export function actualizarIdentidadJugadorPropio(
 ) {
   // tenant-global: propiedad por vínculo del usuario (padre/cuenta), no por escuela.
   return db.jugador.updateMany({
-    where: { id, OR: [{ padreUserId: userId }, { cuentaUserId: userId }] },
+    where: { id, ...dondeEsDeLaCuenta(userId) },
     data,
   });
 }
 
 /** Jugador con todo lo necesario para el hub (carta, logros, objetivos). */
-export function obtenerJugadorHub(escuelaId: string | null, id: string) {
-  const scope = escuelaId === null ? {} : { escuelaId };
+export function obtenerJugadorHub(escuelaId: string, id: string) {
   return db.jugador.findFirst({
-    where: { id, ...scope },
+    where: { id, escuelaId },
     include: {
       categoria: { select: { nombre: true } },
       stats: statsVigentes,
@@ -601,16 +743,16 @@ export function obtenerJugadorHub(escuelaId: string | null, id: string) {
 }
 
 /** Datos mínimos para control de acceso a la foto (serving y gestión). */
-export function obtenerJugadorParaFoto(escuelaId: string | null, id: string) {
-  const scope = escuelaId === null ? {} : { escuelaId };
+export function obtenerJugadorParaFoto(escuelaId: string, id: string) {
   return db.jugador.findFirst({
-    where: { id, ...scope },
+    where: { id, escuelaId },
     select: {
       id: true,
       escuelaId: true,
       categoriaId: true,
       padreUserId: true,
       cuentaUserId: true,
+      vinculoPorConfirmarDesde: true,
       fotoUrl: true,
       consentimientoFoto: true,
     },
@@ -618,31 +760,28 @@ export function obtenerJugadorParaFoto(escuelaId: string | null, id: string) {
 }
 
 export async function actualizarFotoJugador(
-  escuelaId: string | null,
+  escuelaId: string,
   id: string,
   fotoUrl: string,
 ) {
-  const scope = escuelaId === null ? {} : { escuelaId };
-  return db.jugador.updateMany({ where: { id, ...scope }, data: { fotoUrl } });
+  return db.jugador.updateMany({ where: { id, escuelaId }, data: { fotoUrl } });
 }
 
 export async function actualizarAvatarJugador(
-  escuelaId: string | null,
+  escuelaId: string,
   id: string,
   avatarConfig: string,
 ) {
-  const scope = escuelaId === null ? {} : { escuelaId };
-  return db.jugador.updateMany({ where: { id, ...scope }, data: { avatarConfig } });
+  return db.jugador.updateMany({ where: { id, escuelaId }, data: { avatarConfig } });
 }
 
 export async function actualizarConsentimientoJugador(
-  escuelaId: string | null,
+  escuelaId: string,
   id: string,
   consiente: boolean,
 ) {
-  const scope = escuelaId === null ? {} : { escuelaId };
   return db.jugador.updateMany({
-    where: { id, ...scope },
+    where: { id, escuelaId },
     data: {
       consentimientoFoto: consiente,
       consentimientoFotoFecha: consiente ? new Date() : null,

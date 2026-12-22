@@ -69,6 +69,22 @@ export function requireEscuela(ctx: AuthContext): string {
 }
 
 /**
+ * Escuela sobre la que este usuario puede consultar datos de un tenant: la suya, o
+ * (SUPER_ADMIN) la de su sesión de soporte activa. Es la escuela con la que un
+ * servicio acota la búsqueda de un recurso ANTES de leerlo, para que la consulta
+ * nunca quede sin filtro de tenant. Sin escuela (SUPER_ADMIN sin sesión de soporte)
+ * lanza `ForbiddenError`. No reemplaza a `assertTenant`, que sigue validando el
+ * recurso ya cargado.
+ */
+export function escuelaDeTrabajo(ctx: AuthContext): string {
+  if (ctx.rol === "SUPER_ADMIN") {
+    if (!ctx.soporte) throw new ForbiddenError("Abre una sesión de soporte.");
+    return ctx.soporte.escuelaId;
+  }
+  return requireEscuela(ctx);
+}
+
+/**
  * Acceso de soporte (ROL-SUPER-ADMIN.md M1). Cuando un SUPER_ADMIN escribe sobre
  * datos operativos de un tenant, debe justificarlo con un motivo (que luego se
  * audita). Sin motivo, la acción se rechaza: el cruce de tenant nunca es silencioso.

@@ -5,6 +5,7 @@ import { diaAFormatoLatino } from "@/lib/fecha-calendario";
 import { mayoresSubas } from "@/lib/informe-graficos";
 import { textoCambio } from "@/lib/informe-progreso";
 import { cn } from "@/lib/cn";
+import { ETIQUETA_PIE_HABIL } from "@/types";
 import type { CartaInformeDTO, InformeDTO } from "@/services/informe.service";
 
 /** Al imprimir, menos relleno y sin sombra para aprovechar la hoja. */
@@ -44,7 +45,8 @@ export function InformeProgreso({ informe }: { informe: InformeDTO }) {
             {jugador.nombre} {jugador.apellido}
           </h2>
           <p className="text-sm text-muted">
-            {jugador.categoriaNombre} · {jugador.posicion} · del{" "}
+            {jugador.categoriaNombre} · {jugador.posicion}
+            {jugador.pieHabil && ` · Pie hábil: ${ETIQUETA_PIE_HABIL[jugador.pieHabil]}`} · del{" "}
             {diaAFormatoLatino(informe.desde)} al {diaAFormatoLatino(informe.hasta)}
           </p>
           {subas.length > 0 && (

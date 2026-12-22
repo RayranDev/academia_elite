@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { POSICIONES, TIPOS_BLOQUEO, GENEROS } from "@/types";
+import { POSICIONES, TIPOS_BLOQUEO, GENEROS, PIES_HABILES } from "@/types";
 import { formatearNombre } from "@/lib/texto/formatear-nombre";
 import { textoSeguro } from "@/lib/validators/sanitizar";
 import { telefonoOpcional, PARENTESCOS } from "@/lib/validators/cuenta";
@@ -25,6 +25,10 @@ export const jugadorEditarSchema = z.object({
   // eso incluye retirar el dato (por eso `null`, no solo M/F/X).
   genero: z
     .union([z.literal(""), z.enum(GENEROS)])
+    .optional()
+    .transform((v) => (v === "" || v == null ? null : v)),
+  pieHabil: z
+    .union([z.literal(""), z.enum(PIES_HABILES)])
     .optional()
     .transform((v) => (v === "" || v == null ? null : v)),
 });
@@ -131,8 +135,9 @@ export const fichaMedicaSchema = z.object({
     .transform((v) => (v === "" || v == null ? null : v)),
   numeroDocumento: textoOpcional(30),
   // Datos de salud propiamente dichos (art. 5 Ley 1581): el servicio los
-  // descarta si `autorizaDatosSalud` viene en false, sin importar lo que
-  // llegue acá — el consentimiento es una regla de negocio, no de formato.
+  // descarta mientras la familia no los haya autorizado, sin importar lo que
+  // llegue acá — el consentimiento es una regla de negocio, no de formato. La
+  // autorización no es un campo de la ficha: solo la familia la otorga.
   eps: textoOpcional(80),
   rh: z
     .union([z.literal(""), z.enum(TIPOS_RH)])
@@ -153,10 +158,30 @@ export const fichaMedicaSchema = z.object({
     .optional()
     .transform((v) => (v === "" || v == null ? null : v)),
   autorizaTraslado: z.boolean(),
-  autorizaDatosSalud: z.boolean(),
+  /** Lo que había al abrir el formulario (`lib/ficha-huella`). */
+  huella: z.string().max(100),
 });
 
 export type FichaMedicaInput = z.infer<typeof fichaMedicaSchema>;
+
+/**
+ * Lo que la familia carga por su cuenta: ni el documento, ni el traslado, ni la
+ * autorización (esa tiene su propio camino, con sus propias reglas).
+ */
+export const fichaMedicaFamiliaSchema = fichaMedicaSchema.pick({
+  jugadorId: true,
+  eps: true,
+  rh: true,
+  alergias: true,
+  condicionesMedicas: true,
+  aptoMedicoVence: true,
+  contactoEmergenciaNombre: true,
+  contactoEmergenciaTelefono: true,
+  contactoEmergenciaParentesco: true,
+  huella: true,
+});
+
+export type FichaMedicaFamiliaInput = z.infer<typeof fichaMedicaFamiliaSchema>;
 
 export type JugadorEditarInput = z.infer<typeof jugadorEditarSchema>;
 export type DtEditarInput = z.infer<typeof dtEditarSchema>;

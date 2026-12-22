@@ -2,17 +2,22 @@ import { describe, it, expect } from "vitest";
 import { fichaMedicaSchema, TIPOS_DOCUMENTO, TIPOS_RH } from "@/lib/validators/gestion";
 
 // Validador de la ficha administrativa/médica (datos sensibles de salud,
-// HABEAS-DATA.md). El consentimiento (`autorizaDatosSalud`) es una regla de
-// NEGOCIO que aplica el servicio, no el validador — acá solo se prueba forma.
+// HABEAS-DATA.md). La autorización de salud es solo de la familia: la ficha de la
+// escuela ni siquiera la lleva. Acá solo se prueba forma.
 
 const base = {
   jugadorId: "jug_1",
   autorizaTraslado: false,
-  autorizaDatosSalud: false,
+  huella: "h",
 };
 
 describe("fichaMedicaSchema", () => {
-  it("acepta el mínimo: solo jugadorId y los dos booleanos", () => {
+  it("no admite otorgar la autorización de salud: se descarta si llega", () => {
+    const r = fichaMedicaSchema.safeParse({ ...base, autorizaDatosSalud: true });
+    expect(r.success && "autorizaDatosSalud" in r.data).toBe(false);
+  });
+
+  it("acepta el mínimo: jugadorId, traslado y la huella del formulario", () => {
     const r = fichaMedicaSchema.safeParse(base);
     expect(r.success).toBe(true);
     if (r.success) {
@@ -88,9 +93,9 @@ describe("fichaMedicaSchema", () => {
     ).toBe(false);
   });
 
-  it("exige los dos booleanos de autorización", () => {
-    const sinTraslado: Record<string, unknown> = { ...base };
-    delete sinTraslado.autorizaTraslado;
-    expect(fichaMedicaSchema.safeParse(sinTraslado).success).toBe(false);
+  it.each(["autorizaTraslado", "huella"])("exige %s", (campo) => {
+    const incompleta: Record<string, unknown> = { ...base };
+    delete incompleta[campo];
+    expect(fichaMedicaSchema.safeParse(incompleta).success).toBe(false);
   });
 });

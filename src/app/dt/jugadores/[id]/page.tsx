@@ -6,7 +6,10 @@ import { obtenerCredencialesFamiliaDt } from "@/services/gestion-jugadores.servi
 import { listarObservacionesJugadorDt } from "@/services/sesion.service";
 import { ResetPasswordButton } from "@/components/gestion/ResetPasswordButton";
 import { resetPasswordFamiliaDtAction } from "@/actions/gestion.actions";
-import { DomainError } from "@/lib/errors";
+import { DomainError, NotFoundError } from "@/lib/errors";
+import { obtenerFichaFisica } from "@/services/ficha-fisica.service";
+import { FichaFisica } from "@/components/ficha-fisica/FichaFisica";
+import { PieHabilForm } from "@/components/ficha-fisica/PieHabilForm";
 import { PlayerCard } from "@/components/cards/PlayerCard";
 import { HistoriaCarta } from "@/components/cards/HistoriaCarta";
 import { EvolutionChart } from "@/components/charts/EvolutionChart";
@@ -18,7 +21,7 @@ import { FechaCalendario } from "@/components/ui/FechaCalendario";
 import { aptoVencido } from "@/lib/fecha-calendario";
 import { ETIQUETA_TIPO } from "@/components/calendar/tipos";
 import { ObjetivoForm } from "@/components/dt/ObjetivoForm";
-import { ETIQUETA_GENERO } from "@/types";
+import { ETIQUETA_GENERO, ETIQUETA_PIE_HABIL } from "@/types";
 
 export default async function JugadorDetallePage({
   params,
@@ -31,11 +34,17 @@ export default async function JugadorDetallePage({
   let detalle;
   let credenciales: { email: string | null; bloqueado: boolean };
   let observaciones;
+  let fisico;
   try {
-    [detalle, credenciales, observaciones] = await Promise.all([
+    [detalle, credenciales, observaciones, fisico] = await Promise.all([
       obtenerDetalleJugadorDt(ctx, id),
       obtenerCredencialesFamiliaDt(ctx, id),
       listarObservacionesJugadorDt(ctx, id),
+      // Un jugador eliminado conserva su página pero no su ficha física.
+      obtenerFichaFisica(ctx, id).catch((e: unknown) => {
+        if (e instanceof NotFoundError) return null;
+        throw e;
+      }),
     ]);
   } catch (e) {
     if (e instanceof DomainError) notFound();
@@ -63,6 +72,7 @@ export default async function JugadorDetallePage({
                 {ETIQUETA_GENERO[detalle.genero]} ·{" "}
               </>
             )}
+            {detalle.pieHabil && <>Pie hábil: {ETIQUETA_PIE_HABIL[detalle.pieHabil]} · </>}
             <Badge tono={detalle.estado === "ACTIVO" ? "pitch" : "neutral"}>
               {detalle.estado}
             </Badge>
@@ -146,6 +156,16 @@ export default async function JugadorDetallePage({
       </Card>
 
       <FichaEmergencia ficha={detalle.fichaEmergencia} />
+
+      {fisico && (
+        <Card className="max-w-xl p-4 sm:p-6">
+          <h2 className="mb-3 text-lg font-bold">Físico y lesiones</h2>
+          <div className="space-y-4">
+            <PieHabilForm jugadorId={detalle.id} pieHabil={fisico.pieHabil} />
+            <FichaFisica ficha={fisico} vista="personal" />
+          </div>
+        </Card>
+      )}
 
       <Card className="max-w-xl">
         <h2 className="mb-3 text-lg font-bold">Observaciones del jugador</h2>

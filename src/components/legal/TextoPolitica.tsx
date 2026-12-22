@@ -60,11 +60,17 @@ export function TextoPolitica() {
           </li>
           <li>
             <b>Del menor (jugador):</b> nombre, apellido, fecha de nacimiento,
-            género (opcional), posición, categoría y dorsal.
+            género (opcional), posición, pie hábil (opcional), categoría y dorsal.
           </li>
           <li>
             <b>Dato sensible del menor:</b> su fotografía o imagen (protección
             reforzada, ver punto 4).
+          </li>
+          <li>
+            <b>Datos de salud del menor (sensibles y opcionales):</b> EPS, tipo de
+            sangre, alergias, condiciones médicas, vencimiento del apto médico,
+            historial de estatura y peso con su fecha, e historial de lesiones
+            (zona del cuerpo, descripción breve y fechas).
           </li>
           <li>
             <b>Datos deportivos del menor:</b> medidas físicas, técnicas y de
@@ -73,6 +79,16 @@ export function TextoPolitica() {
           <li>
             <b>Cuenta y seguridad:</b> email, contraseña (guardada cifrada con
             hash), rol y registros de auditoría.
+          </li>
+          <li>
+            <b>Cookies técnicas:</b> la de sesión, que mantiene tu ingreso y se
+            borra al cerrar sesión, y una cookie firmada de 30 días (
+            <span className="font-mono">ae_prueba_clave</span>) que se guarda
+            en este navegador cuando te registras para vincularte a un jugador
+            que ya existe y cuando recuperas la contraseña de una cuenta cuyo
+            vínculo la escuela rechazó. Sirve para que puedas reintentar el
+            vínculo sin bloqueos y no contiene datos legibles. No usamos
+            cookies de publicidad ni de seguimiento.
           </li>
         </ul>
       </Seccion>
@@ -114,7 +130,45 @@ export function TextoPolitica() {
             <b>revocable en cualquier momento</b>: al revocarla, la foto se oculta
             al instante y la carta vuelve al avatar.
           </li>
+          <li>
+            Los <b>datos de salud</b> requieren una autorización específica y
+            voluntaria: sin ella no se registran ni se muestran. La familia la
+            otorga y la retira desde su perfil (para otorgarla, ver o editar esos
+            datos desde la cuenta de familia debe tener el correo verificado). La
+            escuela y su personal no pueden otorgar esa autorización.
+          </li>
+          <li>
+            Con esa autorización, los datos de salud los pueden registrar la
+            familia y el personal de la escuela; cada registro de estatura, peso
+            y lesiones indica si lo cargó la familia o la escuela. La dirección
+            de la escuela ve todo; los entrenadores de la categoría del menor,
+            solo alergias, apto médico, estatura, peso y lesiones. El equipo de
+            la plataforma solo accede en una sesión de soporte para esa escuela,
+            con motivo y registro. No aparecen en informes ni planillas
+            descargables y no se hace con ellos ninguna interpretación médica.
+            Si la autorización se retira, se ocultan.
+          </li>
           <li>No existe canal de mensajería directa entre adultos y menores.</li>
+        </ul>
+        <p>
+          <b>Condiciones de las cuentas de familia.</b> Solo puede crearlas el
+          padre, la madre o el representante legal del menor:
+        </p>
+        <ul className="list-disc space-y-1 pl-5">
+          <li>
+            Al registrarse lo declara. Declarar algo falso puede tener
+            consecuencias legales.
+          </li>
+          <li>
+            Quien se vincula a un jugador que la escuela ya tenía registrado no ve
+            nada de él hasta que la dirección de la escuela confirme el vínculo.
+          </li>
+          <li>
+            La escuela puede pedir pruebas y rechazar una solicitud de vínculo que
+            aún no ha confirmado. Para confirmarla, el correo de la cuenta debe
+            estar verificado. Una cuenta con datos falsos puede ser desactivada.
+          </li>
+          <li>Cada persona usa su propia cuenta y cuida su contraseña.</li>
         </ul>
       </Seccion>
 
@@ -162,14 +216,17 @@ export function TextoPolitica() {
 
       <Seccion titulo="9. Autorización">
         <p className="rounded-lg border border-subtle bg-surface-2 px-4 py-3 text-foreground">
-          «Autorizo de manera previa, expresa e informada a{" "}
+          «Declaro que soy el padre, la madre o el representante legal del menor.
+          Autorizo de manera previa, expresa e informada a{" "}
           <Dato>[Razón social]</Dato> para tratar mis datos personales y, en mi
           calidad de representante legal, los de mi hijo(a) menor de edad, con las
           finalidades descritas en esta Política. Declaro que se me informó sobre
           mis derechos como titular (conocer, actualizar, rectificar, revocar y
           suprimir) y el canal para ejercerlos. La autorización para el uso de{" "}
           <b>fotografías</b> del menor es opcional y puedo otorgarla o revocarla en
-          cualquier momento desde la plataforma.»
+          cualquier momento desde la plataforma. La autorización para tratar los{" "}
+          <b>datos de salud</b> del menor también es opcional y se otorga y retira
+          por separado.»
         </p>
       </Seccion>
 

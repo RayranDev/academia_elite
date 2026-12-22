@@ -14,6 +14,7 @@ import { MEDIOS_PAGO } from "@/lib/validators/membresia";
 import { CONCEPTOS_SISTEMA } from "@/lib/validators/concepto-cobro";
 import { periodoDe } from "@/lib/cobranza";
 import { aHoraEscuela } from "./seed-utils";
+import { sembrarFichaFisica } from "./seed-ficha-fisica";
 import type { Posicion } from "@/types";
 
 /**
@@ -237,9 +238,26 @@ export async function crearAcademiaElite(
         parentescoAcudiente: esFamilia ? "Padre" : null,
         consentimientoFoto: def.consent ?? false,
         consentimientoFotoFecha: def.consent ? new Date() : null,
+        autorizaDatosSalud: esFamilia,
+        autorizacionDatosSaludEn: esFamilia ? new Date() : null,
+        saludDecididaPorFamiliaEn: esFamilia ? new Date() : null,
+        pieHabil: esFamilia ? "IZQUIERDO" : null,
       },
     });
     creados.push({ id: j.id, def });
+    if (esFamilia) {
+      await sembrarFichaFisica(db, {
+        escuelaId: escuela.id,
+        jugadorId: j.id,
+        registradaPorId: dtUser.id,
+        mediciones: [
+          [200, 161, 48],
+          [100, 163.5, 50.5],
+          [15, 165, 52],
+        ],
+        lesion: { zona: "MUSLO", descripcion: "Contractura después de un partido", inicio: 60, regreso: 48 },
+      });
+    }
   }
 
   // 6) Evaluaciones (2 por jugador activo, progresión) → cartas y ranking

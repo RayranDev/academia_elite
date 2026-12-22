@@ -21,6 +21,8 @@ model User {
   id                  String         @id @default(cuid())
   email               String         @unique
   passwordHash        String
+  // Recibió una contraseña temporal: no entra a nada hasta poner la suya.
+  debeCambiarClave    Boolean        @default(false)
   nombre              String
   rol                 String // enum: SUPER_ADMIN | ESCUELA_ADMIN | DT | JUGADOR
   telefono            String? // contacto de la familia (nómina / emergencias)
@@ -51,6 +53,12 @@ model User {
   // registrarse (art. 6 Ley 1581 — autorización conservada con fecha y versión).
   terminosAceptadosEn DateTime?
   terminosVersion     String?
+  // Declaró ser padre, madre o representante legal al registrar o vincular.
+  declaracionAcudienteEn      DateTime?
+  declaracionAcudienteVersion String?
+  // La escuela le rechazó el vínculo y la cuenta quedó desactivada SOLO por eso:
+  // puede volver a intentar desde el registro. Se borra al reactivarla.
+  desactivadaPorRechazoEn     DateTime?
   // Bloqueo de acceso (familias): lo gestionan Escuela y Súper Admin.
   bloqueado           Boolean        @default(false)
   bloqueoTipo         String? // enum: PAGO | COMPORTAMIENTO | CONTACTA_DT | PERSONALIZADO
@@ -237,6 +245,8 @@ model Jugador {
   genero                       String? // enum: M | F | X
   parentescoAcudiente          String? // relación del acudiente (Madre, Padre, Tío…)
   posicion                     String // enum: POR | DEF | MED | DEL
+  // Dato deportivo, OPCIONAL. No es dato de salud: no depende de `autorizaDatosSalud`.
+  pieHabil                     String? // enum: DERECHO | IZQUIERDO | AMBOS
   dorsal                       Int?
   estado                       String               @default("PENDIENTE") // enum: PENDIENTE | ACTIVO | INACTIVO
   fotoUrl                      String?
@@ -251,6 +261,13 @@ model Jugador {
   numeroDocumento              String?
   autorizaDatosSalud           Boolean              @default(false)
   autorizacionDatosSaludEn     DateTime?
+  // Última vez que la FAMILIA otorgó o revocó la autorización. Solo la familia
+  // autoriza: sin este valor, `autorizaDatosSalud` no vale (ver
+  // src/lib/salud-autorizacion.ts).
+  saludDecididaPorFamiliaEn    DateTime?
+  // La cuenta del acudiente reclamó un jugador que ya existía y la escuela aún no
+  // lo confirma: mientras tenga valor no ve nada de él (src/lib/vinculo.ts).
+  vinculoPorConfirmarDesde     DateTime?
   eps                          String?
   rh                           String?
   alergias                     String?
@@ -278,9 +295,48 @@ model Jugador {
   menBonus                     Float                @default(0)
   menBonusActualizado          DateTime?
   createdAt                    DateTime             @default(now())
+  mediciones                   MedicionCorporal[]
+  lesiones                     LesionJugador[]
 
   @@index([escuelaId, categoriaId])
   @@index([padreUserId])
+}
+
+// Historial de estatura y peso: una fila por día de medición, para seguir el
+// crecimiento. Dato de SALUD: solo se escribe y se muestra con
+// `Jugador.autorizaDatosSalud` (HABEAS-DATA.md). Sin IMC ni interpretación.
+model MedicionCorporal {
+  id              String   @id @default(cuid())
+  escuelaId       String
+  jugadorId       String
+  jugador         Jugador  @relation(fields: [jugadorId], references: [id])
+  fecha           DateTime // día de almanaque (medianoche UTC)
+  estaturaCm      Float?
+  pesoKg          Float?
+  porFamilia      Boolean  @default(false) // la cargó la familia, no la escuela
+  registradaPorId String
+  createdAt       DateTime @default(now())
+
+  @@unique([jugadorId, fecha])
+  @@index([escuelaId, jugadorId])
+}
+
+// Historial de lesiones. Dato de SALUD, mismo consentimiento que MedicionCorporal.
+// Sin `fechaRegreso` la lesión está activa.
+model LesionJugador {
+  id              String    @id @default(cuid())
+  escuelaId       String
+  jugadorId       String
+  jugador         Jugador   @relation(fields: [jugadorId], references: [id])
+  zona            String // enum: ZONAS_LESION (src/types)
+  descripcion     String
+  fechaInicio     DateTime // día de almanaque (medianoche UTC)
+  fechaRegreso    DateTime? // día de almanaque; null = activa
+  porFamilia      Boolean   @default(false) // la cargó la familia, no la escuela
+  registradaPorId String
+  createdAt       DateTime  @default(now())
+
+  @@index([escuelaId, jugadorId, fechaInicio])
 }
 
 model CodigoInvitacion {

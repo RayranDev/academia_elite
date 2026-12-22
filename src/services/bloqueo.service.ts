@@ -1,7 +1,9 @@
 import type { AuthContext } from "@/lib/auth/context";
+import { cuentasDelJugador } from "@/lib/vinculo";
 import {
   requireRole,
   assertTenant,
+  escuelaDeTrabajo,
   assertMotivoSoporte,
   assertSoportePuedeEscribir,
 } from "@/lib/auth/guards";
@@ -18,16 +20,10 @@ import { TIPOS_BLOQUEO, type TipoBloqueo } from "@/types";
 
 async function cargarVinculos(ctx: AuthContext, jugadorId: string) {
   requireRole(ctx, ["ESCUELA_ADMIN", "SUPER_ADMIN"]);
-  const jugador = await obtenerJugadorParaFoto(ctx.escuelaId, jugadorId);
+  const jugador = await obtenerJugadorParaFoto(escuelaDeTrabajo(ctx), jugadorId);
   if (!jugador) throw new NotFoundError("Jugador no encontrado.");
   assertTenant(ctx, jugador.escuelaId);
-  const userIds = [
-    ...new Set(
-      [jugador.padreUserId, jugador.cuentaUserId].filter(
-        (v): v is string => !!v,
-      ),
-    ),
-  ];
+  const userIds = cuentasDelJugador(jugador);
   if (userIds.length === 0) {
     throw new ValidationError("Este jugador no tiene cuenta de familia vinculada.");
   }

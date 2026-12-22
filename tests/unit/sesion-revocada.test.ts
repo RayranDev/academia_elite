@@ -36,6 +36,7 @@ import { huellaDePassword } from "@/lib/auth/huella-password";
 import {
   getAuthContext,
   requireAuthContext,
+  requireCambioDeClave,
   requirePanelUser,
 } from "@/lib/auth/session";
 
@@ -54,13 +55,23 @@ function sesion(
   };
 }
 
-function estado(parcial: Partial<{ activo: boolean; bloqueado: boolean; rol: string; huellaPassword: string }> = {}) {
+function estado(
+  parcial: Partial<{
+    activo: boolean;
+    bloqueado: boolean;
+    rol: string;
+    huellaPassword: string;
+    debeCambiarClave: boolean;
+    vinculoEnEspera: boolean;
+  }> = {},
+) {
   return {
     activo: true,
     escuelaActiva: true,
     bloqueado: false,
     rol: "ESCUELA_ADMIN",
     huellaPassword: HUELLA,
+    debeCambiarClave: false,
     ...parcial,
   };
 }
@@ -167,6 +178,81 @@ describe("requirePanelUser", () => {
 
   it("otro rol sigue yendo a su propio panel", async () => {
     await expect(requirePanelUser("DT")).rejects.toThrow("REDIRECT:/escuela");
+  });
+});
+
+describe("contraseña temporal: hasta cambiarla no se entra a nada", () => {
+  beforeEach(() => {
+    obtenerEstadoDeSesion.mockResolvedValue(estado({ debeCambiarClave: true }));
+  });
+
+  it("los route handlers de /api la tratan como sin sesión", async () => {
+    await expect(getAuthContext()).resolves.toBeNull();
+  });
+
+  it("páginas, acciones y paneles van a cambiarla", async () => {
+    await expect(requireAuthContext()).rejects.toThrow("REDIRECT:/cambiar-clave");
+    await expect(requireAuthContext({ permitirBloqueado: true })).rejects.toThrow(
+      "REDIRECT:/cambiar-clave",
+    );
+    await expect(requirePanelUser("ESCUELA_ADMIN")).rejects.toThrow("REDIRECT:/cambiar-clave");
+  });
+
+  it("solo pasa la acción que la cambia, aun con la familia bloqueada", async () => {
+    auth.mockResolvedValue(sesion({ rol: "JUGADOR" }));
+    obtenerEstadoDeSesion.mockResolvedValue(
+      estado({ rol: "JUGADOR", bloqueado: true, debeCambiarClave: true }),
+    );
+    await expect(
+      requireAuthContext({ permitirClaveTemporal: true }),
+    ).resolves.toMatchObject({ userId: "u1", rol: "JUGADOR" });
+    await expect(requireCambioDeClave()).resolves.toMatchObject({ userId: "u1" });
+  });
+
+  it("una sesión revocada tampoco pasa por ahí", async () => {
+    auth.mockResolvedValue(sesion({ huellaPassword: undefined }));
+    await expect(requireCambioDeClave()).rejects.toThrow("REDIRECT:/api/salir");
+  });
+
+  it("quien ya la cambió no ve la pantalla", async () => {
+    obtenerEstadoDeSesion.mockResolvedValue(estado());
+    await expect(requireCambioDeClave()).rejects.toThrow("REDIRECT:/escuela");
+  });
+});
+
+describe("vínculo por confirmar: la cuenta no entra a nada del jugador", () => {
+  beforeEach(() => {
+    auth.mockResolvedValue(sesion({ rol: "JUGADOR" }));
+    obtenerEstadoDeSesion.mockResolvedValue(estado({ rol: "JUGADOR", vinculoEnEspera: true }));
+  });
+
+  it("los route handlers de /api (foto, exportaciones) la tratan como sin sesión", async () => {
+    await expect(getAuthContext()).resolves.toBeNull();
+  });
+
+  it("páginas, acciones y paneles van a la pantalla de espera, sin excepciones heredadas", async () => {
+    const DESTINO = "REDIRECT:/esperando-confirmacion";
+    await expect(requireAuthContext()).rejects.toThrow(DESTINO);
+    await expect(requireAuthContext({ permitirBloqueado: true })).rejects.toThrow(DESTINO);
+    await expect(requireAuthContext({ permitirClaveTemporal: true })).rejects.toThrow(DESTINO);
+    await expect(requirePanelUser("JUGADOR")).rejects.toThrow(DESTINO);
+    await expect(requirePanelUser("JUGADOR", { permitirBloqueado: true })).rejects.toThrow(DESTINO);
+  });
+
+  it("solo pasa lo que pide dejarla pasar: la propia cuenta", async () => {
+    await expect(
+      requireAuthContext({ permitirVinculoPendiente: true }),
+    ).resolves.toMatchObject({ userId: "u1", rol: "JUGADOR" });
+  });
+
+  it("cambiar la contraseña temporal va primero", async () => {
+    obtenerEstadoDeSesion.mockResolvedValue(
+      estado({ rol: "JUGADOR", vinculoEnEspera: true, debeCambiarClave: true }),
+    );
+    await expect(requireAuthContext()).rejects.toThrow("REDIRECT:/cambiar-clave");
+    await expect(
+      requireAuthContext({ permitirClaveTemporal: true, permitirVinculoPendiente: true }),
+    ).resolves.toMatchObject({ userId: "u1" });
   });
 });
 

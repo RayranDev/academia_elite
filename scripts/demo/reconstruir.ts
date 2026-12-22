@@ -149,6 +149,8 @@ async function main() {
       await tx.asistencia.deleteMany({ where: { escuelaId } });
       await tx.evento.deleteMany({ where: { escuelaId } });
       await tx.codigoInvitacion.deleteMany({ where: { escuelaId } });
+      await tx.medicionCorporal.deleteMany({ where: { escuelaId } });
+      await tx.lesionJugador.deleteMany({ where: { escuelaId } });
       await tx.jugador.deleteMany({ where: { escuelaId } });
       await tx.categoriaRangoFisico.deleteMany({ where: { escuelaId } });
       await tx.entrenadorCategoria.deleteMany({ where: { entrenador: { escuelaId } } });

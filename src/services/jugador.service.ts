@@ -15,10 +15,12 @@ import { cuotasImpagasDeJugadores } from "@/repositories/membresia.repository";
 import { aPlayerCardData } from "@/lib/mappers/player-card";
 import { parseAvatarConfig } from "@/lib/avatar/config";
 import { aGenero } from "@/lib/mappers/genero";
+import { aPieHabil } from "@/lib/mappers/pie-habil";
 import { aHistoriaCarta, type HistoriaCartaItemDTO } from "@/lib/mappers/historia-carta";
 import { evaluacionVencida } from "@/lib/evaluacion";
+import { saludAutorizada } from "@/lib/salud-autorizacion";
 import { estadoCuenta, type CuotaParaDeuda } from "@/lib/cobranza";
-import type { PlayerCardData, Posicion, Genero } from "@/types";
+import type { PlayerCardData, Posicion, Genero, PieHabil } from "@/types";
 import type { EvolucionPunto } from "@/services/hub-jugador.service";
 
 /**
@@ -199,6 +201,7 @@ export interface DetalleJugadorDTO {
   dorsal: number | null;
   /** Alimenta el avatar de la carta que se dibuja al terminar de evaluar. */
   genero: Genero | null;
+  pieHabil: PieHabil | null;
   /** Retrato para esa misma carta: también sirve en la primera evaluación. */
   retrato: Pick<PlayerCardData, "fotoUrl" | "avatarConfig">;
   categoriaNombre: string;
@@ -215,7 +218,7 @@ export interface DetalleJugadorDTO {
    * Subconjunto de la ficha médica que el DT necesita en cancha: contacto de
    * emergencia y alergias/apto médico, nunca documento ni EPS (frontera de
    * acceso del DT — HABEAS-DATA.md). Alergias y apto médico son datos de
-   * salud: solo viajan si `autorizaDatosSalud` está activo. El contacto de
+   * salud: solo viajan si la familia los autorizó. El contacto de
    * emergencia no es dato de salud, así que no depende de ese consentimiento.
    */
   fichaEmergencia: {
@@ -265,6 +268,7 @@ export async function obtenerDetalleJugadorDt(
     posicion: jugador.posicion as Posicion,
     dorsal: jugador.dorsal,
     genero: aGenero(jugador.genero),
+    pieHabil: aPieHabil(jugador.pieHabil),
     retrato: {
       fotoUrl: fotoCartaUrl(jugador),
       avatarConfig: parseAvatarConfig(jugador.avatarConfig),
@@ -285,8 +289,8 @@ export async function obtenerDetalleJugadorDt(
       contactoEmergenciaTelefono: jugador.contactoEmergenciaTelefono,
       contactoEmergenciaParentesco: jugador.contactoEmergenciaParentesco,
       autorizaTraslado: jugador.autorizaTraslado,
-      alergias: jugador.autorizaDatosSalud ? jugador.alergias : null,
-      aptoMedicoVence: jugador.autorizaDatosSalud
+      alergias: saludAutorizada(jugador) ? jugador.alergias : null,
+      aptoMedicoVence: saludAutorizada(jugador)
         ? (jugador.aptoMedicoVence?.toISOString() ?? null)
         : null,
     },

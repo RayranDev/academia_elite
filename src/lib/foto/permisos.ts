@@ -1,6 +1,7 @@
 import type { AuthContext } from "@/lib/auth/context";
 import { assertTenant } from "@/lib/auth/guards";
 import { DomainError } from "@/lib/errors";
+import { esDeLaCuenta, type VinculosDelJugador } from "@/lib/vinculo";
 
 // Permiso puro para servir/gestionar la foto de un jugador. Vive aparte de
 // `foto.service.ts` a propósito: ese módulo arrastra `sharp` (procesamiento de
@@ -15,12 +16,7 @@ import { DomainError } from "@/lib/errors";
  */
 export function puedeVerFoto(
   ctx: AuthContext,
-  jugador: {
-    escuelaId: string;
-    padreUserId: string | null;
-    cuentaUserId: string | null;
-    consentimientoFoto: boolean;
-  },
+  jugador: VinculosDelJugador & { escuelaId: string; consentimientoFoto: boolean },
 ): boolean {
   try {
     assertTenant(ctx, jugador.escuelaId);
@@ -38,9 +34,6 @@ export function puedeVerFoto(
 }
 
 /** ¿El usuario es el responsable (padre/tutor) del jugador? */
-export function esResponsable(
-  ctx: AuthContext,
-  jugador: { padreUserId: string | null; cuentaUserId: string | null },
-): boolean {
-  return ctx.userId === jugador.padreUserId || ctx.userId === jugador.cuentaUserId;
+export function esResponsable(ctx: AuthContext, jugador: VinculosDelJugador): boolean {
+  return esDeLaCuenta(ctx.userId, jugador);
 }

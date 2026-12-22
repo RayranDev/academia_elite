@@ -2,6 +2,9 @@ import Link from "next/link";
 import { CalendarClock, Newspaper, LineChart, History, Trophy, TrendingUp } from "lucide-react";
 import { requireAuthContext } from "@/lib/auth/session";
 import { obtenerHub, type HubDTO } from "@/services/hub-jugador.service";
+import { listarSaludPorAutorizar } from "@/services/salud-familia.service";
+import { obtenerMiEsperaDeVinculo } from "@/services/vinculo.service";
+import { AvisoAutorizarSalud } from "@/components/jugador/AvisoAutorizarSalud";
 import { DomainError } from "@/lib/errors";
 import { HubHero } from "@/components/jugador/HubHero";
 import { ObjetivosList } from "@/components/jugador/ObjetivosList";
@@ -14,26 +17,46 @@ import { FechaLocal } from "@/components/ui/FechaLocal";
 import { NoticiasList } from "@/components/jugador/NoticiasList";
 import { Card } from "@/components/ui/Card";
 
-async function cargarHub(): Promise<HubDTO | null> {
+/** Aviso de un segundo vínculo sin confirmar: solo el código que escribió la cuenta. */
+function AvisoVinculoEnEspera({ codigos }: { codigos: string[] }) {
+  return (
+    <p className="rounded-lg border border-info/40 bg-info/10 px-4 py-3 text-sm">
+      La escuela todavía no confirma tu vínculo con el jugador
+      {codigos.length > 0 ? ` de código ${codigos.join(", ")}` : ""}. Hasta entonces
+      no verás nada suyo.
+    </p>
+  );
+}
+
+async function cargarHub() {
   const ctx = await requireAuthContext();
+  const espera = await obtenerMiEsperaDeVinculo(ctx);
   try {
-    return await obtenerHub(ctx);
+    const [hub, porAutorizar] = await Promise.all([
+      obtenerHub(ctx),
+      listarSaludPorAutorizar(ctx),
+    ]);
+    return { espera, hub, porAutorizar };
   } catch (e) {
-    if (e instanceof DomainError) return null;
+    if (e instanceof DomainError) return { espera, hub: null, porAutorizar: [] };
     throw e;
   }
 }
 
 export default async function JugadorHubPage() {
-  const hub = await cargarHub();
+  const { espera, hub, porAutorizar } = await cargarHub();
+  const avisoEspera = espera && <AvisoVinculoEnEspera codigos={espera.codigos} />;
   if (!hub) {
     return (
-      <Card>
-        <p className="text-muted">
-          Aún no hay un jugador vinculado a tu cuenta o no fue aprobado todavía.
-          Cuando el entrenador apruebe la solicitud, aquí verás su carta.
-        </p>
-      </Card>
+      <div className="space-y-4">
+        {avisoEspera}
+        <Card>
+          <p className="text-muted">
+            Aún no hay un jugador vinculado a tu cuenta o no fue aprobado todavía.
+            Cuando el entrenador apruebe la solicitud, aquí verás su carta.
+          </p>
+        </Card>
+      </div>
     );
   }
 
@@ -49,6 +72,9 @@ export default async function JugadorHubPage() {
       <h1 className="text-3xl font-display italic uppercase">
         Carrera de {hub.nombre}
       </h1>
+
+      {avisoEspera}
+      <AvisoAutorizarSalud pendientes={porAutorizar} />
 
       <div className="grid gap-6 lg:grid-cols-[auto_1fr]">
         {hub.card && (

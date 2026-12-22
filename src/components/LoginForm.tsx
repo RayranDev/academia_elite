@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useState, startTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Eye, EyeOff } from "lucide-react";
@@ -14,9 +14,11 @@ const input =
 export function LoginForm({
   expirada = false,
   claveCambiada = false,
+  correoVerificado = false,
 }: {
   expirada?: boolean;
   claveCambiada?: boolean;
+  correoVerificado?: boolean;
 }) {
   const router = useRouter();
   const [verPass, setVerPass] = useState(false);
@@ -26,6 +28,14 @@ export function LoginForm({
   >(loginAction, undefined);
 
   const entrando = state?.ok === true;
+
+  // Envío sin reiniciar el formulario: con `<form action>` React 19 borraría el correo
+  // escrito tras un error de credenciales (AGENTS.md §5).
+  function enviar(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const datos = new FormData(e.currentTarget);
+    startTransition(() => action(datos));
+  }
 
   // Tras un login correcto, deja ver la animación de entrada y navega al panel.
   useEffect(() => {
@@ -69,13 +79,20 @@ export function LoginForm({
             sesión con la contraseña nueva.
           </p>
         )}
+        {correoVerificado && (
+          <p className="mb-4 rounded-lg border border-info/40 bg-info/10 px-3 py-2 text-sm text-info">
+            Tu correo quedó verificado y creaste una contraseña nueva: cerramos
+            tus otras sesiones por seguridad. Inicia sesión con la contraseña
+            nueva.
+          </p>
+        )}
         {expirada && (
           <p className="mb-4 rounded-lg border border-info/40 bg-info/10 px-3 py-2 text-sm text-info">
             Tu sesión expiró o ya no es válida. Inicia sesión de nuevo.
           </p>
         )}
 
-        <form action={action} className="space-y-4">
+        <form action={action} onSubmit={enviar} className="space-y-4">
           <div>
             <label htmlFor="email" className="mb-1 block text-sm font-medium text-muted">
               Email

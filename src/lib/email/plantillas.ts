@@ -92,11 +92,11 @@ export function verificacion(nombre: string, codigo: string): Plantilla {
     subject: `${codigo} — Verifica tu correo — Academia Élite`,
     html: layout(
       `Hola ${escapar(nombre)}, confirma tu correo`,
-      `<p>Gracias por registrarte. Ingresa este código en la app para confirmar que este correo es tuyo (vence en 48 horas):</p>
+      `<p>Gracias por registrarte. Ingresa este código en la app para confirmar que este correo es tuyo y crear una contraseña nueva (vence en 48 horas):</p>
        ${bloqueCodigo(codigo)}
        <p style="color:#9ca3af;">Si no fuiste tú, ignora este correo.</p>`,
     ),
-    text: `Hola ${nombre}, verifica tu correo en Academia Élite.\nTu código es: ${codigo}\n(Vence en 48 horas.)`,
+    text: `Hola ${nombre}, verifica tu correo en Academia Élite.\nTu código es: ${codigo}\nAl ingresarlo crearás una contraseña nueva. (Vence en 48 horas.)`,
   };
 }
 

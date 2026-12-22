@@ -100,7 +100,7 @@ export async function actualizarFichaMedicaAction(
       contactoEmergenciaTelefono: formData.get("contactoEmergenciaTelefono") ?? "",
       contactoEmergenciaParentesco: formData.get("contactoEmergenciaParentesco") ?? "",
       autorizaTraslado: formData.get("autorizaTraslado") === "on",
-      autorizaDatosSalud: formData.get("autorizaDatosSalud") === "on",
+      huella: formData.get("huella") ?? "",
     });
     if (!parsed.success) {
       throw new ValidationError(parsed.error.issues[0]?.message ?? "Datos inválidos.");
@@ -129,6 +129,7 @@ export async function editarJugadorAction(
       dorsal: formData.get("dorsal") ?? "",
       categoriaId: formData.get("categoriaId"),
       genero: formData.get("genero") ?? "",
+      pieHabil: formData.get("pieHabil") ?? "",
     });
     if (!parsed.success) {
       throw new ValidationError(parsed.error.issues[0]?.message ?? "Datos inválidos.");
@@ -384,9 +385,9 @@ export async function resetPasswordDtAction(
 }
 
 export async function editarUsuarioAction(
-  _prev: ActionResult | undefined,
+  _prev: ActionResult<{ reactivada: boolean }> | undefined,
   formData: FormData,
-): Promise<ActionResult> {
+): Promise<ActionResult<{ reactivada: boolean }>> {
   try {
     const ctx = await requireAuthContext();
     const parsed = usuarioEditarSchema.safeParse({
@@ -398,9 +399,9 @@ export async function editarUsuarioAction(
     if (!parsed.success) {
       throw new ValidationError(parsed.error.issues[0]?.message ?? "Datos inválidos.");
     }
-    await editarUsuarioAdmin(ctx, parsed.data);
+    const resultado = await editarUsuarioAdmin(ctx, parsed.data);
     revalidatePath("/admin/usuarios");
-    return { ok: true };
+    return { ok: true, data: resultado };
   } catch (e) {
     return mapError(e);
   }
@@ -455,7 +456,12 @@ export async function cambiarMiPasswordAction(
   formData: FormData,
 ): Promise<ActionResult> {
   try {
-    const ctx = await requireAuthContext();
+    // Única acción abierta a quien todavía tiene la contraseña temporal; quien
+    // espera la confirmación de la escuela también gestiona su propia cuenta.
+    const ctx = await requireAuthContext({
+      permitirClaveTemporal: true,
+      permitirVinculoPendiente: true,
+    });
     const limite = await rateLimit(`cambiopw:${ctx.userId}`, 5, 60 * 60 * 1000);
     if (!limite.ok) throw new ValidationError("Demasiados intentos. Espera un momento.");
     const parsed = cambiarPasswordSchema.safeParse({

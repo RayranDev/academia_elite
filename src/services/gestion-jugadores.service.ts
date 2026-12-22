@@ -2,6 +2,7 @@ import type { AuthContext } from "@/lib/auth/context";
 import {
   requireRole,
   assertTenant,
+  escuelaDeTrabajo,
   requireEscuela,
   assertMotivoSoporte,
   assertSoportePuedeEscribir,
@@ -20,6 +21,7 @@ import {
 } from "@/repositories/jugador.repository";
 import { contarCategoriasDeEscuela } from "@/repositories/categoria.repository";
 import { restablecerPasswordDeFamilia } from "@/repositories/user.repository";
+import { listarCategoriasDeLaCuenta } from "@/repositories/vinculo.repository";
 import { invalidarTokensDe } from "@/repositories/token-auth.repository";
 import { cuotasImpagasDeJugadores } from "@/repositories/membresia.repository";
 import { categoriasDelDt } from "@/services/dt-scope";
@@ -27,9 +29,16 @@ import { registrarAuditoria } from "@/services/audit.service";
 import { hashPassword, generarPasswordTemporal } from "@/lib/auth/password";
 import { estadoCuenta, type CuotaParaDeuda } from "@/lib/cobranza";
 import type { JugadorEditarInput, FichaMedicaInput } from "@/lib/validators/gestion";
-import type { Posicion, Genero } from "@/types";
+import type { Posicion, Genero, PieHabil } from "@/types";
 import { aGenero } from "@/lib/mappers/genero";
+import { aPieHabil } from "@/lib/mappers/pie-habil";
 import { inicioDelDiaEscuela } from "@/lib/fecha-calendario";
+import { huellaDeFicha, valoresEditables } from "@/lib/ficha-huella";
+import {
+  DONDE_SALUD_AUTORIZADA,
+  registroDeEscuelaSinEfecto,
+  saludAutorizada,
+} from "@/lib/salud-autorizacion";
 
 // Gestión de jugadores (G3/G5): Escuela y Súper Admin; el DT solo resetea
 // contraseñas de familias de SUS categorías. Toda acción sensible se audita.
@@ -42,6 +51,7 @@ export interface JugadorGestionDTO {
   dorsal: number | null;
   /** null = sin declarar (distinto de "X", que es una respuesta). */
   genero: Genero | null;
+  pieHabil: PieHabil | null;
   fechaNacimiento: string;
   estado: string;
   categoriaId: string;
@@ -79,6 +89,7 @@ function aDTO(j: JugadorGestionRow): JugadorGestionDTO {
     posicion: j.posicion as Posicion,
     dorsal: j.dorsal,
     genero: aGenero(j.genero),
+    pieHabil: aPieHabil(j.pieHabil),
     fechaNacimiento: j.fechaNacimiento.toISOString(),
     estado: j.estado,
     categoriaId: j.categoria.id,
@@ -234,7 +245,7 @@ export async function listarMorosos(ctx: AuthContext): Promise<JugadorGestionDTO
 
 async function cargarJugador(ctx: AuthContext, jugadorId: string) {
   requireRole(ctx, ["ESCUELA_ADMIN", "SUPER_ADMIN"]);
-  const jugador = await obtenerJugadorGestion(ctx.escuelaId, jugadorId);
+  const jugador = await obtenerJugadorGestion(escuelaDeTrabajo(ctx), jugadorId);
   if (!jugador) throw new NotFoundError("Jugador no encontrado.");
   assertTenant(ctx, jugador.escuelaId);
   return jugador;
@@ -255,7 +266,7 @@ export async function editarJugador(
   if (cuenta !== 1) {
     throw new ValidationError("Esa categoría no pertenece a la escuela.");
   }
-  const res = await actualizarJugadorDatos(ctx.escuelaId, jugador.id, {
+  const res = await actualizarJugadorDatos(jugador.escuelaId, jugador.id, {
     nombre: data.nombre,
     apellido: data.apellido,
     fechaNacimiento: data.fechaNacimiento,
@@ -263,6 +274,7 @@ export async function editarJugador(
     dorsal: data.dorsal ?? null,
     categoriaId: data.categoriaId,
     genero: data.genero,
+    pieHabil: data.pieHabil,
   });
   if (res.count === 0) throw new NotFoundError("Jugador no encontrado.");
   await registrarAuditoria(ctx, {
@@ -276,13 +288,15 @@ export async function editarJugador(
 
 // --- Ficha administrativa y médica (HABEAS-DATA.md, datos sensibles) -------
 //
-// `autorizaDatosSalud` gatea el subconjunto de SALUD (eps, rh, alergias,
-// condicionesMedicas, aptoMedicoVence) en los dos sentidos: sin consentimiento
-// no se GUARDA (art. 9 Ley 1581: autorización previa a la recolección, no solo
-// a la exhibición) y, en lectura, se vuelve a filtrar como defensa en
-// profundidad. Documento, número y contacto de emergencia NO son datos de
-// salud — quedan cubiertos por la autorización general de la Política y no
-// dependen de este consentimiento específico.
+// La autorización de la familia (`saludAutorizada`) gatea el subconjunto de SALUD
+// (eps, rh, alergias, condicionesMedicas, aptoMedicoVence) en los dos sentidos:
+// sin ella no se GUARDA (art. 9 Ley 1581: autorización previa a la recolección,
+// no solo a la exhibición) ni se muestra. La escuela no puede otorgarla. Documento,
+// número y contacto de emergencia NO son datos de salud — quedan cubiertos por la
+// autorización general de la Política y no dependen de este consentimiento.
+
+const FICHA_VIEJA =
+  "La ficha cambió mientras la editabas. Ciérrala, ábrela de nuevo y vuelve a guardar.";
 
 export interface FichaMedicaEscuelaDTO {
   jugadorId: string;
@@ -291,8 +305,13 @@ export interface FichaMedicaEscuelaDTO {
   categoriaNombre: string;
   tipoDocumento: string | null;
   numeroDocumento: string | null;
-  autorizaDatosSalud: boolean;
+  saludAutorizada: boolean;
   autorizacionDatosSaludEn: string | null;
+  autorizacionDecididaPorFamiliaEn: string | null;
+  /** La escuela la había registrado, no vale y la familia aún no ha decidido. */
+  registroSinEfecto: boolean;
+  /** Lo que había al abrir el formulario: un guardado viejo no pisa nada. */
+  huella: string;
   eps: string | null;
   rh: string | null;
   alergias: string | null;
@@ -321,7 +340,7 @@ export async function obtenerFichaMedicaEscuela(
     escuelaId: jugador.escuelaId,
   });
 
-  const hayConsentimiento = jugador.autorizaDatosSalud;
+  const hayConsentimiento = saludAutorizada(jugador);
   return {
     jugadorId: jugador.id,
     nombre: jugador.nombre,
@@ -329,8 +348,14 @@ export async function obtenerFichaMedicaEscuela(
     categoriaNombre: jugador.categoria.nombre,
     tipoDocumento: jugador.tipoDocumento,
     numeroDocumento: jugador.numeroDocumento,
-    autorizaDatosSalud: jugador.autorizaDatosSalud,
-    autorizacionDatosSaludEn: jugador.autorizacionDatosSaludEn?.toISOString() ?? null,
+    saludAutorizada: hayConsentimiento,
+    autorizacionDatosSaludEn: hayConsentimiento
+      ? (jugador.autorizacionDatosSaludEn?.toISOString() ?? null)
+      : null,
+    autorizacionDecididaPorFamiliaEn:
+      jugador.saludDecididaPorFamiliaEn?.toISOString() ?? null,
+    registroSinEfecto: registroDeEscuelaSinEfecto(jugador),
+    huella: huellaDeFicha(jugador, "escuela"),
     eps: hayConsentimiento ? jugador.eps : null,
     rh: hayConsentimiento ? jugador.rh : null,
     alergias: hayConsentimiento ? jugador.alergias : null,
@@ -345,7 +370,12 @@ export async function obtenerFichaMedicaEscuela(
   };
 }
 
-/** Edita la ficha médica (Escuela de su tenant o Súper Admin). Auditada. */
+/**
+ * Edita la ficha médica (Escuela de su tenant o Súper Admin). Auditada.
+ *
+ * Nunca otorga ni retira la autorización de salud: eso es de la familia. Sin
+ * ella, los datos de salud enviados se descartan y lo guardado queda intacto.
+ */
 export async function actualizarFichaMedica(
   ctx: AuthContext,
   data: FichaMedicaInput,
@@ -354,30 +384,41 @@ export async function actualizarFichaMedica(
   assertMotivoSoporte(ctx, motivo);
   assertSoportePuedeEscribir(ctx);
   const jugador = await cargarJugador(ctx, data.jugadorId);
+  if (data.huella !== huellaDeFicha(jugador, "escuela")) {
+    throw new ValidationError(FICHA_VIEJA);
+  }
 
-  const res = await repoActualizarFichaMedica(ctx.escuelaId, jugador.id, {
-    tipoDocumento: data.tipoDocumento,
-    numeroDocumento: data.numeroDocumento,
-    // Sin consentimiento, se descarta lo enviado: no alcanza con ocultarlo
-    // después, la autorización tiene que ser previa a la recolección.
-    eps: data.autorizaDatosSalud ? data.eps : null,
-    rh: data.autorizaDatosSalud ? data.rh : null,
-    alergias: data.autorizaDatosSalud ? data.alergias : null,
-    condicionesMedicas: data.autorizaDatosSalud ? data.condicionesMedicas : null,
-    aptoMedicoVence: data.autorizaDatosSalud ? data.aptoMedicoVence : null,
-    contactoEmergenciaNombre: data.contactoEmergenciaNombre,
-    // `telefonoOpcional` es `.nullish()` (permite no enviar el campo): se
-    // normaliza `undefined` a `null` para la columna, que no distingue "no
-    // llegó" de "se borró".
-    contactoEmergenciaTelefono: data.contactoEmergenciaTelefono ?? null,
-    contactoEmergenciaParentesco: data.contactoEmergenciaParentesco,
-    autorizaTraslado: data.autorizaTraslado,
-    autorizaDatosSalud: data.autorizaDatosSalud,
-    // Mismo patrón que `consentimientoFotoFecha`: se sella `now()` en cada
-    // guardado con consentimiento activo, no solo la primera vez.
-    autorizacionDatosSaludEn: data.autorizaDatosSalud ? new Date() : null,
-  });
-  if (res.count === 0) throw new NotFoundError("Jugador no encontrado.");
+  const salud = saludAutorizada(jugador)
+    ? {
+        eps: data.eps,
+        rh: data.rh,
+        alergias: data.alergias,
+        condicionesMedicas: data.condicionesMedicas,
+        aptoMedicoVence: data.aptoMedicoVence,
+      }
+    : {};
+
+  const res = await repoActualizarFichaMedica(
+    jugador.escuelaId,
+    jugador.id,
+    {
+      tipoDocumento: data.tipoDocumento,
+      numeroDocumento: data.numeroDocumento,
+      ...salud,
+      contactoEmergenciaNombre: data.contactoEmergenciaNombre,
+      // `telefonoOpcional` es `.nullish()` (permite no enviar el campo): se
+      // normaliza `undefined` a `null` para la columna, que no distingue "no
+      // llegó" de "se borró".
+      contactoEmergenciaTelefono: data.contactoEmergenciaTelefono ?? null,
+      contactoEmergenciaParentesco: data.contactoEmergenciaParentesco,
+      autorizaTraslado: data.autorizaTraslado,
+    },
+    {
+      ...valoresEditables(jugador, "escuela"),
+      ...(saludAutorizada(jugador) ? DONDE_SALUD_AUTORIZADA : {}),
+    },
+  );
+  if (res.count === 0) throw new ValidationError(FICHA_VIEJA);
   await registrarAuditoria(ctx, {
     accion: "EDITAR_FICHA_MEDICA",
     entidad: "Jugador",
@@ -520,7 +561,7 @@ export async function resetPasswordFamilia(
   return resetFamilia(ctx, jugador, motivo);
 }
 
-/** Reset de contraseña por el DT: solo familias de SUS categorías (G5). */
+/** Reset de contraseña por el DT: solo familias con TODOS sus hijos en sus categorías (G5). */
 export async function resetPasswordFamiliaDt(
   ctx: AuthContext,
   jugadorId: string,
@@ -536,6 +577,17 @@ export async function resetPasswordFamiliaDt(
   }
   if (jugador.estado === "ELIMINADO") {
     throw new NotFoundError("Jugador no encontrado.");
+  }
+  // La cuenta alcanza a todos los hijos de la familia: si alguno no es de sus
+  // categorías, la reinicia la administración (sin decir cuál ni dónde).
+  const familia = jugador.cuentaUser ?? jugador.padre;
+  if (familia) {
+    const hijos = await listarCategoriasDeLaCuenta(familia.id);
+    if (hijos.some((h) => !categoriaIds.includes(h.categoriaId))) {
+      throw new ValidationError(
+        "Esta cuenta de familia no la puedes restablecer tú. Pídelo a la administración de tu escuela.",
+      );
+    }
   }
   return resetFamilia(ctx, jugador);
 }

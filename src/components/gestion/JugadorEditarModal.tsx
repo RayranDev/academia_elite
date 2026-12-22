@@ -1,12 +1,17 @@
 "use client";
 
-import { useActionState } from "react";
 import { editarJugadorAction } from "@/actions/gestion.actions";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
-import { POSICIONES, GENEROS, ETIQUETA_GENERO } from "@/types";
+import { useEnvioAccion } from "@/components/ui/useEnvioAccion";
+import {
+  POSICIONES,
+  GENEROS,
+  ETIQUETA_GENERO,
+  PIES_HABILES,
+  ETIQUETA_PIE_HABIL,
+} from "@/types";
 import type { JugadorGestionDTO } from "@/services/gestion-jugadores.service";
-import type { ActionResult } from "@/lib/action-result";
 
 const input =
   "w-full rounded-lg border border-subtle bg-surface-2 px-3 py-2 text-sm outline-none focus:border-brand";
@@ -20,18 +25,16 @@ export function JugadorEditarModal({
   categorias: { id: string; nombre: string }[];
   onClose: (cambio: boolean) => void;
 }) {
-  const [state, action, pending] = useActionState<ActionResult | undefined, FormData>(
-    async (prev, fd) => {
-      const res = await editarJugadorAction(prev, fd);
-      if (res.ok) onClose(true);
-      return res;
-    },
-    undefined,
+  // Se envía con `onSubmit` + transición: con `<form action>` React 19 reinicia el DOM
+  // al terminar y borraría lo editado ante un error (AGENTS.md §5).
+  const { enviar, pendiente, error } = useEnvioAccion(
+    (fd: FormData) => editarJugadorAction(undefined, fd),
+    { alExito: () => onClose(true) },
   );
 
   return (
     <Modal open onClose={() => onClose(false)} title="Editar jugador">
-      <form action={action} className="space-y-3">
+      <form onSubmit={enviar} className="space-y-3">
         <input type="hidden" name="jugadorId" value={jugador.id} />
         <div className="grid grid-cols-2 gap-3">
           <div>
@@ -92,6 +95,24 @@ export function JugadorEditarModal({
           </select>
         </div>
         <div>
+          <label className="mb-1 block text-xs text-muted" htmlFor="pieHabil">
+            Pie hábil (opcional)
+          </label>
+          <select
+            id="pieHabil"
+            name="pieHabil"
+            defaultValue={jugador.pieHabil ?? ""}
+            className={input}
+          >
+            <option value="">Sin especificar</option>
+            {PIES_HABILES.map((p) => (
+              <option key={p} value={p}>
+                {ETIQUETA_PIE_HABIL[p]}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
           <label className="mb-1 block text-xs text-muted">Categoría</label>
           <select name="categoriaId" defaultValue={jugador.categoriaId} className={input}>
             {categorias.map((c) => (
@@ -101,14 +122,14 @@ export function JugadorEditarModal({
             ))}
           </select>
         </div>
-        {state && !state.ok && (
+        {error && (
           <p className="text-sm text-alerta" role="alert">
-            {state.error}
+            {error}
           </p>
         )}
         <div className="flex gap-2">
-          <Button type="submit" className="flex-1" disabled={pending}>
-            {pending ? "Guardando…" : "Guardar cambios"}
+          <Button type="submit" className="flex-1" disabled={pendiente}>
+            {pendiente ? "Guardando…" : "Guardar cambios"}
           </Button>
           <Button type="button" variant="secondary" onClick={() => onClose(false)}>
             Cancelar

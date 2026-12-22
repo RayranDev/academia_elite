@@ -1,4 +1,5 @@
 import type { AuthContext } from "@/lib/auth/context";
+import { esDeLaCuenta } from "@/lib/vinculo";
 import { requireRole, assertTenant } from "@/lib/auth/guards";
 import { NotFoundError, ValidationError } from "@/lib/errors";
 import { listarHijos, listarPlantilla } from "@/repositories/jugador.repository";
@@ -106,9 +107,7 @@ export async function obtenerProgresoPersonal(
       habitos: aHabitos(r),
       xp: xpDeSemana(aHabitos(r)),
       nota: r.nota,
-      validadaPorDt:
-        r.validadoPorId !== hijo.padreUserId &&
-        r.validadoPorId !== hijo.cuentaUserId,
+      validadaPorDt: !esDeLaCuenta(r.validadoPorId, hijo),
     })),
   };
 }

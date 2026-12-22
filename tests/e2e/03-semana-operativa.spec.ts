@@ -35,7 +35,7 @@ test("DT crea partido y carga resultado; la familia confirma y ve la noticia", a
   await pd.fill('input[name="resultadoLocal"]', "4");
   await pd.fill('input[name="resultadoVisitante"]', "2");
   await pd.getByRole("button", { name: "Cargar resultado" }).click();
-  await expect(pd.getByText("4 - 2")).toBeVisible();
+  await expect(pd.getByText("4 - 2", { exact: true })).toBeVisible();
   await ctxDt.close();
 
   // 3) La familia confirma una convocatoria y ve la noticia del resultado
