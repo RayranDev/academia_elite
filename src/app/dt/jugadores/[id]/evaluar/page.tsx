@@ -37,6 +37,7 @@ export default async function EvaluarPage({
       </div>
 
       <EvaluationForm
+        tieneCarta={detalle.card !== null}
         jugador={{
           id: detalle.id,
           nombre: detalle.nombre,

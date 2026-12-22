@@ -494,7 +494,27 @@ No se tocan hasta poder reproducirlos; el código no muestra el defecto.
   todo el texto hereda `textoCarta`. Hipótesis: el fondo equipado tiene
   `colorTexto = null`, o se compara con otro listado que usa tokens del tema.
 
+- **«Ajustar y arrancar» no cambió la fecha del evento (recorrido 2026-12-22, H8).** En la
+  base local el ajuste funciona de punta a punta (el evento queda en el día y la hora reales).
+  Lo visto en el recorrido coincide con un reloj del navegador adelantado a propósito (el
+  cronómetro llegó a «1856:18»): el aviso se calcula con el reloj del navegador y el servidor
+  reprograma con el suyo. Se reforzó el flujo (revalida las pantallas, muestra el error si el
+  servidor falla), pero el caso con el reloj manipulado no se reprodujo con reloj real.
+  Si vuelve a pasar con reloj normal, anotar el evento y la hora.
+
 ## 🚧 Bloqueado por una decisión de producto
+
+- **Atributos Mentalidad y Disciplina saltan a 99 con una sola semana (recorrido, H18).** No es
+  un error: la fórmula (`lib/progreso/engine.ts`) es el cumplimiento sobre las semanas validadas,
+  entre 50 y 99; con una semana completa da 99. Es engañoso con tan pocos datos. Decidir si el
+  efecto se atenúa hasta tener varias semanas (p. ej. peso = semanas/4, con tope 1) antes de
+  mostrar esa pantalla en piezas de marca. No se cambió la fórmula sin la decisión.
+- **Recorte de la imagen de marca en la carta (recorrido, H19).** El borde de la silueta tiene
+  irregularidades visibles a 2x y la camiseta se corta recto sobre el nombre. Es del archivo
+  fuente (fondo removido), no del código: se resuelve regenerando el recorte a mayor resolución
+  con mejor máscara. No tiene arreglo desde la plataforma.
+- **Descripción de la escuela demo en producción.** La semilla ya no dice «Córdoba», pero la
+  descripción que ya está guardada en la escuela hay que corregirla desde Branding.
 
 - **Puntos de sesión que mueven la carta.** Contradice la tesis documentada en
   `ESTADO-DEL-PROYECTO.md` §0. Requiere entrada explícita en `DECISIONES.md`

@@ -36,7 +36,7 @@ export default async function SimuladorPage({
           <h2 className="text-xl font-bold">Sesión de soporte requerida</h2>
           <p className="mt-2 text-sm text-muted">
             Para simular con los parámetros propios de &quot;{escuelaSel.nombre}
-            &quot; abrí primero una <b>sesión de soporte</b> sobre esta escuela.
+            &quot; abre primero una <b>sesión de soporte</b> sobre esta escuela.
             El acceso queda auditado.
           </p>
           <div className="mt-3">

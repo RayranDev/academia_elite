@@ -17,7 +17,7 @@ export default async function BrandingPage() {
       <h1 className="text-3xl font-display italic uppercase">Branding</h1>
       <p className="text-sm text-muted">
         Personaliza el color y el escudo de tu escuela. El acento se aplica en
-        todos los paneles de tu tenant (white-label).
+        todos los paneles de tu escuela, para que el equipo y las familias la reconozcan como propia.
       </p>
 
       <Card>

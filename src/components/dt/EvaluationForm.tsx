@@ -21,6 +21,7 @@ import {
 } from "@/lib/medidas-tecnicas";
 import { LIMITES_MEDIDAS, type MedidaFisica } from "@/lib/limites-medidas";
 import type { ActionResult } from "@/lib/action-result";
+import { textosEvaluacion } from "@/lib/evaluacion-textos";
 import type { ResultadoStats } from "@/lib/stats-engine";
 import type { PlayerCardData, Posicion, Genero } from "@/types";
 
@@ -85,7 +86,17 @@ const RUBRICA =
 // (`src/lib/medidas-tecnicas.ts`), y el motor lo deriva con otra fórmula.
 const NOTAS = [...CLAVES_TECNICAS, ...MENTALIDAD.map(([name]) => name)];
 
-export function EvaluationForm({ jugador }: { jugador: JugadorMin }) {
+export function EvaluationForm({
+  jugador,
+  tieneCarta = false,
+}: {
+  jugador: JugadorMin;
+  /** El jugador ya tenía carta: es una re-evaluación, no el nacimiento. */
+  tieneCarta?: boolean;
+}) {
+  // Se fija al montar: al guardar, la página se revalida y `tieneCarta` pasaría a
+  // true, y el primer resultado diría «actualizada» en vez de «nació».
+  const [teniaCarta] = useState(tieneCarta);
   // Qué se le pide puntuar al DT depende de la posición del jugador.
   const tecnicas = medidasTecnicas(jugador.posicion);
   const [state, action, pending] = useActionState<
@@ -149,7 +160,7 @@ export function EvaluationForm({ jugador }: { jugador: JugadorMin }) {
     return (
       <div className="flex flex-col items-center gap-6 text-center">
         <h2 className="text-2xl font-black italic uppercase">
-          ¡La carta nació!
+          {textosEvaluacion(teniaCarta).titulo}
         </h2>
         <div className="perspective-[1000px]">
           <PlayerCard data={card} size="hero" interactive />
@@ -249,7 +260,7 @@ export function EvaluationForm({ jugador }: { jugador: JugadorMin }) {
       )}
 
       <Button type="submit" size="lg" disabled={pending || !completas}>
-        {pending ? "Calculando carta…" : "Guardar evaluación y generar carta"}
+        {pending ? "Calculando carta…" : textosEvaluacion(teniaCarta).boton}
       </Button>
     </form>
   );

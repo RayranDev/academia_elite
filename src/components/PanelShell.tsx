@@ -87,7 +87,9 @@ export async function PanelShell({
           <Sidebar items={navItems} base={base} ocultarMovil={conTabBar} />
         </div>
         <main
-          className={cn("flex-1 p-4 sm:p-6", conTabBar && "pb-20 md:pb-6")}
+          // `min-w-0`: sin esto un hijo flex no baja de su contenido y una tabla ancha
+          // ensancha TODA la página; así el desplazamiento queda dentro de su contenedor.
+          className={cn("min-w-0 flex-1 p-4 sm:p-6", conTabBar && "pb-20 md:pb-6")}
         >
           {children}
         </main>

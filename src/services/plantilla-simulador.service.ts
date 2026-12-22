@@ -200,7 +200,7 @@ export async function generarPlantillaSimulador(
     `Planilla de simulación — ${objetivo}.`,
     "",
     "1. Completa una fila por jugador en la hoja 'Jugadores'.",
-    "2. Copiá la fila de ejemplo (fila 2) hacia abajo para que las fórmulas se repliquen.",
+    "2. Copia la fila de ejemplo (fila 2) hacia abajo para que las fórmulas se repliquen.",
     `3. Carga: Posición (POR/DEF/MED/DEL), ${columnaCabecera} (${listaGrupos}) y las 12 medidas.`,
     "4. Las columnas RIT, TIR, PAS, REG, DEF, FIS, MEN, OVR y Nivel se calculan SOLAS.",
     "5. Los parámetros (rangos por grupo o categoría, pesos por posición, peso de MEN y umbrales) viven en la hoja 'Parametros'.",
@@ -212,7 +212,7 @@ export async function generarPlantillaSimulador(
     "   Regate → ACHIQUE Y 1v1",
     "Las fórmulas ya lo tienen en cuenta: para POR el DEF sale del blocaje, no de la resistencia.",
     "",
-    "Nota: es el MISMO motor del simulador. Si abrís el archivo y no recalcula, forzá el recálculo (F9).",
+    "Nota: es el MISMO motor del simulador. Si abres el archivo y no recalcula, fuerza el recálculo (F9).",
   ].forEach((t) => wi.addRow([t]));
 
   const buf = await wb.xlsx.writeBuffer();

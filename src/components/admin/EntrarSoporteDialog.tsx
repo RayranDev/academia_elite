@@ -47,7 +47,7 @@ export function EntrarSoporteDialog({
         <form action={action} className="space-y-3">
           <input type="hidden" name="escuelaId" value={escuelaId} />
           <p className="text-sm text-muted">
-            Abrís una sesión de soporte sobre esta escuela. Queda registrada en la
+            Abres una sesión de soporte sobre esta escuela. Queda registrada en la
             auditoría. Por defecto es solo lectura.
           </p>
           <input

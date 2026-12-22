@@ -170,7 +170,7 @@ export function BandejaPagos({
 
       {pagos.items.length === 0 ? (
         <Card>
-          <p className="text-sm text-muted">No hay pagos acá.</p>
+          <p className="text-sm text-muted">No hay pagos aquí.</p>
         </Card>
       ) : (
         <div className="space-y-2">

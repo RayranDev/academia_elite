@@ -155,7 +155,7 @@ export default async function ParametrosPage({
             <h2 className="text-xl font-bold">Sesión de soporte requerida</h2>
             <p className="mt-2 text-sm text-muted">
               Para ver y editar los parámetros propios de &quot;{escuelaSel.nombre}&quot;
-              abrí primero una <b>sesión de soporte</b> sobre esta escuela. El
+              abre primero una <b>sesión de soporte</b> sobre esta escuela. El
               acceso queda auditado.
             </p>
             <div className="mt-3">

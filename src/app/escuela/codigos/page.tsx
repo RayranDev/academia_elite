@@ -17,7 +17,7 @@ export default async function CodigosPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-3xl font-black italic uppercase">
           Códigos de invitación
         </h1>
@@ -28,7 +28,7 @@ export default async function CodigosPage() {
 
       <p className="text-sm text-muted">
         Las familias usan estos códigos para auto-registrarse en una categoría.
-        El alta queda pendiente hasta que el DT la apruebe (Sprint 4).
+        El alta queda pendiente hasta que el DT la apruebe.
       </p>
 
       {codigos.length === 0 ? (

@@ -616,7 +616,7 @@ async function main() {
   // 10) Leads en distintos estados (pipeline de la landing).
   await db.lead.createMany({
     data: [
-      { nombreEscuela: "Escuela Norte", contactoNombre: "Ana Ruiz", contactoEmail: "ana@norte.com", ciudad: "Córdoba", estado: "NUEVO" },
+      { nombreEscuela: "Escuela Norte", contactoNombre: "Ana Ruiz", contactoEmail: "ana@norte.com", ciudad: "Medellín", estado: "NUEVO" },
       { nombreEscuela: "Club Sur", contactoNombre: "Pedro Gómez", contactoEmail: "pedro@sur.com", ciudad: "Rosario", estado: "CONTACTADO" },
       { nombreEscuela: "Academia Río", contactoNombre: "Laura Vega", contactoEmail: "laura@rio.com", ciudad: "Mendoza", estado: "CONVERTIDO" },
       { nombreEscuela: "Fútbol Total", contactoNombre: "Marcos Paz", contactoEmail: "marcos@total.com", ciudad: "La Plata", estado: "DESCARTADO" },

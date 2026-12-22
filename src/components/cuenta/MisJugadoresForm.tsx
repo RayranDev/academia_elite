@@ -31,7 +31,7 @@ export function MisJugadoresForm({ jugadores }: { jugadores: MiJugador[] }) {
       <div>
         <h2 className="text-lg font-bold">Datos del jugador</h2>
         <p className="text-xs text-muted">
-          Corregí el nombre, el apellido o el género. La posición y la categoría
+          Corrige el nombre, el apellido o el género. La posición y la categoría
           las gestiona el entrenador.
         </p>
       </div>

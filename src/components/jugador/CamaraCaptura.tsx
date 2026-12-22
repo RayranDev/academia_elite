@@ -171,7 +171,7 @@ export function CamaraCaptura({
       {/* Ayuda + errores */}
       {!captura && (
         <p className="px-4 pb-1 text-center text-xs text-white/70">
-          Buena luz · fondo claro o neutro · una sola persona · alineá el rostro con la guía.
+          Buena luz · fondo claro o neutro · una sola persona · alinea el rostro con la guía.
         </p>
       )}
       {error && <p className="px-4 pb-1 text-center text-sm text-alerta">{error}</p>}

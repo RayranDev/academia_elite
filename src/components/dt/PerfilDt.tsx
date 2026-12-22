@@ -47,7 +47,7 @@ export function PerfilDt({
           <EmptyState
             icon={Trophy}
             titulo="Sin partidos en este período"
-            texto="Los partidos finalizados de tus categorías van a aparecer acá."
+            texto="Los partidos finalizados de tus categorías van a aparecer aquí."
           />
         ) : (
           <div className="space-y-3">
@@ -82,7 +82,7 @@ export function PerfilDt({
           <EmptyState
             icon={ClipboardList}
             titulo="Sin evaluaciones en este período"
-            texto="Las evaluaciones que hagas van a aparecer acá."
+            texto="Las evaluaciones que hagas van a aparecer aquí."
           />
         ) : (
           <Card className="divide-y divide-subtle p-0">
@@ -119,7 +119,7 @@ export function PerfilDt({
             <EmptyState
               icon={TrendingUp}
               titulo="Sin actividad reciente en la plantilla"
-              texto="La asistencia y el rendimiento en cancha de los últimos 30 días van a aparecer acá."
+              texto="La asistencia y el rendimiento en cancha de los últimos 30 días van a aparecer aquí."
             />
           ) : (
             <Card className="divide-y divide-subtle p-0">

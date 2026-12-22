@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { reportarPagoAction } from "@/actions/pago.actions";
 import { etiquetaEstado } from "@/lib/validators/membresia";
 import { formatearMonto } from "@/lib/cobranza";
+import { montoTrasMarcar, totalDeCuotasMarcadas } from "@/lib/monto-sugerido";
 import { CamposMedios, type FilaMedio } from "@/components/escuela/CamposMedios";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -27,6 +28,8 @@ export function ReportarPagoForm({ cuotas }: { cuotas: CuotaReportableDTO[] }) {
   const router = useRouter();
   const [seleccionadas, setSeleccionadas] = useState<Set<string>>(new Set());
   const [medios, setMedios] = useState<FilaMedio[]>([MEDIO_INICIAL]);
+  // La familia escribió el monto a mano: el autollenado ya no lo pisa.
+  const [montoManual, setMontoManual] = useState(false);
   const [fechaPago, setFechaPago] = useState("");
   // Tope del `<input type="date">`: se completa al montar, no en el
   // initializer — `new Date()` ahí corre distinto en el servidor (SSR, UTC)
@@ -41,10 +44,7 @@ export function ReportarPagoForm({ cuotas }: { cuotas: CuotaReportableDTO[] }) {
   }, []);
 
   const totalCuotas = useMemo(
-    () =>
-      cuotas
-        .filter((c) => seleccionadas.has(c.id))
-        .reduce((acc, c) => acc + c.neto, 0),
+    () => totalDeCuotasMarcadas(cuotas, seleccionadas),
     [cuotas, seleccionadas],
   );
   const totalMedios = useMemo(
@@ -59,12 +59,26 @@ export function ReportarPagoForm({ cuotas }: { cuotas: CuotaReportableDTO[] }) {
     Math.round(totalCuotas * 100) === Math.round(totalMedios * 100);
 
   function alternar(id: string) {
-    setSeleccionadas((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
+    const next = new Set(seleccionadas);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    setSeleccionadas(next);
+
+    // Con un solo medio de pago, el monto se llena con la suma de las cuotas
+    // marcadas: lo normal es pagar exactamente lo que se debe. Un monto que la
+    // familia escribió a mano no se pisa.
+    if (medios.length === 1) {
+      setMedios([
+        {
+          ...medios[0],
+          monto: montoTrasMarcar({
+            montoActual: medios[0].monto,
+            editadoPorLaPersona: montoManual,
+            totalNuevo: totalDeCuotasMarcadas(cuotas, next),
+          }),
+        },
+      ]);
+    }
   }
 
   // Cambia con cada envío aceptado: remonta el formulario y vacía la nota y los
@@ -82,6 +96,7 @@ export function ReportarPagoForm({ cuotas }: { cuotas: CuotaReportableDTO[] }) {
     alExito: () => {
       setSeleccionadas(new Set());
       setMedios([MEDIO_INICIAL]);
+      setMontoManual(false);
       setFechaPago("");
       setEnvio((n) => n + 1);
       router.refresh();
@@ -91,7 +106,7 @@ export function ReportarPagoForm({ cuotas }: { cuotas: CuotaReportableDTO[] }) {
   // La confirmación va también en el estado vacío: al reportar la última cuota
   // el formulario desaparece, y con él el mensaje de que se envió.
   const confirmacion = exito && (
-    <p className="text-sm text-pitch" role="status">
+    <p className="text-sm font-semibold text-pitch" role="status">
       Reportado. La escuela lo va a revisar.
     </p>
   );
@@ -100,11 +115,14 @@ export function ReportarPagoForm({ cuotas }: { cuotas: CuotaReportableDTO[] }) {
     return (
       <Card>
         {confirmacion}
-        <p className="text-sm text-muted">
-          No tienes cuotas pendientes por reportar. Si acabas de pagar algo que
-          no aparece aquí, puede que la escuela todavía no haya cargado el
-          precio de ese concepto.
-        </p>
+        {/* Tras reportar, la aclaración de "sin cuotas" confunde: ya se envió. */}
+        {!exito && (
+          <p className="text-sm text-muted">
+            No tienes cuotas pendientes por reportar. Si acabas de pagar algo que
+            no aparece aquí, puede que la escuela todavía no haya cargado el
+            precio de ese concepto.
+          </p>
+        )}
       </Card>
     );
   }
@@ -180,9 +198,12 @@ export function ReportarPagoForm({ cuotas }: { cuotas: CuotaReportableDTO[] }) {
 
         <CamposMedios
           medios={medios}
-          onChange={(i, cambios) =>
-            setMedios((prev) => prev.map((m, idx) => (idx === i ? { ...m, ...cambios } : m)))
-          }
+          onChange={(i, cambios) => {
+            if (i === 0 && cambios.monto !== undefined) {
+              setMontoManual(cambios.monto !== "");
+            }
+            setMedios((prev) => prev.map((m, idx) => (idx === i ? { ...m, ...cambios } : m)));
+          }}
           onAgregar={() =>
             setMedios((prev) => [...prev, { medio: "EFECTIVO", monto: "", referencia: "" }])
           }
@@ -194,7 +215,13 @@ export function ReportarPagoForm({ cuotas }: { cuotas: CuotaReportableDTO[] }) {
             {formatearMonto(totalMedios)}
           </span>
           {seleccionadas.size > 0 && !cierra && (
-            <span className="text-alerta">No coincide todavía</span>
+            <span className="text-alerta" role="status">
+              {totalMedios === 0
+                ? "Falta indicar el monto que pagaste"
+                : totalMedios < totalCuotas
+                  ? `Faltan ${formatearMonto(totalCuotas - totalMedios)} para cubrir las cuotas`
+                  : `Sobran ${formatearMonto(totalMedios - totalCuotas)} frente a las cuotas`}
+            </span>
           )}
         </div>
 

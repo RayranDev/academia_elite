@@ -33,7 +33,7 @@ async function limitarMensajes(userId: string, rol: Rol): Promise<void> {
     60 * 60 * 1000,
   );
   if (!limite.ok) {
-    throw new ValidationError("Enviaste muchos mensajes seguidos. Probá en un rato.");
+    throw new ValidationError("Enviaste muchos mensajes seguidos. Prueba en un rato.");
   }
 }
 

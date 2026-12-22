@@ -26,7 +26,7 @@ export async function excedeLimitePublico(
   if (ip === "desconocida") return null;
   const limite = await rateLimit(`publico:${ip}`, LIMITE_PUBLICO_POR_MINUTO, 60_000);
   if (limite.ok) return null;
-  return new Response("Demasiadas solicitudes. Probá de nuevo en un momento.", {
+  return new Response("Demasiadas solicitudes. Prueba de nuevo en un momento.", {
     status: 429,
     headers: {
       "Content-Type": "text/plain; charset=utf-8",

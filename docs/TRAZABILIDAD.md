@@ -2851,6 +2851,49 @@ La escuela usa el ranking como control interno y solo veía quiénes tienen más
   correo propio), `vinculo-servicio` (inscriptor, espera sin código) y `sumar-hijo-repositorio`;
   e2e nuevo `21-inscripcion-entrenador`.
 
+## 81. Hallazgos del recorrido de la plataforma (2026-12-22)
+
+Se corrigen los 19 hallazgos del recorrido grabado para redes (tableta 820 px y celular 390 px).
+
+- **Desborde horizontal (H1–H4):** causa raíz en `PanelShell`: el `<main>` era un hijo flex sin
+  `min-w-0`, así que crecía hasta la tabla más ancha y desbordaba toda la página. Con `min-w-0`
+  las tablas se desplazan DENTRO de su tarjeta. Medido (`scrollWidth`/`clientWidth`) a 390 y 820
+  px: membresías, reportes, ranking, pagos, códigos, DTs, branding, morosos, plantilla, mensajes
+  del DT y de la familia, ficha del jugador con 4+ evaluaciones, detalle de evento y pagos de la
+  familia: todos sin desborde.
+- **Encabezados que se pisaban (H5):** el bloque título + botones de plantilla, mensajes (DT y
+  familia), códigos y DTs hace `flex-wrap`. **Registrar un pago (H6):** medio, monto y
+  referencia en tres columnas iguales y el comprobante en su propia fila, con `aria-label`.
+- **Modo Sesión:** al guardar una observación la hoja se cierra y aparece «Observación guardada
+  para X» (región viva, 4 s) fuera de la hoja y ARRIBA, para no tapar el guardado de la
+  siguiente observación; cada guardado reinicia el plazo (H10). El cronómetro ya no usa `Date.now()` en el
+  inicializador de `useState`: el servidor y el navegador pintaban segundos distintos
+  (hydration mismatch #418), React remontaba el árbol y se perdía `data-tema` del `<html>`,
+  que explica el tema oscuro aislado (H7). Además muestra `h:mm:ss` desde la primera hora (H9).
+  «Ajustar y arrancar» se reforzó (H8): revalida el detalle, «Hoy» y el calendario y, si el
+  servidor falla o la red cae, deja el aviso abierto con el motivo y el botón libre. Lo mismo si
+  falla el arranque automático del cronómetro: banner con «Reintentar». La causa raíz del
+  hallazgo NO se reprodujo (con reloj real el ajuste ya funcionaba); queda en `PENDIENTES.md`
+  como «sin reproducir».
+- **Detalle del evento cerrado (H11):** nueva tarjeta «Resumen de la sesión» con presentes,
+  justificados y ausentes (sobre la asistencia marcada, incluidos los sumados en cancha), la
+  nota de cierre y las observaciones con su nombre y si eran visibles para la familia.
+- **Re-evaluación (H12):** si el jugador ya tiene carta, el botón dice «actualizar carta» y el
+  resultado «¡Carta actualizada!»; «¡La carta nació!» queda solo para la primera.
+- **Pagos de la familia (H13, H14):** tras reportar la última cuota solo se ve la confirmación;
+  el monto del medio único se llena con la suma de las cuotas marcadas (sin pisar lo que la
+  familia ya escribió) y el desajuste dice cuánto falta o sobra.
+- **Textos (H15–H17):** voseo y «acá/allá» pasados a «tú» y «aquí» en todo `src` (correos,
+  Excel del simulador, avisos, vacíos), sin «(Sprint 4)» en códigos, sin «tenant» ni
+  «white-label» en branding y descripción de la escuela demo sin «Córdoba» (solo la semilla).
+- Pruebas: unit `cronometro` (formato y primer render `--:--` sin leer el reloj),
+  `detalle-evento-dt` (resumen sobre asistencia marcada, observaciones por escuela y evento,
+  evento ajeno = 404, la familia solo ve las visibles), `observacion-repositorio`,
+  `monto-sugerido` (autollenado, redondeo a 2 decimales, monto escrito a mano intacto) y
+  `evaluacion-textos`; e2e 05 exige (sin condicional) la confirmación de la observación.
+- Sin cambio de código (registrados en `PENDIENTES.md`): H18 (la fórmula es la documentada) y
+  H19 (calidad del recorte, es del archivo de la imagen).
+
 ---
 
 ## Observaciones abiertas (no bloquean, registradas para no perderlas)

@@ -71,7 +71,7 @@ export function SoporteBanner({ sesion }: { sesion: SoporteSesionDTO | null }) {
       >
         <form action={habilitar} className="space-y-3">
           <p className="text-sm text-muted">
-            Pasar a escritura queda auditado como una acción aparte. Indicá el motivo.
+            Pasar a escritura queda auditado como una acción aparte. Indica el motivo.
           </p>
           <input
             name="motivo"

@@ -37,6 +37,8 @@ export default async function EventoDetallePage({
   }
 
   const confirmados = ev.convocados.filter((c) => c.confirmacion === "CONFIRMADO").length;
+  const { presentes, justificados, ausentes } = ev.resumenAsistencia;
+  const totalMarcados = presentes + justificados + ausentes;
 
   return (
     <div className="space-y-6">
@@ -67,7 +69,7 @@ export default async function EventoDetallePage({
           </p>
         )}
         {/* Entrada al Modo Sesión (PLAN-UX-DT PR-3 §3.4): además del home "Hoy",
-            se entra desde acá. No se ofrece si el evento está cancelado ni si la
+            se entra desde aquí. No se ofrece si el evento está cancelado ni si la
             sesión ya se cerró — en ese caso esta misma pantalla es la de consulta
             y corrección. */}
         {!ev.cancelado && !ev.sesionCerradaAt && (
@@ -86,7 +88,7 @@ export default async function EventoDetallePage({
           <p className="mt-3 text-sm text-muted">
             Sesión cerrada el{" "}
             <FechaLocal iso={ev.sesionCerradaAt} formato="d MMM yyyy, HH:mm" />. Los
-            cambios que hagas desde acá quedan registrados como corrección.
+            cambios que hagas desde aquí quedan registrados como corrección.
           </p>
         )}
 
@@ -119,6 +121,57 @@ export default async function EventoDetallePage({
           <p className="text-sm font-semibold text-alerta">
             Este evento fue cancelado. Las familias fueron notificadas.
           </p>
+        </Card>
+      )}
+
+      {ev.sesionCerradaAt && (
+        <Card aria-labelledby="titulo-resumen-sesion">
+          <h2 id="titulo-resumen-sesion" className="mb-3 text-lg font-bold">
+            Resumen de la sesión
+          </h2>
+          {totalMarcados > 0 ? (
+            <p className="text-sm">
+              <strong>{presentes}</strong> {presentes === 1 ? "presente" : "presentes"}
+              {justificados > 0 && (
+                <>
+                  {" "}· <strong>{justificados}</strong>{" "}
+                  {justificados === 1 ? "justificado" : "justificados"}
+                </>
+              )}
+              {ausentes > 0 && (
+                <>
+                  {" "}· <strong>{ausentes}</strong>{" "}
+                  {ausentes === 1 ? "ausente" : "ausentes"}
+                </>
+              )}
+            </p>
+          ) : (
+            <p className="text-sm text-muted">No se marcó asistencia en esta sesión.</p>
+          )}
+          {ev.notaSesion && (
+            <p className="mt-3 text-sm">
+              <span className="text-muted">Nota de la sesión: </span>
+              {ev.notaSesion}
+            </p>
+          )}
+          <h3 className="mb-2 mt-4 text-sm font-bold">Observaciones</h3>
+          {ev.observaciones.length === 0 ? (
+            <p className="text-sm text-muted">
+              No se dejó ninguna observación en esta sesión.
+            </p>
+          ) : (
+            <ul className="divide-y divide-subtle">
+              {ev.observaciones.map((o) => (
+                <li key={o.id} className="py-2 text-sm">
+                  <p className="flex flex-wrap items-center gap-2 font-semibold">
+                    {o.jugadorNombre}
+                    {o.visiblePadre && <Badge tono="pitch">Visible para la familia</Badge>}
+                  </p>
+                  <p className="text-muted">{o.texto}</p>
+                </li>
+              ))}
+            </ul>
+          )}
         </Card>
       )}
 

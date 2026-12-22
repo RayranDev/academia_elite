@@ -36,9 +36,9 @@ export default async function PagosPage({
     <div className="space-y-4">
       <h1 className="text-3xl font-black italic uppercase">Pagos</h1>
       <p className="max-w-2xl text-sm text-muted">
-        Los pagos que las familias reportan quedan acá <strong>en revisión</strong>{" "}
+        Los pagos que las familias reportan quedan aquí <strong>en revisión</strong>{" "}
         hasta que los apruebes o rechaces. Lo que cobras directo (efectivo en la
-        cancha) lo registras tú mismo y queda aprobado al instante.
+        cancha) lo registras tú aquí y queda aprobado al instante.
       </p>
 
       <DatosPagoForm datosPago={datosPago} />

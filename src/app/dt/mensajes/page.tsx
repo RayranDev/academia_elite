@@ -21,7 +21,7 @@ export default async function DtMensajesPage() {
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-3xl font-display italic uppercase">Mensajes</h1>
         <NuevaConversacionDialog
           basePath="/dt/mensajes"

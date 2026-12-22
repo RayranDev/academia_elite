@@ -14,6 +14,7 @@ export function AjustarFechaEventoModal({
   open,
   fechaProgramada,
   pending,
+  error = null,
   onAjustar,
   onCancelar,
 }: {
@@ -21,6 +22,8 @@ export function AjustarFechaEventoModal({
   /** ISO de `evento.inicio` (fecha programada original). */
   fechaProgramada: string;
   pending: boolean;
+  /** Motivo por el que el servidor no pudo reprogramar (el aviso sigue abierto). */
+  error?: string | null;
   onAjustar: () => void;
   onCancelar: () => void;
 }) {
@@ -50,6 +53,11 @@ export function AjustarFechaEventoModal({
           </strong>
           . ¿Ajustamos la fecha del evento al momento en que lo estás arrancando?
         </p>
+        {error && (
+          <p className="text-sm text-alerta" role="alert">
+            {error}
+          </p>
+        )}
         <div className="flex gap-2">
           <Button className="flex-1" disabled={pending} onClick={onAjustar}>
             {pending ? "Ajustando…" : "Ajustar y arrancar"}

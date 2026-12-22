@@ -35,10 +35,14 @@ export function CamposMedios({
   return (
     <div className="space-y-3">
       <p className="text-xs font-semibold uppercase text-muted">Cómo se pagó</p>
+      {/* Medio, monto y referencia comparten una fila; el comprobante va debajo, en la
+          suya: con el selector de archivo en la misma fila los tres campos quedaban
+          estrechos y su texto se cortaba. */}
       {medios.map((m, i) => (
-        <div key={i} className="grid gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]">
+        <div key={i} className="grid gap-2 sm:grid-cols-3">
           <select
             name={`medio-${i}`}
+            aria-label="Medio de pago"
             value={m.medio}
             onChange={(e) => onChange(i, { medio: e.target.value as FilaMedio["medio"] })}
             className={input}
@@ -51,6 +55,7 @@ export function CamposMedios({
           </select>
           <input
             name={`monto-${i}`}
+            aria-label="Monto"
             type="number"
             min={0}
             step="any"
@@ -61,6 +66,7 @@ export function CamposMedios({
           />
           <input
             name={`referencia-${i}`}
+            aria-label="Número de referencia"
             placeholder="N° de referencia"
             maxLength={60}
             value={m.referencia}
@@ -69,9 +75,10 @@ export function CamposMedios({
           />
           <input
             name={`comprobante-${i}`}
+            aria-label="Comprobante (opcional)"
             type="file"
             accept="image/jpeg,image/png,image/webp"
-            className="text-xs text-muted file:mr-2 file:rounded-lg file:border-0 file:bg-surface-2 file:px-2 file:py-1.5"
+            className="text-xs text-muted sm:col-span-3 file:mr-2 file:rounded-lg file:border-0 file:bg-surface-2 file:px-2 file:py-1.5"
           />
         </div>
       ))}

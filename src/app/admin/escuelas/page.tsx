@@ -50,7 +50,7 @@ export default async function EscuelasPage({
           <p className="text-muted">
             {q
               ? "No se encontraron escuelas con ese criterio de búsqueda."
-              : "Aún no hay escuelas. Creá la primera con “+ Nueva escuela”, o convertí un lead desde el pipeline."}
+              : "Aún no hay escuelas. Crea la primera con “+ Nueva escuela”, o convierte un lead desde el pipeline."}
           </p>
         </Card>
       ) : (

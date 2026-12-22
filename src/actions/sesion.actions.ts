@@ -46,6 +46,7 @@ export async function iniciarSesionAction(
     const ctx = await requireAuthContext();
     const { eventoId } = z.object({ eventoId: z.string().min(1) }).parse(input);
     await sesion.iniciarSesion(ctx, eventoId);
+    revalidatePath(`/dt/eventos/${eventoId}`);
     return { ok: true };
   } catch (e) {
     return mapError(e);
@@ -65,6 +66,10 @@ export async function reprogramarEIniciarSesionAction(
     const ctx = await requireAuthContext();
     const { eventoId } = z.object({ eventoId: z.string().min(1) }).parse(input);
     await sesion.reprogramarEIniciarSesion(ctx, eventoId);
+    // La fecha cambió: el detalle, el home "Hoy" y el calendario la leen.
+    revalidatePath(`/dt/eventos/${eventoId}`);
+    revalidatePath("/dt");
+    revalidatePath("/dt/calendario");
     return { ok: true };
   } catch (e) {
     return mapError(e);

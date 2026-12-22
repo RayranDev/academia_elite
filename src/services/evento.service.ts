@@ -28,7 +28,10 @@ import {
   type FiltrosListadoEventos,
 } from "@/repositories/evento.repository";
 import { crearAnuncio } from "@/repositories/anuncio.repository";
-import { listarObservacionesVisiblesDeEvento } from "@/repositories/observacion.repository";
+import {
+  listarObservacionesDeEvento,
+  listarObservacionesVisiblesDeEvento,
+} from "@/repositories/observacion.repository";
 import { listarSedes, obtenerCancha } from "@/repositories/sede.repository";
 import type { EventoInput, EditarEventoInput, EstadisticaInput } from "@/lib/validators/evento";
 import { estadoDeEvento, permiteVerEstadisticas } from "@/lib/eventos/estado";
@@ -485,6 +488,18 @@ export interface EventoDetalleDTO {
   sesionCerradaAt: string | null;
   resultadoLocal: number | null;
   resultadoVisitante: number | null;
+  /** Nota general que el DT dejó al cerrar la sesión (null si no dejó ninguna). */
+  notaSesion: string | null;
+  /** Asistencia marcada en el evento (incluye a quienes se sumaron en cancha). */
+  resumenAsistencia: { presentes: number; justificados: number; ausentes: number };
+  /** Observaciones tomadas durante el evento, de la más reciente a la más antigua. */
+  observaciones: {
+    id: string;
+    jugadorNombre: string;
+    texto: string;
+    visiblePadre: boolean;
+    creadaAt: string;
+  }[];
   convocados: {
     jugadorId: string;
     nombre: string;
@@ -518,6 +533,7 @@ export async function obtenerDetalleEventoDt(
   // ya haya cargado una fila por error: la convocatoria/lista sí es visible
   // siempre, solo las stats individuales quedan gateadas por estado.
   const verStats = permiteVerEstadisticas(estado);
+  const observaciones = await listarObservacionesDeEvento(escuelaId, e.id);
   return {
     id: e.id,
     tipo: e.tipo as TipoEvento,
@@ -536,6 +552,21 @@ export async function obtenerDetalleEventoDt(
     sesionCerradaAt: e.sesionCerradaAt?.toISOString() ?? null,
     resultadoLocal: e.resultadoLocal,
     resultadoVisitante: e.resultadoVisitante,
+    notaSesion: e.notaSesion,
+    // Se cuenta sobre las asistencias marcadas, no sobre la convocatoria: en
+    // cancha se suman jugadores que nunca fueron convocados.
+    resumenAsistencia: {
+      presentes: e.asistencias.filter((a) => a.presente).length,
+      justificados: e.asistencias.filter((a) => !a.presente && a.justificado).length,
+      ausentes: e.asistencias.filter((a) => !a.presente && !a.justificado).length,
+    },
+    observaciones: observaciones.map((o) => ({
+      id: o.id,
+      jugadorNombre: `${o.jugador.nombre} ${o.jugador.apellido}`,
+      texto: o.texto,
+      visiblePadre: o.visiblePadre,
+      creadaAt: o.createdAt.toISOString(),
+    })),
     convocados: e.convocados.map((c) => {
       const s = verStats ? stats.get(c.jugadorId) : undefined;
       return {

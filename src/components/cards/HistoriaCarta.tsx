@@ -33,7 +33,7 @@ export function HistoriaCarta({ historia }: { historia: HistoriaCartaItemDTO[] }
       <div className="flex flex-wrap items-center gap-4">
         <PlayerCard data={unica.card} size="sm" />
         <p className="max-w-xs text-sm text-muted">
-          Esta es la primera evaluación — a partir de la próxima vas a ver acá
+          Esta es la primera evaluación — a partir de la próxima verás aquí
           cómo evoluciona la carta.
         </p>
       </div>

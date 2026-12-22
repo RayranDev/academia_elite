@@ -68,7 +68,7 @@ export function setPassword(nombre: string, codigo: string, url: string): Planti
        ${boton("Activar mi cuenta", url)}
        ${enlaceCrudo(url)}`,
     ),
-    text: `Hola ${nombre}, activa tu cuenta en Academia Élite.\nTu código para fijar la contraseña es: ${codigo}\n(Vence en 24 horas y es de un solo uso.)\nActiva acá: ${url}`,
+    text: `Hola ${nombre}, activa tu cuenta en Academia Élite.\nTu código para fijar la contraseña es: ${codigo}\n(Vence en 24 horas y es de un solo uso.)\nActiva aquí: ${url}`,
   };
 }
 

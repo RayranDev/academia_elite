@@ -45,6 +45,7 @@ export function listarObservacionesDeJugador(
 export function listarObservacionesDeEvento(escuelaId: string, eventoId: string) {
   return db.observacionJugador.findMany({
     where: { escuelaId, eventoId },
+    include: { jugador: { select: { nombre: true, apellido: true } } },
     orderBy: { createdAt: "desc" },
   });
 }

@@ -56,11 +56,12 @@ test("DT corre un entrenamiento en Modo Sesión: lista, observación y cierre", 
   // 4) Observación con chip de 1 toque desde el paso "En vivo".
   await page.getByRole("button", { name: "Continuar →" }).click();
   const avatar = page.getByRole("button", { name: /Lucas/ }).first();
-  if (await avatar.isVisible()) {
-    await avatar.click();
-    await page.getByRole("button", { name: /Gran actitud/ }).click();
-    await page.getByRole("button", { name: /Guardar observación/ }).click();
-  }
+  await expect(avatar).toBeVisible();
+  await avatar.click();
+  await page.getByRole("button", { name: /Gran actitud/ }).click();
+  await page.getByRole("button", { name: /Guardar observación/ }).click();
+  // La hoja se cierra al guardar: la confirmación tiene que quedar a la vista.
+  await expect(page.getByText(/Observación guardada para/)).toBeVisible();
 
   // 5) Cierre con nota: vuelve al detalle del evento.
   await page.getByRole("button", { name: /Terminar sesión/ }).click();

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Users, LogOut } from "lucide-react";
 import {
@@ -23,6 +23,9 @@ import type { SesionDTO, ConvocadoSesionDTO } from "@/services/sesion.service";
 
 type Paso = "LISTA" | "VIVO" | "CIERRE";
 
+const ERROR_DE_RED =
+  "No se pudo comunicar con el servidor. Revisa tu conexión e inténtalo de nuevo.";
+
 /** Un toque cicla: Presente → Ausente → Justificado → Presente. */
 const CICLO: Record<EstadoAsistencia, EstadoAsistencia> = {
   PRESENTE: "AUSENTE",
@@ -44,6 +47,8 @@ export function ModoSesion({ sesion }: { sesion: SesionDTO }) {
   const [sumados, setSumados] = useState<ConvocadoSesionDTO[]>([]);
   const [mostrarAjusteFecha, setMostrarAjusteFecha] = useState(false);
   const [ajustandoFecha, setAjustandoFecha] = useState(false);
+  const [errorAjuste, setErrorAjuste] = useState<string | null>(null);
+  const [errorInicio, setErrorInicio] = useState<string | null>(null);
 
   const inicial = useMemo(() => {
     const m = new Map<string, MarcaAsistencia>();
@@ -89,6 +94,21 @@ export function ModoSesion({ sesion }: { sesion: SesionDTO }) {
   // criterio que FechaLocal). Si no coinciden y la sesión todavía no arrancó,
   // se ofrece reprogramar el evento al momento real en vez de arrancar en
   // silencio con una fecha desactualizada.
+  // Arranca el cronómetro en el servidor. Si falla (respuesta con error o red
+  // caída) se avisa: sin esto el cronómetro quedaba en "--:--" sin explicación.
+  const iniciar = useCallback(async () => {
+    try {
+      const res = await iniciarSesionAction({ eventoId: sesion.eventoId });
+      if (!res.ok) {
+        setErrorInicio(res.error);
+        return;
+      }
+      router.refresh();
+    } catch {
+      setErrorInicio(ERROR_DE_RED);
+    }
+  }, [sesion.eventoId, router]);
+
   useEffect(() => {
     if (sesion.sesionIniciadaAt || sesion.sesionCerradaAt) return;
     const programado = new Date(sesion.inicio);
@@ -104,30 +124,45 @@ export function ModoSesion({ sesion }: { sesion: SesionDTO }) {
       setMostrarAjusteFecha(true);
       return;
     }
-    void iniciarSesionAction({ eventoId: sesion.eventoId }).then(() =>
-      router.refresh(),
-    );
+    void iniciar();
   }, [
-    sesion.eventoId,
     sesion.inicio,
     sesion.sesionIniciadaAt,
     sesion.sesionCerradaAt,
-    router,
+    iniciar,
   ]);
 
-  function ajustarFechaYArrancar() {
+  function reintentarInicio() {
+    setErrorInicio(null);
+    void iniciar();
+  }
+
+  async function ajustarFechaYArrancar() {
     setAjustandoFecha(true);
-    void reprogramarEIniciarSesionAction({ eventoId: sesion.eventoId }).then(
-      () => {
-        setMostrarAjusteFecha(false);
-        setAjustandoFecha(false);
-        router.refresh();
-      },
-    );
+    setErrorAjuste(null);
+    try {
+      const res = await reprogramarEIniciarSesionAction({
+        eventoId: sesion.eventoId,
+      });
+      // Si el servidor no pudo reprogramar, el aviso se queda abierto con el
+      // motivo: cerrarlo en silencio dejaba el evento con la fecha vieja.
+      if (!res.ok) {
+        setErrorAjuste(res.error);
+        return;
+      }
+      setMostrarAjusteFecha(false);
+      router.refresh();
+    } catch {
+      // Red caída o respuesta que no llegó: el botón no puede quedar bloqueado.
+      setErrorAjuste(ERROR_DE_RED);
+    } finally {
+      setAjustandoFecha(false);
+    }
   }
 
   function cancelarAjusteFecha() {
     setMostrarAjusteFecha(false);
+    setErrorAjuste(null);
     router.push(`/dt/eventos/${sesion.eventoId}`);
   }
 
@@ -191,6 +226,7 @@ export function ModoSesion({ sesion }: { sesion: SesionDTO }) {
         open={mostrarAjusteFecha}
         fechaProgramada={sesion.inicio}
         pending={ajustandoFecha}
+        error={errorAjuste}
         onAjustar={ajustarFechaYArrancar}
         onCancelar={cancelarAjusteFecha}
       />
@@ -243,6 +279,23 @@ export function ModoSesion({ sesion }: { sesion: SesionDTO }) {
       </nav>
 
       <main className="flex-1 p-4">
+        {errorInicio && (
+          <div
+            role="alert"
+            className="mb-3 flex items-center justify-between gap-3 rounded-lg border border-alerta p-3"
+          >
+            <p className="text-sm text-alerta">
+              No se pudo arrancar la sesión: {errorInicio}
+            </p>
+            <button
+              type="button"
+              onClick={reintentarInicio}
+              className="min-h-11 shrink-0 text-sm font-semibold text-brand"
+            >
+              Reintentar
+            </button>
+          </div>
+        )}
         {confirmarSalida && pendientes > 0 && (
           <div role="alert" className="mb-3 rounded-lg border border-subtle p-3">
             <p className="text-sm text-alerta">

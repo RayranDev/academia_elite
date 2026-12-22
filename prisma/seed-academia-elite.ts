@@ -107,7 +107,7 @@ export async function crearAcademiaElite(
       landingPublicada: true,
       landingTitular: "Formamos jugadores, formamos personas",
       landingDescripcion:
-        "Escuela de fútbol formativo en Córdoba: evaluamos con datos reales y acompañamos a cada chico dentro y fuera de la cancha.",
+        "Escuela de fútbol formativo en Colombia: evaluamos con datos reales y acompañamos a cada chico dentro y fuera de la cancha.",
       landingHeroId: "cancha-verde",
       contactoWhatsapp: "5493515550100",
       contactoEmail: "elite-admin@demo.app",

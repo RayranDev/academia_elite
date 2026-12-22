@@ -17,7 +17,7 @@ export default async function DtsPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-3xl font-black italic uppercase">Directores técnicos</h1>
         <CrearDtDialog categorias={categorias.map((c) => ({ id: c.id, nombre: c.nombre }))} />
       </div>

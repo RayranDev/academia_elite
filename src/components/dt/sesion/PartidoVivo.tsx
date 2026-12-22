@@ -260,7 +260,7 @@ export function PartidoVivo({
 
       {usaPeriodos && !golesHabilitados && (
         <p className="text-center text-xs text-muted">
-          El partido no está en juego: arrancá el próximo tiempo para cargar goles.
+          El partido no está en juego: arranca el próximo tiempo para cargar goles.
         </p>
       )}
 
