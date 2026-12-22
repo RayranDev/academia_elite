@@ -44,10 +44,11 @@ diseño, no como error.
 
 - **Nunca producción.** Instancia local (`npm run dev`) contra una base de datos **exclusiva
   de pruebas**.
-- **Entorno aislado y desatendido.** `npm run qa:entorno` levanta la aplicación compilada contra un
-  **schema aparte (`qa`)** dentro de la base, con las fotos en disco local, sin correo ni Upstash y con
-  cuentas demo por rol (quedan en `scratch/qa/entorno.json`); `npm run qa:detener` lo apaga. **Nunca
-  toca el schema `public`**, donde están los datos reales. Una sola instancia a la vez.
+- **Entorno aislado y desatendido.** `npm run qa:entorno` levanta la aplicación compilada contra una
+  **base PostgreSQL local** (`.pg-local/`, schema `qa`), con las fotos en disco local, sin correo ni
+  Upstash y con cuentas demo por rol (quedan en `scratch/qa/entorno.json`); `npm run qa:detener` lo
+  apaga. **Nunca toca la base de `.env`** y se niega a correr contra otro host. Una sola instancia a
+  la vez. Para probar a mano sirve `npm run dev:local`.
 - **Por qué hace falta.** La base del `.env` local es la **misma** que usa producción (el mismo proyecto
   Supabase, subido a Vercel). Por eso `npm run db:reset` y `npm run db:seed` —que borran todas las
   tablas del schema al que apunten— se niegan a correr contra `public` salvo que se desbloqueen

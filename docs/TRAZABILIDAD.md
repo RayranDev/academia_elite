@@ -2664,6 +2664,118 @@ La escuela usa el ranking como control interno y solo veía quiénes tienen más
   entrenamiento de noche a fin de mes caía en el mes siguiente. Ahora usa el día de la
   escuela (`tests/unit/asistencia-mensual.test.ts`).
 
+## 76. Estatura, peso, pie hábil y lesiones en la ficha del jugador (2026-12-21)
+
+- **Pie hábil** (opcional, `Jugador.pieHabil`): en el alta, en la edición de la escuela
+  y en la ficha del DT. Se ve en esas pantallas, en el perfil de la familia, en el
+  encabezado del informe y como última columna del Excel de jugadores. No es dato de salud.
+- **Estatura y peso** (`MedicionCorporal`): una fila por día de medición, con el último
+  valor, el cambio desde el primero y el historial. Sin IMC ni interpretación médica.
+  Los límites de digitación están en `src/lib/limites-medidas.ts`.
+- **Lesiones** (`LesionJugador`): zona de una lista cerrada, descripción breve, inicio y
+  regreso; separa activas y anteriores.
+- Registran el DT, la escuela y la familia; la familia lo hace en «Perfil», con una
+  tarjeta por cada hijo. Cada registro dice quién lo cargó; la familia solo corrige o
+  elimina los suyos. Un registro erróneo se elimina y queda auditado.
+- **La familia autoriza y carga los datos de salud.** En «Perfil» otorga (con correo
+  verificado) o retira la autorización y edita la ficha médica y el contacto de
+  emergencia. Solo la cuenta de familia puede otorgarla (ver §78); la escuela ve en la
+  ficha si la familia decidió y no tiene casilla ni botón.
+- Datos de salud: sin autorización de la familia no se registran ni se muestran, y no
+  van en informes ni planillas. La política pasa a la versión 1.2 y nombra los datos de salud,
+  que antes no figuraban en su listado.
+- Migración aditiva `20261221120000_ficha_fisica_lesiones`, generada sin conexión.
+- De paso: en el celular la barra de navegación inferior se pintaba sobre el borde de
+  todos los modales (ambos en `z-50`); `Modal` queda por encima.
+- Pruebas: `tests/unit/ficha-fisica-*.test.ts`, `tests/unit/salud-familia-servicio.test.ts`
+  y `tests/e2e/16-ficha-fisica.spec.ts`.
+
+## 77. Datos de salud: re-autorización, borrado, clave temporal, privacidad bloqueada y base local (2026-12-21)
+
+- **Todas las familias vuelven a autorizar.** Una autorización solo vale si la decidió
+  la familia (`src/lib/salud-autorizacion.ts`); lo que había declarado la escuela queda
+  sin efecto y los datos se conservan ocultos. No hay migración que borre ni anule nada.
+  La familia ve el aviso en Inicio y en Perfil.
+- **Borrado del historial de salud** (solo `SUPER_ADMIN`, a pedido de la familia):
+  ficha médica, mediciones y lesiones de un jugador, con sesión de soporte con
+  escritura, motivo, confirmación explícita y auditoría sin contenidos.
+- **Clave temporal de un solo uso** (`User.debeCambiarClave`, migración
+  `20261221140000_clave_temporal`): quien la recibe (alta o restablecimiento) debe
+  crear la suya en `/cambiar-clave` antes de ver nada; `/api` queda cerrado.
+- **Cuenta bloqueada:** `/bloqueado/privacidad` permite retirar las autorizaciones
+  de foto y salud, sin mostrar ningún otro dato.
+- **Avisos en la app** a la dirección de la escuela y a los entrenadores de la
+  categoría cuando la familia cambia la ficha médica o retira la autorización, sin
+  datos de salud en el texto.
+- **Base local.** Los E2E y QA ya no tocan la base de `.env`: usan un PostgreSQL
+  propio (`.pg-local/`, solo `127.0.0.1`) y se niegan a correr contra otro host.
+  `npm run dev:local` abre la app contra una base de desarrollo que conserva los
+  datos y solo siembra cuando está vacía.
+- **Respaldo:** `scripts/backup-db.ts` omitía `MedicionCorporal` y `LesionJugador`
+  y fallaba justo cuando había migraciones pendientes. Ahora la lista sale del
+  cliente generado (test guardián), lee con SQL dentro de una transacción de solo
+  lectura e informa las tablas que todavía no existen.
+
+---
+
+## 78. Solo la familia autoriza, y la escuela confirma a quien se vincula (2026-12-21)
+
+- **Autorización de salud solo desde la cuenta de familia.** Se quitó de la ficha
+  médica de la escuela, del alta y de los servicios. El contacto de emergencia sigue sin
+  necesitar autorización. La regla efectiva es `autorizaDatosSalud` **y**
+  `saludDecididaPorFamiliaEn`, en un solo lugar; así no hizo falta una migración que
+  anulara casillas mientras el código anterior seguía sirviendo (se eliminó la
+  `20261221130000`, nunca aplicada en producción).
+- **Vínculo por confirmar** (`Jugador.vinculoPorConfirmarDesde`): quien se vincula con
+  el código a un jugador que ya existía no ve **nada** de él (carta, perfil, foto,
+  estadísticas, informes, progreso, objetivos, asistencia, logros, agenda, mensajes,
+  avisos, pagos, autorizaciones) hasta que la **dirección** de la escuela lo confirme;
+  el entrenador no puede. La cuenta solo ve la espera (`/esperando-confirmacion`), su
+  contraseña, la verificación de su correo y el cierre de sesión. La escuela recibe un
+  aviso, ve la lista en Jugadores y en el panel, y confirma o rechaza con auditoría.
+  Rechazar quita el vínculo; la cuenta se desactiva solo si no le queda otro jugador
+  (no se borra). Los hijos ya confirmados siguen visibles. La regla está en
+  `src/lib/vinculo.ts` y `tests/unit/vinculo-guardian.test.ts` falla si aparece un
+  camino que no pase por ella.
+- Solo se confirma una cuenta con el **correo verificado**. Una cuenta desactivada solo
+  por un rechazo vuelve a intentarlo desde el registro, con su contraseña o recuperándola
+  por correo (`User.desactivadaPorRechazoEn`, migración aditiva
+  `20261221160000_vinculo_rechazado`); al ingresar se le explica el motivo. El reintento
+  guarda la contraseña de nuevo, tiene un tope por cuenta y la marca del rechazo cae
+  solo si la plataforma cambia `activo`.
+- **Entrenador y cuentas de familia:** reinicia la contraseña solo si todos los hijos de
+  la cuenta son de sus categorías, y ya no puede vincular jugadores a cuentas existentes.
+  Si la administración suma un hijo a una cuenta con el correo sin verificar, la
+  contraseña anterior, las sesiones y las solicitudes pendientes se anulan y se entrega
+  una temporal nueva, con la auditoría en la misma transacción.
+- **Declaración de acudiente** obligatoria en los dos registros de familia, además de la
+  aceptación de condiciones y Política; se guarda con fecha y versión
+  (`User.declaracionAcudienteEn/Version`). El texto es un borrador para revisión legal.
+- Un formulario de ficha abierto antes de un cambio del otro lado ya no lo pisa: avisa
+  que hay que reabrirlo.
+- Con correo sin verificar, la cuenta de familia no ve ni edita datos de salud (retirar
+  la autorización sí se puede).
+- Borrado de salud y su auditoría en una transacción; los avisos a la escuela se
+  escriben junto con el cambio de la familia.
+- La base local nunca borra un cluster existente. La receta de restauración del respaldo
+  nombra las columnas (con `SELECT *` fallaban las obligatorias nuevas).
+- Migraciones aditivas: `20261221140000_clave_temporal` y
+  `20261221150000_vinculo_y_declaracion`.
+- **Verificar el correo de una familia crea una contraseña nueva** (servidor): rechaza
+  si falta, es común o igual a la actual; transacción única con el gasto del código;
+  cierra todas las sesiones y lleva a iniciar sesión con un mensaje. Cubre el aviso del
+  panel, la cuenta, la foto y la espera; fijar la contraseña con el código (`/recuperar`)
+  ya la creaba y verificaba, y el ingreso con código de un solo uso (`/codigo`) ni
+  verifica ni cambia la contraseña. La cookie
+  `ae_prueba_clave` quedó nombrada en la Política, que pasa a la versión 1.3. E2E
+  nuevo `19-verificacion-clave-nueva` y `15` adaptado.
+- **Cierre de la revisión final:** reactivar la cuenta rechazada exige el hash leído (no
+  pisa una recuperación hecha en el medio); la cookie `ae_prueba_clave` queda descrita tal
+  como se guarda; fijar la contraseña con el código rechaza la misma contraseña en una
+  familia, corre en una transacción y no gasta los intentos de otro tipo de código; la
+  plataforma solo borra la marca del rechazo cuando cambia `activo`, y reactivar una cuenta
+  anula su contraseña (se restablece con el flujo de siempre).
+
 ---
 
 ## Observaciones abiertas (no bloquean, registradas para no perderlas)

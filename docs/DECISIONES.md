@@ -794,3 +794,81 @@ cada adaptación, regla 0.8.)
     control sobre esas cuentas es el registro de auditoría. Los datos de jugadores
     siguen exigiendo sesión de soporte y motivo.
 
+## Estatura, peso y lesiones (2026-12-21)
+
+96. **Historiales con fecha, no campos en `Jugador`**, para poder seguir el
+    crecimiento. Son datos de salud y usan la misma autorización que la ficha
+    médica. No se calcula IMC ni se interpreta nada. No van en informes ni
+    planillas. Un error se corrige eliminando el registro, con auditoría (sin
+    anulación lógica: no hay motivo para conservar un dato de salud equivocado
+    de un menor). El pie hábil es un dato deportivo y no depende de la
+    autorización.
+97. **La autorización de salud la da solo la cuenta de familia.** Ni la escuela, ni el
+    DT, ni el alta pueden otorgarla. Vale cuando `autorizaDatosSalud` está activa y
+    `saludDecididaPorFamiliaEn` tiene fecha. Otorgar exige correo verificado, como la
+    foto; ver o editar esos datos desde la familia, también (tras un reinicio de clave
+    hecho por el personal, la prueba del buzón vuelve a cero); retirar, nada.
+98. **Retirada por la familia, los datos se conservan ocultos** y la escuela no
+    los vacía: borrarlos es un pedido de supresión, no un efecto de guardar otra
+    cosa en la ficha.
+99. **«Lo suyo» es lo que cargó la familia**, no lo que cargó una cuenta: padre y
+    cuenta del jugador son la misma familia. Una lesión registrada por la escuela
+    la cierra la escuela. No hay edición de registros: se eliminan y se vuelven a
+    cargar.
+100. **Re-autorizar sin tocar datos.** Lo que declaró la escuela deja de valer porque la
+    regla exige la fecha de la familia, no porque una migración reescriba filas: durante
+    el despliegue el código anterior sigue sirviendo y habría guardado vacíos sobre los
+    datos de salud. Nada se borra; queda oculto hasta que la familia autorice.
+101. **El historial de salud lo borra solo el SUPER_ADMIN**, a pedido de la familia:
+    es irreversible y no debe quedar a mano de quien administra la escuela. Borra
+    ficha médica, mediciones y lesiones; conserva el contacto de emergencia, el pie
+    hábil y el estado de la autorización. No alcanza respaldos ni las observaciones
+    libres del entrenador.
+102. **La clave temporal se cambia en el primer ingreso, impuesto en el servidor**
+    (guards y `/api`, no solo el proxy). Las cuentas existentes no se tocan.
+103. **El derecho a revocar no depende del pago:** con cualquier motivo de bloqueo
+    queda abierta una pantalla que solo permite retirar autorizaciones.
+104. **Los avisos a la escuela no llevan datos de salud:** dicen qué pasó y enlazan a
+    la ficha, donde aplica el alcance por rol. Las mediciones y lesiones que carga
+    la familia no avisan, para no llenar la campana.
+105. **Base de datos local para pruebas y desarrollo:** un cluster propio con los
+    binarios ya instalados, fuera de `scratch/` porque guarda datos que deben
+    persistir. Los E2E y QA nunca leen `DATABASE_URL`; `npm run dev` no cambia.
+
+## Vínculo de la familia confirmado por la escuela (2026-12-21)
+
+106. **Reclamar un jugador existente no da acceso: lo da la escuela.** Los dos códigos
+    prueban que alguien los tiene, no quién es. Hasta confirmar, la cuenta no ve nada
+    del jugador, no solo lo sensible. Decide la dirección, no el DT, que ve los códigos.
+    Registrar un hijo nuevo no reclama nada de otro y nace confirmado.
+107. **La marca vive en el jugador** (`vinculoPorConfirmarDesde`): así un hermano ya
+    confirmado sigue visible y la columna es aditiva. Toda comparación por acudiente
+    pasa por `src/lib/vinculo.ts`; un test guardián fija los lugares revisados.
+108. **Rechazar es lo menos destructivo posible:** se quita el vínculo, no se borra la
+    cuenta ni el jugador; la cuenta se desactiva solo si no le queda otro jugador y
+    queda auditado. La desactivada solo por eso se puede reusar desde el registro (un
+    código mal escrito no debe quemar el correo). Esa posibilidad cae solo cuando la
+    plataforma cambia `activo` de la cuenta; reactivarla le anula la contraseña, para que
+    ninguna sesión anterior reviva.
+109. **La declaración de acudiente es una casilla aparte** de los términos, con su
+    propia versión, para poder probar qué declaró cada cuenta.
+110. **Confirmar exige el correo verificado:** lo que ve la escuela lo escribe quien
+    reclama; el código al buzón es lo único que ata la cuenta a ese correo.
+111. **Límites del entrenador sobre las cuentas de familia:** solo reinicia la de una
+    familia cuyos hijos son todos de sus categorías, y vincular un jugador a una cuenta
+    existente es de la administración. La cuenta que crea su alta queda por decidir.
+112. **Sumar un hijo a una cuenta sin correo verificado renueva su contraseña:** una
+    temporal anterior no debe valer para el hermano. No se bloquea el alta: la familia
+    recibe una temporal y el enlace a su buzón. Las solicitudes pendientes de esa cuenta
+    se quitan en vez de borrar o desactivar nada: no deben sobrevivir para confirmarse
+    después.
+113. **El dueño del correo recupera una cuenta rechazada por su buzón**, sin reactivarla:
+    una cuenta activa sin jugador no podría volver a pedirlo. El tope de reintentos es por
+    cuenta: quien ya probó la contraseña o el buzón en ese navegador no lo consume, y
+    recuperar la contraseña lo renueva.
+114. **Verificar el correo de una familia crea una contraseña nueva en ese paso**
+    (aprobado): la contraseña que pudo poner el personal, o quien registró un correo
+    ajeno, no debe sobrevivir a la prueba del buzón. Se impone en el servidor, cierra
+    todas las sesiones y se explica en una frase donde se pide. Solo cuentas de familia;
+    las verificadas antes conservan la suya. La cookie `ae_prueba_clave` pasa a la
+    Política (1.3).

@@ -107,8 +107,8 @@ acceso ambiental que se cerraron el 2026-07-31:
 | Endpoint | Validación | Anti-abuso | Notas |
 |---|---|---|---|
 | `POST /api/leads` | Zod | Honeypot + tiempo mínimo + rate limit 8/h por IP + `Sec-Fetch-Site`/Origin | Respuestas genéricas; honeypot responde 200 silencioso |
-| `registrarConCodigoAction` | Zod | Rate limit 5/h por IP | Valida vigencia/usos del código en transacción; crea jugador PENDIENTE |
-| `vincularHijoAction` | Zod | Rate limit 5/h por IP | Vincula al padre con un hijo existente (código escuela + código jugador). Si el jugador ya tiene padre o el email existe → error y NO se crea cuenta (transacción) |
+| `registrarConCodigoAction` | Zod (con declaración de acudiente y términos) | Rate limit 5/h por IP | Valida vigencia/usos del código en transacción; crea un jugador NUEVO PENDIENTE |
+| `vincularHijoAction` | Zod | Rate limit 5/h por IP; 10/h por cuenta al reintentar tras un rechazo | Vincula al padre con un hijo existente (código escuela + código jugador), **por confirmar** por la escuela (ver «Vínculo por confirmar»). Si el jugador ya tiene padre o el email existe → error y NO se crea cuenta (transacción, escritura condicional). Única excepción: la cuenta desactivada solo por un rechazo se reusa con su contraseña (ver «Vínculo por confirmar») |
 | `POST /api/auth/callback/credentials` y `/callback/otp` (`[...nextauth]`) | Auth.js (CSRF) | Tope dentro de `authorize` (`src/auth.ts`), común a la action y al endpoint: contraseña 5/min por IP+correo y 20/15 min por correo; OTP 5/15 min por IP+correo y 20/15 min por correo | bcrypt factor 12; el corte ocurre antes de consultar la cuenta, así que no revela si existe; errores genéricos |
 | `GET /api/salir` | — | — | Solo borra cookies `authjs*` y redirige a `/login` |
 | `GET /e/[slug]` | — (lectura pública por slug) | — | Slug inexistente o escuela inactiva → **mismo 404** (sin oráculo de enumeración más allá del aceptado: activa-sin-publicar muestra "en construcción" con el nombre de la escuela + `noindex` — decisión consciente, ver `DECISIONES.md` #87–89); DTO público con whitelist explícita (sin datos de jugadores ni fotos) |
@@ -157,7 +157,7 @@ Leyenda: **S** sesión/AuthCtx · **R** requireRole · **Z** Zod · **T** tenant
 | **gestión** · restaurarJugador (solo SA) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | — |
 | **bloqueo** · bloquear/desbloquearAcceso | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | — |
 | **gestión** · resetPasswordFamilia (Escuela/SA) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| **gestión** · resetPasswordFamiliaDt (DT, sus categorías) | ✓ | ✓ | ✓ | ✓⁴ | ✓ | ✓ | ✓ | ✓ |
+| **gestión** · resetPasswordFamiliaDt (DT, todos los hijos de la cuenta en sus categorías) | ✓ | ✓ | ✓ | ✓⁴ | ✓ | ✓ | ✓ | ✓ |
 | **gestión** · actualizarDt / resetPasswordDt (Escuela) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓⁵ |
 | **admin** · editarUsuario / resetPasswordUsuario (SA) | ✓ | ✓ | ✓ | — | ✓ | ✓ | ✓ | ✓⁵ |
 | **admin** · editarEscuela (SA) | ✓ | ✓ | ✓ | — | ✓ | ✓ | ✓ | — |
@@ -192,7 +192,8 @@ verificación de `categoriaId`); el logro debe estar disponible y dentro de
 ventana para su escuela (`logroDisponibleParaEscuela`).
 ⁵ Rate limit compartido `resetpw:<userId>` 10/h y `cambiopw:<userId>` 5/h. Las
 contraseñas temporales se generan cripto-seguras y se muestran una sola vez;
-nunca se almacenan ni loguean en claro.
+nunca se almacenan ni loguean en claro. Quien recibe una debe cambiarla al entrar
+(ver «Clave temporal»).
 ⁶ El SUPER_ADMIN **no** tiene acceso ambiental al tenant: sin sesión de soporte
 activa `assertTenant` lanza `ForbiddenError`, y contra otra escuela
 `TenantMismatchError`. La sesión nace en solo lectura
@@ -271,6 +272,39 @@ escuela se asignaba al evento y su nombre se mostraba a las familias.
 - Límite conocido: `rol` y `escuelaId` viajan en el JWT y no se refrescan hasta el
   próximo login.
 
+### Clave temporal: cambio obligatorio
+- `User.debeCambiarClave` lo ponen el alta (escuela, DT, familia) y los
+  restablecimientos del personal o del SA; lo quita cualquier cambio hecho por el
+  titular (propio o recuperación). `tests/unit/clave-temporal.test.ts` falla si un
+  `user.create` nuevo (salvo el auto-registro) no lo marca.
+- Impuesto en el servidor: `getAuthContext` devuelve `null` (todo `/api` cerrado),
+  `requireAuthContext` y `requirePanelUser` redirigen a `/cambiar-clave`, y la única
+  excepción es la acción de cambiar la propia clave.
+- Límite conocido: el cambio obligatorio no prueba quién lo hizo. Autorizar datos
+  exige el correo verificado y el titular recupera la cuenta desde su buzón.
+
+### Verificar el correo de una familia crea una contraseña nueva (hito 79)
+- `verificarMiEmailConCodigo` (servicio) exige, para el rol `JUGADOR`, una contraseña
+  nueva en el mismo paso: se rechaza si falta, si es común o si es igual a la actual,
+  antes de gastar el código. El cambio de contraseña, la verificación y el gasto del
+  código son una sola transacción (`fijarPasswordYVerificarEmail`).
+- Cambiar el hash cierra todas las sesiones, también la actual: la acción cierra
+  sesión y lleva a `/login?verificado=1`, que lo explica. Los demás roles verifican
+  como antes.
+- Caminos: el aviso del panel, la cuenta, la foto y la espera de confirmación usan el
+  mismo formulario con `pedirClave`. Fijar la contraseña con el código del correo
+  (`/recuperar`: recuperación o alta de cuenta) ya crea una contraseña y verifica el
+  correo; ahora también rechaza, para una familia, la misma contraseña que tiene, y sus
+  escrituras (contraseña, verificación, código gastado y auditoría) son una sola
+  transacción. El ingreso con código de un solo uso (`/codigo`) no verifica el correo ni
+  cambia la contraseña: quien entra así sigue sin verificar y la crea al verificar.
+- Un código válido de un tipo no gasta los intentos del otro; solo uno que no coincide con
+  ninguno cuenta como intento fallido.
+- Límites: las cuentas verificadas antes de esta regla conservan su contraseña, y el
+  cambio de correo de una cuenta ya verificada no la pide.
+- Cookie funcional `ae_prueba_clave` (HttpOnly, firmada, 30 días) para el reintento de
+  un vínculo rechazado; está nombrada en la Política (versión 1.3).
+
 ### Escuela inactiva
 - `Escuela.activa = false` suspende a toda cuenta con ese `escuelaId`. El SUPER_ADMIN no
   tiene escuela: no le afecta y puede seguir abriendo sesiones de soporte sobre ella.
@@ -327,6 +361,9 @@ escuela se asignaba al evento y su nombre se mostraba a las familias.
 - `requireAuthContext`/`requirePanelUser` redirigen al JUGADOR bloqueado a
   **`/bloqueado`**, que muestra el mensaje según el motivo (PAGO, COMPORTAMIENTO,
   CONTACTA_DT o PERSONALIZADO). Los mensajes predefinidos viven en `lib/bloqueo`.
+- Única puerta abierta además de Pagos: **`/bloqueado/privacidad`**. Muestra solo el
+  nombre de cada hijo y qué autorizaciones están vigentes, y sus dos acciones
+  (`privacidad.actions.ts`) solo **retiran**.
 
 ### Aceptación de la Política en el primer ingreso de la familia
 - Una cuenta JUGADOR con `User.terminosAceptadosEn = null` (la que crea el alta
@@ -364,7 +401,15 @@ escuela se asignaba al evento y su nombre se mostraba a las familias.
   guardada solo como hash bcrypt, nunca en `AuditLog`. El correo es único global:
   uno que pertenece a otra escuela se rechaza con mensaje genérico (no revela de
   quién es); uno de una familia de **esta** escuela vincula al jugador (hermanos)
-  en vez de crear otra cuenta. La búsqueda va acotada por `escuelaId` + rol.
+  en vez de crear otra cuenta. La búsqueda va acotada por `escuelaId` + rol. Vincular es
+  solo de la administración (y de soporte con escritura y motivo): al entrenador, todo
+  correo que ya tiene cuenta se le rechaza igual.
+- **Vincular a una cuenta sin correo verificado** anula en la misma transacción su
+  contraseña, sus sesiones y sus códigos pendientes, y entrega una temporal nueva a quien
+  vincula (cambio obligatorio; se audita `RESET_PASSWORD_FAMILIA` y la familia recibe el
+  enlace para definir la suya). También quita las solicitudes de vínculo que esa cuenta
+  tuviera sin confirmar (`DESCARTAR_VINCULO`); cambios y auditoría van juntos en la
+  transacción. Con el correo verificado se vincula sin tocar la cuenta.
 - **Auditoría**: `CREAR_JUGADOR` (qué se cargó, sin valores) y, si se creó cuenta,
   `CREAR_CUENTA_FAMILIA`.
 
@@ -485,6 +530,107 @@ Corregido con los **tres** guards de la familia M1/M2:
   familias que no lo estaban.
 - El dinero se guarda en `Decimal`, nunca en `Float`, y el `Decimal` de Prisma no
   sale hacia la UI (DTOs planos).
+
+### Estatura, peso, lesiones y pie hábil (hito 76)
+Acciones de `ficha-fisica.actions.ts` y `salud-familia.actions.ts`; toda la
+autorización está en `ficha-fisica.service.ts`, `salud-familia.service.ts` y
+`gestion-jugadores.service.ts`.
+
+| Operación | DT | ESCUELA_ADMIN | SUPER_ADMIN | JUGADOR |
+|---|---|---|---|---|
+| Leer estatura, peso y lesiones | sus categorías | su escuela | sesión de soporte | sus jugadores |
+| Registrar medición o lesión | sus categorías | su escuela | soporte con escritura y motivo | sus jugadores |
+| Cerrar o eliminar un registro | sus categorías | su escuela | soporte con escritura y motivo | solo lo que cargó la familia |
+| Editar el pie hábil | sus categorías | su escuela | soporte con escritura y motivo | no |
+| Ficha médica y contacto | no (lee lo de cancha) | su escuela | sesión de soporte | sus jugadores, con autorización |
+| Otorgar la autorización | no | no | no | sus jugadores, con correo verificado |
+| Retirar la autorización | no | no | no | sus jugadores, siempre |
+
+- La familia se identifica por propiedad (`cargarJugadorPropio`: `listarHijos` +
+  `assertOwnPlayer` + `assertTenant`); un jugador ajeno responde como inexistente.
+- **Solo la familia autoriza.** La autorización vale con `autorizaDatosSalud` y
+  `saludDecididaPorFamiliaEn` (`lib/salud-autorizacion`, único lugar que lo lee);
+  ninguna acción del personal ni el alta escribe esos campos. Sin autorización
+  vigente la ficha de la escuela no escribe datos de salud, y la condición viaja en el
+  `where` de la escritura.
+- **Formularios viejos.** La ficha lleva una huella de lo que se vio; si cambió (por la
+  familia o por la escuela), no se guarda y se pide abrirla de nuevo.
+- La familia necesita el correo verificado para ver o editar datos de salud: tras un
+  reinicio de clave hecho por el personal, la verificación vuelve a cero.
+- Lo que la familia «puede corregir» también se filtra en la consulta
+  (`porFamilia: true`), no solo en los botones.
+- Estatura, peso y lesiones exigen la autorización vigente para leer y escribir; sin
+  ella las tablas ni se consultan. El pie hábil no es dato de salud.
+- Un jugador `ELIMINADO` o de otra escuela responde como inexistente.
+- Todas las consultas filtran por `escuelaId` y `jugadorId`; un id de registro de
+  otro jugador no borra nada.
+- `AuditLog`: `REGISTRAR_MEDICION`, `ELIMINAR_MEDICION`, `REGISTRAR_LESION`,
+  `REGISTRAR_REGRESO_LESION`, `ELIMINAR_LESION`, `EDITAR_PIE_HABIL` y, para la
+  lectura de escuela o soporte, `LEER_SALUD_JUGADOR`. De la familia, además,
+  `OTORGAR_AUTORIZACION_SALUD`, `REVOCAR_AUTORIZACION_SALUD` y
+  `EDITAR_FICHA_MEDICA` (con `actorRol` JUGADOR). Sin valores de salud.
+- La descripción de la lesión pasa por `textoSeguro({ max: 200 })` y la zona sale
+  de una lista cerrada.
+- Las tablas nuevas tienen RLS activado sin políticas.
+
+### Re-autorización, borrado y avisos de salud (hito 77)
+- Lo autorizado sin decisión de la familia no vale (sin migración de datos). Guardar la
+  ficha no vacía datos ocultos.
+- **Borrar el historial** (`eliminarHistorialSaludAction` → `salud-borrado.service`):
+  `requireRole(SUPER_ADMIN)`, `assertMotivoSoporte`, `assertSoportePuedeEscribir` y
+  `assertTenant`; confirmación explícita en el validador; el borrado y su `AuditLog`
+  (`ELIMINAR_HISTORIAL_SALUD`, con motivo y sin contenidos) van en una transacción.
+- **Avisos** (`aviso-salud.service`): destinatarios resueltos en el servidor
+  (administración activa de la escuela y entrenadores de la categoría); el texto no
+  lleva datos de salud; se escriben en la misma transacción que el cambio de la
+  familia, así un reintento no pierde el aviso.
+
+### Vínculo por confirmar (hito 78)
+- `Jugador.vinculoPorConfirmarDesde` marca el vínculo reclamado por código. Mientras
+  esté, la cuenta no ve ni recibe nada del jugador: `lib/vinculo` es el único lugar que
+  decide qué jugadores son de una cuenta; `tests/unit/vinculo-guardian.test.ts` fija los
+  lugares que tocan el vínculo y falla si aparece otro.
+- Si la cuenta no tiene ningún hijo confirmado: `getAuthContext` devuelve `null` (todo
+  `/api` cerrado) y páginas y acciones van a `/esperando-confirmacion`. Solo quedan
+  abiertas el cambio de contraseña y la verificación del correo
+  (`permitirVinculoPendiente`).
+- Confirmar exige además el **correo verificado** de la cuenta, en el servicio y en la
+  escritura: el nombre y el correo que ve la escuela los escribe quien reclama.
+- Una cuenta desactivada **solo** por un rechazo (`User.desactivadaPorRechazoEn`) puede
+  volver a intentarlo desde el registro, en la misma escuela, con su correo y contraseña.
+  Cualquier otro caso recibe la respuesta de siempre. Al reusarla se guarda la contraseña de
+  nuevo y se anulan los códigos pendientes, así las sesiones anteriores no vuelven. La
+  escritura exige además el hash de contraseña que se leyó: si su dueño la recuperó en el
+  medio, no se la pisa y la respuesta es la de siempre.
+- La recuperación por correo admite esa cuenta: fija una contraseña nueva y la cuenta sigue
+  desactivada hasta que se reintente el vínculo.
+- Tope de 10 reintentos por hora por cuenta, que no consume el navegador que ya probó la
+  contraseña o el buzón (cookie funcional `ae_prueba_clave`, HttpOnly, firmada con
+  `AUTH_SECRET`; se guarda en todo registro que vincula a un jugador existente y al
+  recuperar una cuenta rechazada). El límite por IP aplica siempre.
+- El motivo se explica al ingresar solo a quien acierta la contraseña.
+- La marca cae solo cuando la plataforma cambia `activo` de la cuenta desde la edición de
+  usuarios (en una cuenta rechazada, reactivarla). Guardar otros datos, cambiar el correo o
+  restablecer la contraseña no la tocan. Esa reactivación deja la cuenta con una contraseña
+  que nadie conoce (así ninguna sesión anterior revive) y el resultado avisa que hay que
+  restablecerla con «Resetear contraseña».
+- Confirmar o rechazar: `requireRole(ESCUELA_ADMIN)` + `requireEscuela`
+  (`vinculo.service`), escritura condicional sobre lo que se vio y `AuditLog`
+  (`SOLICITAR_VINCULO`, `CONFIRMAR_VINCULO`, `RECHAZAR_VINCULO`). El aviso de rechazo
+  no nombra al menor.
+- El personal no ve al solicitante pendiente como acudiente (no puede reiniciarle la
+  clave ni aparece en planillas ni contactos).
+
+### Alcance del entrenador sobre las cuentas de familia (hito 78)
+- Reinicia una contraseña de familia solo si **todos** los jugadores no eliminados de la
+  cuenta, confirmados o no, son de sus categorías; si no, lo hace la administración.
+- No vincula jugadores a cuentas que ya existen.
+
+### Bases de datos de prueba y desarrollo
+- `test:e2e`, `qa:entorno` y `dev:local` usan un PostgreSQL local (`.pg-local/`, solo
+  `127.0.0.1`, clave aleatoria) y **se niegan** a correr contra otro host. Fijan las
+  variables en el entorno del proceso, que tiene precedencia sobre `.env`, y dejan en
+  blanco Supabase, Resend y Upstash.
 
 ## Protección específica de menores (Sección 6.4)
 

@@ -10,6 +10,14 @@ equipo y viven en [ACADEMIA-ELITE-DEMO.md](ACADEMIA-ELITE-DEMO.md), no acá.
 > convocatorias, mensajes nuevos, solicitudes y demás. Tocá un ítem para ir
 > directo a esa sección; se marca como leído solo.
 
+## Primer ingreso con contraseña temporal
+
+Toda contraseña temporal (alta o restablecimiento) sirve solo para entrar: la app
+pide crear una propia antes de mostrar cualquier pantalla. Además, cuando una
+cuenta de familia verifica su correo (con el código que llega a su buzón) crea otra
+contraseña nueva en ese mismo paso, se cierran sus demás sesiones y la anterior
+deja de servir; después se inicia sesión de nuevo.
+
 ## 1. Súper Admin (`/admin`)
 
 1. **Leads**: revisa el pipeline (Nuevo → Contactado → Convertido/Descartado).
@@ -35,6 +43,10 @@ equipo y viven en [ACADEMIA-ELITE-DEMO.md](ACADEMIA-ELITE-DEMO.md), no acá.
    carta resultante, sin guardar nada real.
 8. **Auditoría**: consulta las acciones sensibles registradas, con filtros por
    entidad, acción, actor y rango de fechas.
+9. **Borrar el historial de salud** (solo cuando la familia lo pida): con la
+   sesión de soporte en modo escritura, en Jugadores → **"Borrar salud"**, escribe
+   el motivo y confirma. Borra ficha médica, estatura, peso y lesiones de ese
+   jugador. **No se puede deshacer.**
 
 ## 2. Administrador de Escuela (`/escuela`)
 
@@ -46,11 +58,27 @@ equipo y viven en [ACADEMIA-ELITE-DEMO.md](ACADEMIA-ELITE-DEMO.md), no acá.
    una **contraseña temporal**).
 5. **Jugadores**: gestión global de tu plantel, con botones para **descargar
    Excel** de jugadores, evaluaciones y contactos/nómina (útil para citar a
-   las familias). **"+ Nuevo jugador"** abre el alta por pasos (jugador, ficha
-   médica, acudiente y confirmar): puedes cargar todo de una vez, y todo lo que
-   no es identidad básica es opcional. Los datos de salud solo se guardan si
-   marcas la autorización de la familia. Si cargas al acudiente, se crea su
-   cuenta con una **contraseña temporal que se muestra una sola vez**.
+   las familias). **"+ Nuevo jugador"** abre el alta por pasos (jugador,
+   emergencia, acudiente y confirmar): puedes cargar todo de una vez, y todo lo que
+   no es identidad básica es opcional. El alta no pide datos de salud: los autoriza
+   y carga la familia desde su cuenta. Si cargas al acudiente, se crea su cuenta
+   con una **contraseña temporal que se muestra una sola vez**. El **pie hábil** se
+   elige en el alta o en **"Editar"**. **"Físico"** registra estatura, peso y
+   lesiones (solo si la familia autorizó los datos de salud); un registro
+   equivocado se elimina y queda auditado. Recibes un aviso cuando una familia
+   cambia la ficha médica o retira la autorización.
+   **Vínculos por confirmar**: cuando alguien se vincula con los códigos a un
+   jugador que ya tenías, te llega un aviso y aparece arriba de la lista. Confirma
+   solo si sabes que es su padre, madre o representante legal; hasta entonces esa
+   cuenta no ve nada del jugador. **Solo puedes confirmar cuando la cuenta tiene el
+   correo verificado** (la lista lo indica). Si rechazas, se quita el vínculo y, si la
+   cuenta no tiene otro jugador, se desactiva; la familia puede volver a registrarse
+   con el mismo correo (si no recuerda la contraseña, la recupera con «¿Olvidaste tu
+   contraseña?»). La plataforma también puede reactivarla, pero entonces queda sin contraseña y hay que restablecerla.
+   Solo tú puedes dar de alta un jugador con el correo de una familia que ya tiene
+   cuenta. Si esa cuenta **no ha verificado su correo**, al vincular se anula su
+   contraseña, se quitan sus solicitudes sin confirmar (la app te avisa cuántas) y ves
+   una temporal nueva (una sola vez): entrégasela a la familia.
 6. **Asistencia**: matriz de evolución mensual por categoría (semáforo
    verde/ámbar/rojo) + exportar.
 7. **Ranking**: top OVR y goleadores de la escuela + descargar resultados
@@ -122,7 +150,13 @@ equipo y viven en [ACADEMIA-ELITE-DEMO.md](ACADEMIA-ELITE-DEMO.md), no acá.
 2. **Plantilla**: ves tus jugadores como mini-cartas; en rojo los que tienen la
    evaluación vencida. **"+ Nuevo jugador"** abre el alta por pasos; como DT
    cargas alergias, apto médico, contacto de emergencia y al acudiente (la
-   escuela completa documento, EPS y RH).
+   escuela completa documento, EPS y RH). En la ficha del jugador, **"Físico y
+   lesiones"** te deja cambiar el pie hábil y, con la autorización de salud,
+   registrar estatura, peso y lesiones desde el celular. Si una familia de tu
+   categoría cambia la ficha médica o retira la autorización, te llega un aviso.
+   Si el correo del acudiente ya tiene cuenta, el alta la hace la administración.
+   Puedes restablecer la contraseña de una familia solo si todos sus hijos son de
+   tus categorías; si no, la restablece la administración.
 3. **Solicitudes**: aprueba o rechaza a las familias que se registraron con un
    código. Al aprobar, el jugador pasa a ACTIVO.
 4. **Evaluar**: abre un jugador → **"Evaluar ahora"** → carga 4 pruebas físicas
@@ -165,9 +199,18 @@ equipo y viven en [ACADEMIA-ELITE-DEMO.md](ACADEMIA-ELITE-DEMO.md), no acá.
 
 ## 4. Familia (padre/tutor) (`/jugador`)
 
-1. **Registro**: entrá en `/registro/CÓDIGO` con el código que te dio la
-   escuela, creá tu cuenta y los datos de tu hijo/a. Queda **pendiente** hasta
-   que el DT apruebe.
+1. **Registro** (solo el padre, la madre o el representante legal): marca la
+   declaración de acudiente y acepta las condiciones y la Política. Hay dos caminos:
+   - Con un **código de invitación** (`/registro/CÓDIGO`): creas tu cuenta y los
+     datos de tu hijo/a. Queda **pendiente** hasta que el DT apruebe.
+   - Si la escuela ya lo registró (`/registro`, con el código de escuela y el del
+     jugador): tu cuenta queda **esperando que la escuela te confirme**. Hasta
+     entonces no ves nada del jugador; puedes cambiar tu contraseña, verificar tu
+     correo y cerrar sesión. **Verifica tu correo:** sin eso la escuela no puede
+     confirmarte. Al verificarlo creas una contraseña nueva (así solo tú entras a
+     la cuenta) y la app te pide iniciar sesión de nuevo. Te avisa dentro de la app cuando te confirman. Si no la confirma
+     (por ejemplo, por un código mal escrito), vuelve a registrarte con el mismo
+     correo y contraseña.
 2. **Inicio (hub)**: la carta de tu hijo/a con su OVR y nivel, próximos
    eventos, objetivos, último partido, noticias del club y la evolución
    histórica.
@@ -179,6 +222,14 @@ equipo y viven en [ACADEMIA-ELITE-DEMO.md](ACADEMIA-ELITE-DEMO.md), no acá.
    visibles para la familia.
 5. **Perfil → Foto**: subí una foto y otorgá el consentimiento. Podés
    **revocarlo cuando quieras**: la carta vuelve al avatar de inmediato.
+   En **Perfil → Salud y físico** (una tarjeta por hijo) autorizas o retiras el
+   uso de los datos de salud y, con la autorización, cargas la ficha médica, el
+   contacto de emergencia, la estatura, el peso y las lesiones. Solo tú puedes
+   autorizar. Para autorizar, ver o editar esos datos necesitas el correo
+   verificado; retirar la autorización se puede siempre. Puedes corregir lo que
+   cargaste tú; lo de la escuela lo corrige la escuela. Si tienes una autorización
+   pendiente, verás un aviso en Inicio. Si alguien cambió la ficha mientras la
+   editabas, la app te pide abrirla de nuevo.
 6. **Progreso**: la validación semanal de hábitos de tu hijo/a (la carga el DT
    o el responsable) y cómo eso mueve Mentalidad/Disciplina.
 7. **Fondos**: galería de fondos de carta desbloqueados por mérito (logro,
@@ -189,6 +240,8 @@ equipo y viven en [ACADEMIA-ELITE-DEMO.md](ACADEMIA-ELITE-DEMO.md), no acá.
 10. **Pagos**: cómo pagarle a la escuela, reportar un pago y, al final, el
     **estado de cuenta** de cada hijo con el recibo de cada pago (también los que
     registró la escuela). Sigue disponible aunque la cuenta esté bloqueada por mora.
+    Desde la pantalla de cuenta bloqueada, **"Retirar mis autorizaciones
+    (privacidad)"** permite retirar la de la foto y la de salud.
 11. **Informe de progreso**: en Inicio → Evolución → **"Ver el informe de
     progreso para imprimir"**.
 
@@ -238,7 +291,7 @@ defecto muestra los últimos 90 días; se puede elegir otro rango.
 - **¿Por qué no veo la estadística de un partido?** Todavía no arrancó — se
   publica cuando el DT inicia el Modo Sesión.
 - **Olvidé mi contraseña**: pedila al administrador de tu escuela (o al DT si
-  sos familia), que puede regenerarla (queda auditado).
+  sos familia y todos tus hijos están en sus categorías), que puede regenerarla (queda auditado).
 - **No hay rankings entre escuelas**: por privacidad de menores, la
   progresión de tu hijo/a solo se compara consigo mismo; el ranking de
   `/escuela` es interno a tu propia escuela.

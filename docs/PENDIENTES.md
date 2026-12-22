@@ -83,6 +83,72 @@ hasta aceptar; se sellan fecha y versión y queda en `AuditLog`. Falta:
 
 ---
 
+## Datos de salud y base local — por cerrar (2026-12-21)
+
+- **Al publicar:** Vercel aplica cuatro migraciones aditivas (`20261221120000`, `140000`,
+  `150000`, `160000`). Respaldar antes (`npx tsx scripts/backup-db.ts`). Las autorizaciones
+  de salud que no dio la familia dejan de valer en cuanto entra el código nuevo.
+- **Antes de volver a una versión anterior a esta:** confirmar o rechazar todos los vínculos
+  pendientes (esa versión no contempla la confirmación) y comprobar que la cuenta dé cero:
+
+  ```sql
+  SELECT count(*) FROM "Jugador" WHERE "vinculoPorConfirmarDesde" IS NOT NULL;
+  ```
+
+- **Después de publicar 👤:** comprobar los vínculos de familia creados mientras se
+  desplegaba, que no pasan por la lista por confirmar. Consulta de solo lectura, con la hora
+  en que empezó el despliegue (UTC):
+
+  ```sql
+  SELECT u."createdAt", u.email, j.nombre, j.apellido, j."escuelaId"
+  FROM "User" u JOIN "Jugador" j ON j."padreUserId" = u.id
+  WHERE u.rol = 'JUGADOR' AND u."declaracionAcudienteEn" IS NULL
+    AND u."createdAt" >= 'AAAA-MM-DD HH:MM' AND j."createdAt" < u."createdAt";
+  ```
+
+- **Contraseñas temporales ya entregadas:** se dejan como están; la obligación de cambiarla
+  rige para las que se generen desde ahora.
+- **Revisión legal 👤 (antes de salir al público):** la declaración de acudiente, las
+  condiciones de las cuentas de familia y la política 1.3 son un **borrador** que debe
+  revisar un abogado. Subir la versión no obliga a las familias a volver a aceptarla.
+- **Vínculos, sin resolver:**
+  - No hay pantalla para quitar un vínculo ya confirmado; hoy la plataforma solo puede
+    desactivar la cuenta.
+  - Una cuenta rechazada puede volver a intentarlo desde el registro, solo en la misma
+    escuela: con su contraseña o recuperándola por correo (sigue desactivada hasta que
+    reintenta). Si se equivocó de escuela, lo resuelve la plataforma.
+  - El reintento tiene un tope por hora. Si una familia lo alcanza, puede esperar o
+    recuperar su contraseña por correo.
+  - Si la plataforma reactiva una cuenta rechazada, esta queda sin contraseña y deja de
+    reintentar sola; se le entrega una temporal con «Resetear contraseña».
+  - Al renovar la contraseña de una cuenta sin verificar se quitan sus solicitudes
+    pendientes. Si alguna era legítima, el jugador queda sin acudiente y esa familia solo
+    puede volver a pedirlo con otro correo.
+  - Revisar a diario los vínculos por confirmar (Jugadores) y, en la plataforma, los
+    rechazos y las altas de familia recientes.
+  - La escuela no recibe aviso cuando el solicitante verifica su correo: lo ve en la lista.
+  - Las cuentas del alta asistida no firman la declaración de acudiente.
+  - El registro con código de invitación crea un jugador nuevo aunque la escuela ya lo
+    tenga cargado (duplicado; el DT lo ve al aprobar).
+  - La confirmación se avisa solo dentro de la app, no por correo.
+  - Los avisos que viajan con una transacción se escriben directo en la tabla: cuando
+    existan canales de correo o WhatsApp no saldrán por ellos.
+- **Supresión:** la pide la familia por un canal externo que aún no está publicado; no
+  alcanza las observaciones libres del entrenador ni los respaldos. Definir retención.
+- **Origen en la ficha médica:** los historiales dicen quién cargó cada registro; la ficha
+  médica (incluido el apto, que alimenta el aviso de vencidos) solo lo deja en `AuditLog`.
+- **Mensaje de la foto:** el aviso de autorización de la foto puede verse un instante antes
+  de que la tarjeta se actualice (en salud ya espera a que termine el guardado).
+- **Manuales:** faltan «Físico» y «Borrar salud» (escuela y soporte), «Físico y lesiones»
+  (DT), «Salud y físico», aviso de autorización y privacidad con cuenta bloqueada
+  (familia), «Crea tu contraseña», el campo «Pie hábil», «Vínculos por confirmar»
+  (escuela), la pantalla de espera y las casillas del registro (familia).
+- **Carga masiva:** la importación por Excel no incluye pie hábil, estatura ni peso.
+- **`AGENTS.md` §3:** sumar `dev:local` y `db:local:iniciar|detener`, y actualizar la nota
+  de `qa:entorno` (ya no es un schema de la base de `.env`).
+
+---
+
 ## Paquete — Vigencia y bloqueo automático
 
 Medio. **Gateado — no se construye todavía.** Cron que bloquea vencidos y
@@ -150,9 +216,13 @@ Modo Sesión, revocación de sesiones, solicitudes) ya están cerrados: ver TRAZ
   tercero que conozca el correo mantenga la cuenta bloqueada mientras siga insistiendo. Es el costo aceptado
   de no permitir intentos ilimitados rotando IPs; la salida de fondo es MFA y una alerta ante bloqueos
   sostenidos de cuentas privilegiadas.
-- **Contraseña temporal de la familia en claro para el DT/escuela** (decisión de producto): al restablecerla,
-  quien la restablece la ve y nada obliga a cambiarla, así que puede entrar como el acudiente. Opciones: no
-  mostrarla y usar solo el correo de "definir contraseña", o forzar el cambio en el primer ingreso.
+- **Contraseña temporal de la familia visible para el DT/escuela** (decisión de producto):
+  el cambio obligatorio en el primer ingreso no prueba que lo haya hecho el acudiente.
+  Cierre posible: no mostrarla y usar solo el correo de "definir contraseña".
+- **Por decidir 👤:** la cuenta de acudiente que crea el alta hecha por el entrenador.
+- **Verificar el correo pide una contraseña nueva solo a las cuentas de familia.** Las ya
+  verificadas conservan la suya, y los demás roles (entrenador, escuela) no la reciben en
+  ese paso; falta decidir si se extiende.
 - **`rol` y `escuelaId` salen del token, no de la base:** un usuario cambiado de rol o escuela conserva los
   datos viejos hasta volver a iniciar sesión. Hoy ningún flujo cambia el rol de un usuario existente.
 - **`src/lib/auth/session.ts` todavía arma dos consultas Prisma** (`entrenador` y `jugador` por usuario en
@@ -207,15 +277,16 @@ salió al público y no hay datos reales de menores, así que el riesgo actual e
 es requisito antes del lanzamiento público**, cuando esos datos pasen a ser reales. Resuelto en parte
 (TRAZABILIDAD #62):
 
-- **Hecho:** `npm run qa:entorno` levanta la app compilada contra un **schema aparte (`qa`)**, con fotos en
-  disco local (`ALMACENAMIENTO_LOCAL_DIR`), sin correo ni Upstash, con las cuentas demo de dos escuelas y
-  el niño de marca en las cartas; `npm run qa:detener` lo apaga. Nunca toca `public`.
+- **Hecho:** `npm run qa:entorno`, `test:e2e` y `dev:local` usan un PostgreSQL **local**
+  (`.pg-local/`), con fotos en disco, sin correo ni Upstash; se niegan a correr contra otro
+  host. Ya no tocan la base de `.env`.
 - **Hecho:** `db:reset` y los seeds se **niegan** a correr contra `public` (guardia fail-closed,
   `scripts/guardia-borrado.mjs`); se desbloquean solo con `PERMITIR_BORRADO_DE_BASE=1` en ese comando.
-- **Riesgo que persiste (tuyo, antes de salir al público):** el aislamiento es por **schema**, no por servidor: sigue siendo la misma
-  instancia Postgres y el mismo proyecto Supabase que producción. La solución de fondo es un **proyecto
-  Supabase aparte** para desarrollo y QA (el plan gratis admite varios): crearlo, aplicar
-  `prisma migrate deploy`, apuntar el `.env` local a él y dejar en Vercel solo las variables de producción.
+- **Riesgo que persiste (tuyo, antes de salir al público):** `npm run dev`, `db:seed` y
+  `prisma migrate deploy` siguen usando la base de `.env`, que es la de producción. La
+  solución de fondo es un **proyecto Supabase aparte** para desarrollo (el plan gratis
+  admite varios) o trabajar solo con `dev:local`, y dejar las credenciales de producción
+  únicamente en Vercel.
 - **Nunca** dejar `PERMITIR_BORRADO_DE_BASE=1` definido en `.env`: anularía la guardia para siempre.
 - La guardia solo mira `?schema=` en la URL: no cubre un `prisma migrate reset` lanzado a mano sin pasar por
   `npm run db:reset`.
@@ -382,10 +453,9 @@ desde el código. Orden sugerido:
   Reevaluar cuando el SDK de Sentry madure para Turbopack, o buscar una
   alternativa self-hosted que no saque datos del proyecto.
 - **`build` y `e2e` en el workflow de CI** (Media). Hoy el workflow
-  (`.github/workflows/`) corre `typecheck`/`lint`/`test` (unit). Sumar
-  `build` y `test:e2e` exige un proyecto Supabase **dedicado a CI** (no el de
-  producción) con sus propios secretos en GitHub Actions — hay que
-  aprovisionarlo antes de tocar el YAML.
+  (`.github/workflows/`) corre `typecheck`/`lint`/`test` (unit). Ya no hace falta un
+  proyecto Supabase para CI: basta un servicio PostgreSQL con `E2E_DATABASE_URL` y un
+  `AUTH_SECRET` de prueba.
 - **Credenciales por link en alta de DT y jugador** (Chico). Hoy el alta
   muestra la contraseña temporal una vez; se podría mandar además un link
   (`emitirSetPassword`, ya usado en recuperación). El correo ya está listo
