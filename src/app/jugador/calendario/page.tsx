@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { startOfMonth, endOfMonth, addMonths } from "date-fns";
 import { requireAuthContext } from "@/lib/auth/session";
+import { leerHijoActivo } from "@/lib/auth/cookie-hijo-activo";
+import { resolverHijoActivo } from "@/services/hijo-activo.service";
+import { ViendoA } from "@/components/jugador/ViendoA";
 import { listarCalendarioJugador } from "@/services/evento.service";
 import { MonthGrid } from "@/components/calendar/MonthGrid";
 
@@ -8,7 +11,9 @@ export default async function CalendarioJugadorPage() {
   const ctx = await requireAuthContext();
   const desde = startOfMonth(addMonths(new Date(), -1));
   const hasta = endOfMonth(addMonths(new Date(), 2));
-  const eventos = await listarCalendarioJugador(ctx, desde, hasta);
+  const activo = await resolverHijoActivo(ctx, await leerHijoActivo());
+  const eventos = await listarCalendarioJugador(ctx, desde, hasta, activo?.activoId);
+  const elegido = activo?.hijos.find((h) => h.id === activo.activoId);
 
   return (
     <div className="space-y-4">
@@ -18,6 +23,7 @@ export default async function CalendarioJugadorPage() {
           Ver todos los eventos →
         </Link>
       </div>
+      <ViendoA nombre={elegido?.nombre ?? ""} hay={(activo?.hijos.length ?? 0) > 1} />
       <p className="text-sm text-muted">
         Entrenamientos, partidos y eventos de la categoría de tu hijo/a.
       </p>

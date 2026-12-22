@@ -2,6 +2,7 @@
 
 import { AuthError } from "next-auth";
 import { signIn, signOut } from "@/auth";
+import { borrarHijoActivo } from "@/lib/auth/cookie-hijo-activo";
 import { loginSchema } from "@/lib/validators/auth";
 import { mapError, type ActionResult } from "@/lib/action-result";
 import { esLimiteDeIntentos } from "@/lib/auth/limite-login";
@@ -77,5 +78,6 @@ export async function loginAction(
 }
 
 export async function logoutAction(): Promise<void> {
+  await borrarHijoActivo();
   await signOut({ redirectTo: "/login" });
 }

@@ -54,7 +54,7 @@ const REVISADOS: Record<string, [lineas: number, razon: string]> = {
   "repositories/registro.repository.ts": [4, "crea los vínculos: hijo nuevo confirmado, reclamo por confirmar"],
   "repositories/reportes.repository.ts": [2, "contactos de cobro, filtrados con sinFamiliaPorConfirmar"],
   "repositories/user.repository.ts": [3, "decide la pantalla de espera a partir del marcador"],
-  "repositories/vinculo.repository.ts": [7, "la confirmación misma: solo lo pendiente; lee y exige su correo verificado"],
+  "repositories/vinculo.repository.ts": [17, "la confirmación misma: solo lo pendiente; lee y exige su correo verificado; el pedido de una cuenta que suma otro jugador (solo uno sin acudiente, compare-and-set; exige un hijo aprobado y confirmado), su cancelación (solo lo pendiente y propio) y los hijos ya confirmados de quien pide, que se leen para que la escuela vea que la cuenta ya existía"],
   "services/registro.service.ts": [1, "rechaza reclamar un jugador que ya tiene acudiente"],
 };
 

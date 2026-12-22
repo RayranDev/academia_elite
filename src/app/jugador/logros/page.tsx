@@ -1,4 +1,6 @@
 import { requireAuthContext } from "@/lib/auth/session";
+import { leerHijoActivo } from "@/lib/auth/cookie-hijo-activo";
+import { resolverHijoActivo } from "@/services/hijo-activo.service";
 import { obtenerHub, type HubDTO } from "@/services/hub-jugador.service";
 import { DomainError } from "@/lib/errors";
 import { LogrosVitrina } from "@/components/jugador/LogrosVitrina";
@@ -7,7 +9,8 @@ import { Card } from "@/components/ui/Card";
 async function cargarHub(): Promise<HubDTO | null> {
   const ctx = await requireAuthContext();
   try {
-    return await obtenerHub(ctx);
+    const activo = await resolverHijoActivo(ctx, await leerHijoActivo());
+    return await obtenerHub(ctx, activo?.activoId);
   } catch (e) {
     if (e instanceof DomainError) return null;
     throw e;

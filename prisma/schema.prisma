@@ -268,6 +268,10 @@ model Jugador {
   // La cuenta del acudiente reclamó un jugador que ya existía y la escuela aún no
   // lo confirma: mientras tenga valor no ve nada de él (src/lib/vinculo.ts).
   vinculoPorConfirmarDesde     DateTime?
+  // Declaración de acudiente de una cuenta que ya existía y pidió sumar ESTE jugador
+  // (la del primer registro vive en User). Se borra si el vínculo se rechaza.
+  declaracionAcudienteEn       DateTime?
+  declaracionAcudienteVersion  String?
   eps                          String?
   rh                           String?
   alergias                     String?

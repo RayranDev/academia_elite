@@ -1,4 +1,6 @@
 import { requireAuthContext } from "@/lib/auth/session";
+import { leerHijoActivo } from "@/lib/auth/cookie-hijo-activo";
+import { resolverHijoActivo } from "@/services/hijo-activo.service";
 import { listarFondosJugador } from "@/services/fondo.service";
 import { DomainError } from "@/lib/errors";
 import { Card } from "@/components/ui/Card";
@@ -8,7 +10,8 @@ export default async function FondosPage() {
   const ctx = await requireAuthContext();
   let datos;
   try {
-    datos = await listarFondosJugador(ctx);
+    const activo = await resolverHijoActivo(ctx, await leerHijoActivo());
+    datos = await listarFondosJugador(ctx, activo?.activoId);
   } catch (e) {
     if (e instanceof DomainError) {
       return (

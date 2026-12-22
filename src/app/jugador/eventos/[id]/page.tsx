@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAuthContext } from "@/lib/auth/session";
+import { leerHijoActivo } from "@/lib/auth/cookie-hijo-activo";
 import { obtenerDetalleEventoJugador } from "@/services/evento.service";
 import { DomainError } from "@/lib/errors";
 import { Card } from "@/components/ui/Card";
@@ -19,7 +20,7 @@ export default async function EventoJugadorPage({
 
   let ev;
   try {
-    ev = await obtenerDetalleEventoJugador(ctx, id);
+    ev = await obtenerDetalleEventoJugador(ctx, id, await leerHijoActivo());
   } catch (e) {
     if (e instanceof DomainError) notFound();
     throw e;

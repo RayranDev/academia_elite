@@ -1,7 +1,7 @@
-import { format } from "date-fns";
-import { es } from "date-fns/locale";
 import { Brain, CalendarCheck, ShieldCheck, Sparkles } from "lucide-react";
 import { requireAuthContext } from "@/lib/auth/session";
+import { leerHijoActivo } from "@/lib/auth/cookie-hijo-activo";
+import { resolverHijoActivo } from "@/services/hijo-activo.service";
 import { DomainError } from "@/lib/errors";
 import {
   obtenerProgresoPersonal,
@@ -11,11 +11,13 @@ import { HABITOS, ETIQUETA_HABITO } from "@/lib/progreso/engine";
 import { ProgresoPanel } from "@/components/jugador/ProgresoPanel";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { FechaCalendario } from "@/components/ui/FechaCalendario";
 
 async function cargar(): Promise<ProgresoPersonalDTO | null> {
   const ctx = await requireAuthContext();
   try {
-    return await obtenerProgresoPersonal(ctx);
+    const activo = await resolverHijoActivo(ctx, await leerHijoActivo());
+    return await obtenerProgresoPersonal(ctx, activo?.activoId);
   } catch (e) {
     if (e instanceof DomainError) return null;
     throw e;
@@ -130,9 +132,7 @@ export default async function ProgresoPage() {
                   <div className="flex items-center justify-between">
                     <span className="font-semibold capitalize">
                       Semana del{" "}
-                      {format(new Date(`${s.semana}T00:00:00`), "d 'de' MMMM", {
-                        locale: es,
-                      })}
+                      <FechaCalendario iso={s.semana} formato="d 'de' MMMM" />
                     </span>
                     <span className="font-bold text-brand">+{s.xp} XP</span>
                   </div>

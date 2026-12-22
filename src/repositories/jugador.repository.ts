@@ -236,7 +236,12 @@ export function crearJugadorConFamilia(
         if (descartadas.length > 0) {
           await tx.jugador.updateMany({
             where: { escuelaId, ...pendientes, id: { in: descartadas } },
-            data: { padreUserId: null, vinculoPorConfirmarDesde: null },
+            data: {
+              padreUserId: null,
+              vinculoPorConfirmarDesde: null,
+              declaracionAcudienteEn: null,
+              declaracionAcudienteVersion: null,
+            },
           });
         }
       }

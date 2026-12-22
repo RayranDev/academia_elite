@@ -70,3 +70,27 @@ export const vincularHijoSchema = z
   });
 
 export type VincularHijoInput = z.infer<typeof vincularHijoSchema>;
+
+/**
+ * Una cuenta de familia ya registrada suma OTRO jugador de su escuela: solo el
+ * código del jugador (la escuela es la de la cuenta) y la declaración de acudiente,
+ * que se vuelve a firmar por cada hijo que se suma.
+ */
+const codigoJugadorSchema = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .min(4, { error: "Escribe el código del jugador." })
+  .max(12, { error: "Escribe el código del jugador." })
+  // Un código, no texto libre: solo letras y números.
+  .regex(/^[A-Z0-9]+$/, { error: "Escribe el código del jugador." });
+
+export const sumarHijoSchema = z.object({
+  codigoJugador: codigoJugadorSchema,
+  declaraAcudiente: declaraAcudienteSchema,
+});
+
+/** Retirar una solicitud propia pendiente: solo el código que la familia escribió. */
+export const cancelarSolicitudHijoSchema = z.object({ codigoJugador: codigoJugadorSchema });
+
+export type SumarHijoInput = z.infer<typeof sumarHijoSchema>;

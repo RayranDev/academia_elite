@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { CalendarClock, Newspaper, LineChart, History, Trophy, TrendingUp } from "lucide-react";
 import { requireAuthContext } from "@/lib/auth/session";
+import { leerHijoActivo } from "@/lib/auth/cookie-hijo-activo";
+import { resolverHijoActivo } from "@/services/hijo-activo.service";
 import { obtenerHub, type HubDTO } from "@/services/hub-jugador.service";
 import { listarSaludPorAutorizar } from "@/services/salud-familia.service";
 import { obtenerMiEsperaDeVinculo } from "@/services/vinculo.service";
@@ -32,8 +34,10 @@ async function cargarHub() {
   const ctx = await requireAuthContext();
   const espera = await obtenerMiEsperaDeVinculo(ctx);
   try {
+    // El hijo se valida contra los de la cuenta: un valor viejo o ajeno cae al primero.
+    const activo = await resolverHijoActivo(ctx, await leerHijoActivo());
     const [hub, porAutorizar] = await Promise.all([
-      obtenerHub(ctx),
+      obtenerHub(ctx, activo?.activoId),
       listarSaludPorAutorizar(ctx),
     ]);
     return { espera, hub, porAutorizar };

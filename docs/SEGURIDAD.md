@@ -621,6 +621,27 @@ autorización está en `ficha-fisica.service.ts`, `salud-familia.service.ts` y
 - El personal no ve al solicitante pendiente como acudiente (no puede reiniciarle la
   clave ni aparece en planillas ni contactos).
 
+### Familias con más de un hijo (hito 79)
+- La elección del hijo (`jugador_activo`) es una preferencia del navegador: no autoriza
+  nada. Se valida en el servidor contra los hijos confirmados de la sesión
+  (`resolverHijoActivo`); lo inválido cae al primer hijo con la misma respuesta.
+- Sumar otro hijo (`solicitarVinculoDeOtroHijo`): solo rol JUGADOR, escuela tomada de la
+  sesión (nunca del cliente), correo verificado, al menos un hijo confirmado como
+  acudiente y tope de pendientes, revalidados dentro de la transacción. El código se
+  busca solo en la escuela de la cuenta y la escritura es condicional (el jugador debe
+  estar libre).
+- Límites: por cuenta (hora y día) y por conexión, contados aunque el código acierte. Un
+  código desconocido, de otra escuela o ya vinculado recibe la misma respuesta.
+- Queda por confirmar como cualquier vínculo (`lib/vinculo`): nada del jugador es visible
+  antes. Deja `SOLICITAR_VINCULO` en la auditoría y avisa a la dirección; la declaración
+  de acudiente se guarda con fecha y versión en el jugador y se borra al rechazar.
+- «Acudiente» exige un hijo aprobado (ACTIVO) con el vínculo confirmado. El tope de
+  pendientes se cuenta con la fila de la cuenta bloqueada dentro de la transacción.
+- La familia puede retirar su pedido pendiente (`CANCELAR_VINCULO`, solo lo pendiente y
+  propio de su escuela).
+- La cookie `jugador_activo` se borra al cerrar sesión; su `Secure` depende del request
+  (`x-forwarded-proto`) y del entorno. Un hijo de otra escuela se ignora, no abre nada.
+
 ### Alcance del entrenador sobre las cuentas de familia (hito 78)
 - Reinicia una contraseña de familia solo si **todos** los jugadores no eliminados de la
   cuenta, confirmados o no, son de sus categorías; si no, lo hace la administración.

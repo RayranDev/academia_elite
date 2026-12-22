@@ -55,6 +55,14 @@ export function VinculosPorConfirmar({ pendientes }: { pendientes: VinculoPendie
                     <p className="break-words">
                       Lo pide {p.solicitanteNombre} ({p.solicitanteEmail})
                     </p>
+                    {p.cuentaExistente && (
+                      <p className="mt-1 text-xs">
+                        <Badge tono="info">Cuenta existente</Badge>{" "}
+                        <span className="text-muted">
+                          Suma otro hijo: ya es acudiente de {p.hijosConfirmados.join(", ")}.
+                        </span>
+                      </p>
+                    )}
                     <p className="text-xs text-muted">
                       Desde el <FechaLocal iso={p.desde} formato="d MMM yyyy" />
                     </p>

@@ -71,7 +71,10 @@ deja de servir; después se inicia sesión de nuevo.
    jugador que ya tenías, te llega un aviso y aparece arriba de la lista. Confirma
    solo si sabes que es su padre, madre o representante legal; hasta entonces esa
    cuenta no ve nada del jugador. **Solo puedes confirmar cuando la cuenta tiene el
-   correo verificado** (la lista lo indica). Si rechazas, se quita el vínculo y, si la
+   correo verificado** (la lista lo indica). Si la fila dice **«Cuenta existente»**, no es
+   una cuenta nueva: es una familia que ya tiene hijos confirmados (la fila dice cuáles)
+   y pide sumar a otro; si la rechazas, la cuenta sigue activa con los hijos que ya tenía.
+   Si rechazas, se quita el vínculo y, si la
    cuenta no tiene otro jugador, se desactiva; la familia puede volver a registrarse
    con el mismo correo (si no recuerda la contraseña, la recupera con «¿Olvidaste tu
    contraseña?»). La plataforma también puede reactivarla, pero entonces queda sin contraseña y hay que restablecerla.
@@ -213,7 +216,20 @@ deja de servir; después se inicia sesión de nuevo.
      correo y contraseña.
 2. **Inicio (hub)**: la carta de tu hijo/a con su OVR y nivel, próximos
    eventos, objetivos, último partido, noticias del club y la evolución
-   histórica.
+   histórica. **Si tienes más de un hijo** confirmado por la escuela, arriba
+   aparece **«Viendo a»** con un botón por jugador: eliges a quién mirar y el
+   panel entero (inicio, calendario, eventos, logros, fondos, progreso, perfil y
+   foto, informe) sigue al jugador elegido; la app recuerda tu elección. Pagos,
+   mensajes y Mi cuenta son de la cuenta y muestran a todos tus jugadores. Con un solo
+   hijo no cambia nada.
+   **Sumar otro hijo:** en **Mi cuenta → Sumar otro hijo** escribes el código del
+   jugador (la escuela es la tuya) y vuelves a firmar la declaración de acudiente. Hace
+   falta tener el correo verificado y al menos un hijo ya aprobado y confirmado por la
+   escuela. Si cambias de idea, en la misma tarjeta puedes **cancelar** la solicitud
+   mientras la escuela no la confirme. Mientras la
+   escuela no confirme no ves nada de ese jugador y la app te lo dice; si la escuela no
+   lo confirma, tu cuenta sigue activa. Puedes tener hasta 3 solicitudes esperando y los
+   intentos con código son limitados. Si el código no sirve, la app no dice por qué.
 3. **Convocatorias**: confirmá o rechazá la asistencia desde el inicio.
 4. **Detalle de un evento**: si es un partido que todavía no arrancó, vas a ver
    un aviso de que la estadística se publica cuando arranque — no es que

@@ -117,9 +117,36 @@ describe("confirmar", () => {
       categoria: { nombre: "Sub 11" },
       padre: { id: "fam", nombre: "Marta", email: "marta@x.co", emailVerificado },
     });
-    m.jugador.findMany.mockResolvedValue([fila(true), fila(false)]);
+    m.jugador.findMany.mockResolvedValueOnce([fila(true), fila(false)]).mockResolvedValue([]);
     const lista = await listarVinculosPorConfirmar(direccion);
     expect(lista.map((p) => p.correoVerificado)).toEqual([true, false]);
+  });
+
+  it("dice si quien pide ya era una cuenta con hijos confirmados, y cuáles", async () => {
+    const fila = (id: string) => ({
+      ...pendiente,
+      id: `jug-${id}`,
+      vinculoPorConfirmarDesde: new Date(),
+      categoria: { nombre: "Sub 11" },
+      padre: { id, nombre: "Marta", email: `${id}@x.co`, emailVerificado: true },
+    });
+    m.jugador.findMany
+      .mockResolvedValueOnce([fila("fam-nueva"), fila("fam-vieja")])
+      .mockResolvedValueOnce([{ padreUserId: "fam-vieja", nombre: "Ana", apellido: "Ruiz" }]);
+    const lista = await listarVinculosPorConfirmar(direccion);
+    expect(lista.map((p) => [p.cuentaExistente, p.hijosConfirmados])).toEqual([
+      [false, []],
+      [true, ["Ana Ruiz"]],
+    ]);
+  });
+
+  it("rechazar a una cuenta existente que suma un hijo la deja activa con los que ya tenía", async () => {
+    m.jugador.count.mockResolvedValue(1);
+    await expect(rechazarVinculo(direccion, "jug-1", "fam")).resolves.toEqual({
+      cuentaDesactivada: false,
+    });
+    expect(m.tx.user.updateMany).not.toHaveBeenCalled();
+    expect(audit()).toMatchObject({ motivo: "cuenta activa (tiene otro jugador)" });
   });
 
   it("si cambió en el medio, no deja rastro ni aviso", async () => {
@@ -135,9 +162,12 @@ describe("rechazar", () => {
     await expect(rechazarVinculo(direccion, "jug-1", "fam")).resolves.toEqual({
       cuentaDesactivada: true,
     });
+    // La declaración era de ese acudiente: se va con el vínculo.
     expect(m.jugador.updateMany.mock.calls[0][0].data).toEqual({
       padreUserId: null,
       vinculoPorConfirmarDesde: null,
+      declaracionAcudienteEn: null,
+      declaracionAcudienteVersion: null,
     });
     // Solo una cuenta que estaba activa queda marcada: una desactivada por otro
     // motivo no puede volver por el formulario público.

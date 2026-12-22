@@ -4,6 +4,7 @@ import { invalidarLandingsPublicas } from "@/lib/landing-cache";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { signOut } from "@/auth";
+import { borrarHijoActivo } from "@/lib/auth/cookie-hijo-activo";
 import { requireAuthContext } from "@/lib/auth/session";
 import { mapError, type ActionResult } from "@/lib/action-result";
 import { ValidationError } from "@/lib/errors";
@@ -481,6 +482,7 @@ export async function cambiarMiPasswordAction(
     // sesión de este dispositivo y se lo manda a entrar con la contraseña nueva
     // (la redirección es el resultado visible: mensaje en /login). Se redirige con
     // una ruta relativa: la URL que arma `signOut` sale de AUTH_URL.
+    await borrarHijoActivo();
     await signOut({ redirect: false });
     redirect("/login?clave=1");
   } catch (e) {

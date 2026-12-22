@@ -2776,6 +2776,61 @@ La escuela usa el ranking como control interno y solo veía quiénes tienen más
   plataforma solo borra la marca del rechazo cuando cambia `activo`, y reactivar una cuenta
   anula su contraseña (se restablece con el flujo de siempre).
 
+## 79. Familias con más de un hijo: selector y sumar otro hijo (2026-12-21)
+
+- **Selector de hijo** (`SelectorHijo`, en el layout de `/jugador`, solo con 2+ hijos
+  confirmados): «Viendo a» + un botón por jugador. La elección se guarda en la cookie
+  `jugador_activo` (HttpOnly, `/jugador`) y **se valida en cada página** con
+  `resolverHijoActivo` contra los hijos confirmados de la sesión; un valor ajeno, viejo,
+  inexistente o por confirmar cae al primer hijo sin error. La acción
+  `elegirHijoActivoAction` aplica la misma regla y contesta igual en todos los casos
+  inválidos. Una cuenta bloqueada por mora no lo ve (solo tiene Mensajes y Pagos).
+- **El panel sigue al hijo elegido:** inicio, calendario y eventos (solo la categoría de
+  ese hijo: `listarCalendarioJugador` y `listarEventosJugador` reciben el id), logros,
+  fondos, progreso, perfil (foto y avatar; las tarjetas de salud siguen siendo una por
+  hijo) e informe (parte del hijo elegido). Pagos, estado de cuenta, mensajes (con el
+  nombre del jugador en cada hilo; la conversación nueva parte del elegido) y Mi cuenta
+  son de la cuenta: muestran a todos y no llevan selector. Una cuenta con un solo hijo
+  no ve nada distinto.
+- **Sumar otro hijo** (`/jugador/cuenta`): `solicitarVinculoDeOtroHijo` crea un vínculo
+  **por confirmar** sobre un jugador de la **propia escuela** de la cuenta. Exige el
+  correo verificado y al menos un hijo confirmado como acudiente, admite hasta 3
+  pendientes, guarda la declaración de acudiente (fecha y versión, ahora también en
+  `Jugador.declaracionAcudienteEn/Version`, migración aditiva
+  `20261221170000_vinculo_otro_hijo`), deja `SOLICITAR_VINCULO` en la auditoría y avisa
+  a la dirección (no al entrenador). La lista de vínculos de la escuela marca «Cuenta
+  existente» y muestra los hijos que ya tenía. Confirmar y rechazar son los de siempre:
+  rechazar a una cuenta con hijos la deja activa y borra la declaración del jugador.
+- **Código como secreto enumerable:** tope por cuenta (5 por hora, 15 por día) y por
+  conexión (15 por hora), contado aunque acierte; respuesta única ante un código
+  desconocido, de otra escuela o ya vinculado a otra cuenta; escritura con
+  compare-and-set acotada a la escuela, que además revalida la cuenta y el tope dentro
+  de la transacción.
+- Pruebas: unit `hijo-activo`, `hijo-activo-accion`, `eventos-hijo-activo`,
+  `sumar-hijo-servicio`, `sumar-hijo-repositorio`, `sumar-hijo-accion` y ajustes en
+  `vinculo-servicio`, `vinculo-guardian` y `alta-jugador-servicio`; e2e nuevo
+  `20-dos-hijos`.
+- **Revisión posterior (7 ajustes):**
+  - «Acudiente» exige un hijo ACTIVO con el vínculo confirmado (puerta del servicio,
+    revalidación dentro de la transacción y marca «Cuenta existente» de la escuela).
+  - El pedido toma el candado de la fila de la cuenta antes de contar pendientes, así el
+    tope aguanta pedidos simultáneos (probado con un doble que serializa de verdad); el
+    código desconocido y el ya vinculado hacen el mismo trabajo que el válido.
+  - Informe: sin selector global (tiene sus fichas), muestra a quién; perfil rotula la
+    foto/avatar del elegido y las tarjetas de salud de cada hijo; el detalle de un evento
+    sigue al hijo elegido si es de esa categoría.
+  - Datos inconsistentes: `resolverHijoActivo` ignora hijos de otra escuela y no lanza, el
+    layout no se rompe y Mi cuenta siempre carga. Nueva acción para que la familia retire
+    su propio pedido pendiente.
+  - La cookie `jugador_activo` se borra al cerrar sesión (y al cambiar la clave) y su
+    `Secure` sale del request/entorno (`conexion-segura.ts`).
+  - Pendiente documentado: límites de intentos en memoria sin Upstash.
+  - Corrección: la confirmación de «Cancelar solicitud» vivía en la fila del pedido, que
+    desaparece al refrescarse la pantalla, y el mensaje se iba con ella. El resultado de
+    cancelar y de pedir se guarda ahora a nivel de la tarjeta (`SumarOtroHijo`), que no se
+    desmonta; la prueba e2e comprueba que el pedido salió de la lista y la confirmación
+    sigue visible.
+
 ---
 
 ## Observaciones abiertas (no bloquean, registradas para no perderlas)

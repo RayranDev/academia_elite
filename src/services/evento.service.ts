@@ -1,7 +1,7 @@
 import { addWeeks } from "date-fns";
 import type { AuthContext } from "@/lib/auth/context";
 import { cuentasDelJugador } from "@/lib/vinculo";
-import { requireRole, assertTenant, assertOwnPlayer } from "@/lib/auth/guards";
+import { requireRole, requireEscuela, assertTenant, assertOwnPlayer } from "@/lib/auth/guards";
 import { NotFoundError, ValidationError } from "@/lib/errors";
 import { categoriasDelDt } from "@/services/dt-scope";
 import { listarHijos, listarPlantilla } from "@/repositories/jugador.repository";
@@ -287,16 +287,29 @@ export async function obtenerProximoEventoDt(
 }
 
 /**
- * Calendario para la familia: eventos de las categorías de sus hijos en el
- * rango dado. Solo el responsable (rol JUGADOR) ve los eventos de su escuela.
+ * Hijos de la familia cuyo contenido se pide: todos, o solo el elegido en el
+ * selector del panel. Un id que no es de la cuenta no coincide con ninguno: la
+ * respuesta es la misma que la de una cuenta sin hijos.
+ */
+async function hijosDeLaConsulta(ctx: AuthContext, jugadorId?: string) {
+  // Solo hijos de la escuela de la sesión: un dato inconsistente no rompe la página.
+  const hijos = (await listarHijos(ctx.userId)).filter((h) => h.escuelaId === ctx.escuelaId);
+  return jugadorId ? hijos.filter((h) => h.id === jugadorId) : hijos;
+}
+
+/**
+ * Calendario para la familia: eventos de la categoría del hijo elegido (o de
+ * todos sus hijos si no se elige) en el rango dado. Solo el responsable (rol
+ * JUGADOR) ve los eventos de su escuela.
  */
 export async function listarCalendarioJugador(
   ctx: AuthContext,
   desde: Date,
   hasta: Date,
+  jugadorId?: string,
 ): Promise<EventoCalendarioDTO[]> {
   requireRole(ctx, ["JUGADOR"]);
-  const hijos = await listarHijos(ctx.userId);
+  const hijos = await hijosDeLaConsulta(ctx, jugadorId);
   if (hijos.length === 0) return [];
 
   // Todos los hijos comparten la escuela de la familia (el primero la fija);
@@ -425,13 +438,14 @@ export async function listarEventosDt(
   };
 }
 
-/** Listado paginado de eventos de las categorías de los hijos de la familia. */
+/** Listado paginado de eventos de la categoría del hijo elegido (o de todos sus hijos). */
 export async function listarEventosJugador(
   ctx: AuthContext,
   filtros: FiltrosListadoEventosInput = {},
+  jugadorId?: string,
 ): Promise<ListadoEventosDTO> {
   requireRole(ctx, ["JUGADOR"]);
-  const hijos = await listarHijos(ctx.userId);
+  const hijos = await hijosDeLaConsulta(ctx, jugadorId);
   if (hijos.length === 0) {
     return { items: [], total: 0, totalPages: 0, page: 1 };
   }
@@ -777,22 +791,31 @@ export interface EventoDetalleJugadorDTO {
   }[];
 }
 
+/**
+ * Detalle de un evento para la familia. Se muestran los hijos de la cuenta que son de
+ * la categoría del evento; si el hijo que la familia tiene elegido en el selector es
+ * uno de ellos, solo ese (el detalle sigue a la elección). Si no lo es, se muestran los
+ * que corresponden, así un enlace de aviso funciona aunque el elegido sea otro.
+ */
 export async function obtenerDetalleEventoJugador(
   ctx: AuthContext,
   eventoId: string,
+  jugadorElegidoId?: string,
 ): Promise<EventoDetalleJugadorDTO> {
   requireRole(ctx, ["JUGADOR"]);
-  const hijos = await listarHijos(ctx.userId);
+  const escuelaId = requireEscuela(ctx);
+  // Solo hijos de la escuela de la sesión: un dato inconsistente no abre el evento.
+  const hijos = (await listarHijos(ctx.userId)).filter((h) => h.escuelaId === escuelaId);
   if (hijos.length === 0) throw new NotFoundError("Evento no encontrado.");
-  const escuelaId = hijos[0].escuelaId;
-  assertTenant(ctx, escuelaId);
 
   const e = await obtenerEvento(escuelaId, eventoId);
   // Solo si el evento es de una categoría de alguno de sus hijos.
-  const misCategorias = new Set(hijos.map((h) => h.categoriaId));
-  if (!e || !misCategorias.has(e.categoriaId)) {
+  const delEvento = e ? hijos.filter((h) => h.categoriaId === e.categoriaId) : [];
+  if (!e || delEvento.length === 0) {
     throw new NotFoundError("Evento no encontrado.");
   }
+  const elegido = delEvento.filter((h) => h.id === jugadorElegidoId);
+  const aMostrar = elegido.length > 0 ? elegido : delEvento;
 
   const estado = estadoDeEvento({
     tipo: e.tipo as TipoEvento,
@@ -804,7 +827,7 @@ export async function obtenerDetalleEventoJugador(
   });
   const verStats = permiteVerEstadisticas(estado);
   const stats = new Map(e.estadisticas.map((s) => [s.jugadorId, s]));
-  const idsHijos = new Set(hijos.map((h) => h.id));
+  const idsHijos = new Set(aMostrar.map((h) => h.id));
   const misHijos = await Promise.all(
     e.convocados
       .filter((c) => idsHijos.has(c.jugadorId))

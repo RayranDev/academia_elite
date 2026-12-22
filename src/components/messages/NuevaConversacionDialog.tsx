@@ -1,10 +1,12 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { crearConversacionAction } from "@/actions/mensaje.actions";
 import { Button } from "@/components/ui/Button";
+import { MensajeAccion } from "@/components/ui/MensajeAccion";
 import { Modal } from "@/components/ui/Modal";
+import { useEnvioAccion } from "@/components/ui/useEnvioAccion";
 
 const input =
   "w-full rounded-lg border border-subtle bg-surface-2 px-3 py-2 text-sm outline-none focus:border-brand";
@@ -52,28 +54,29 @@ interface JugadorOpcion {
 export function NuevaConversacionDialog({
   jugadores,
   basePath,
+  jugadorInicialId,
 }: {
   jugadores: JugadorOpcion[];
   basePath: string;
+  /** Jugador preseleccionado (el que la familia está mirando). */
+  jugadorInicialId?: string;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
-
-  function onSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const fd = new FormData(e.currentTarget);
-    startTransition(async () => {
-      const res = await crearConversacionAction(undefined, fd);
-      if (res.ok && res.data) {
+  const { enviar, pendiente, error, limpiar } = useEnvioAccion(
+    (datos: FormData) => crearConversacionAction(undefined, datos),
+    {
+      alExito: (data) => {
         setOpen(false);
-        router.push(`${basePath}/${res.data.id}`);
+        if (data) router.push(`${basePath}/${data.id}`);
         router.refresh();
-      } else if (!res.ok) {
-        setError(res.error);
-      }
-    });
+      },
+    },
+  );
+
+  function cerrar() {
+    setOpen(false);
+    limpiar();
   }
 
   return (
@@ -81,28 +84,28 @@ export function NuevaConversacionDialog({
       <Button onClick={() => setOpen(true)} disabled={jugadores.length === 0}>
         + Nueva conversación
       </Button>
-      <Modal open={open} onClose={() => setOpen(false)} title="Nueva conversación">
-        <form onSubmit={onSubmit} className="space-y-3">
+      <Modal open={open} onClose={cerrar} title="Nueva conversación">
+        <form onSubmit={enviar} className="space-y-3">
           <div>
-            <label className="mb-1 block text-xs text-muted">Sobre el jugador</label>
-            <select name="jugadorId" className={input}>
+            <label htmlFor="conv-jugador" className="mb-1 block text-xs text-muted">Sobre el jugador</label>
+            <select id="conv-jugador" name="jugadorId" defaultValue={jugadorInicialId} className={input}>
               <JugadorOptions jugadores={jugadores} />
             </select>
           </div>
           <div>
-            <label className="mb-1 block text-xs text-muted">Asunto</label>
-            <input name="asunto" required className={input} />
+            <label htmlFor="conv-asunto" className="mb-1 block text-xs text-muted">Asunto</label>
+            <input id="conv-asunto" name="asunto" required className={input} />
           </div>
           <div>
-            <label className="mb-1 block text-xs text-muted">Mensaje</label>
-            <textarea name="cuerpo" rows={3} required className={input} />
+            <label htmlFor="conv-cuerpo" className="mb-1 block text-xs text-muted">Mensaje</label>
+            <textarea id="conv-cuerpo" name="cuerpo" rows={3} required className={input} />
           </div>
-          {error && <p className="text-sm text-alerta">{error}</p>}
+          <MensajeAccion error={error} reservarAltura={false} />
           <div className="flex gap-2">
-            <Button type="submit" className="flex-1" disabled={pending}>
-              {pending ? "Enviando…" : "Enviar"}
+            <Button type="submit" className="flex-1" disabled={pendiente}>
+              {pendiente ? "Enviando…" : "Enviar"}
             </Button>
-            <Button type="button" variant="secondary" onClick={() => setOpen(false)}>
+            <Button type="button" variant="secondary" onClick={cerrar}>
               Cancelar
             </Button>
           </div>

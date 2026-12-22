@@ -872,3 +872,46 @@ cada adaptación, regla 0.8.)
     todas las sesiones y se explica en una frase donde se pide. Solo cuentas de familia;
     las verificadas antes conservan la suya. La cookie `ae_prueba_clave` pasa a la
     Política (1.3).
+
+## Familias con más de un hijo (2026-12-21)
+
+115. **La elección del hijo es una preferencia, nunca una autorización.** Se recuerda en una
+    cookie (`jugador_activo`, HttpOnly, solo bajo `/jugador`) y cada página la valida contra
+    los hijos confirmados de la sesión (`resolverHijoActivo`). Un valor viejo, ajeno,
+    inexistente o de un vínculo por confirmar cae al primer hijo y la respuesta es la
+    misma: no se sabe si ese id existe. La acción que la guarda aplica la misma regla.
+116. **El panel sigue al hijo elegido donde el contenido es de un jugador** (inicio,
+    calendario, eventos, logros, fondos, progreso, foto y avatar, informe) y muestra a todos
+    donde es de la cuenta (pagos y estado de cuenta, mensajes, Mi cuenta, y las tarjetas
+    de salud, una por hijo, para que ninguna autorización quede escondida). Un hilo de
+    mensajes nombra a su jugador, y la conversación nueva parte del hijo elegido. Con un
+    solo hijo no se pinta nada nuevo.
+117. **Sumar otro hijo con su código es un pedido, no un acceso.** Reusa el vínculo por
+    confirmar: nada del jugador se ve hasta que la dirección confirma. La escuela es la de
+    la cuenta, no se pregunta. Exige correo verificado y al menos un hijo confirmado como
+    acudiente (la cuenta propia de un jugador no suma), un tope de 3 pendientes y la
+    declaración de acudiente firmada otra vez, con fecha y versión **en el jugador**
+    (`Jugador.declaracionAcudienteEn/Version`, que se borran si se rechaza).
+118. **El código es un secreto enumerable:** intentos limitados por cuenta (por hora y por
+    día) y por conexión, contados aunque acierten; un código desconocido, de otra escuela
+    o ya vinculado a otra cuenta recibe la misma respuesta, y la escritura es un
+    compare-and-set acotado a la escuela. Solo se le dice algo distinto a la cuenta sobre
+    lo que ya es suyo.
+119. **Rechazar a una cuenta que ya tenía hijos no la desactiva** (regla de siempre: solo si
+    no le queda otro jugador). La escuela ve la solicitud marcada «Cuenta existente», con
+    los hijos que ya tiene, y recibe el aviso dentro de la app; el entrenador no.
+120. **«Tiene un hijo confirmado» significa aprobado y confirmado:** un hijo ACTIVO con el
+    vínculo confirmado como acudiente. Uno recién inscrito (PENDIENTE de aprobación) no
+    alcanza para sumar otro, ni para que la escuela marque «Cuenta existente»; se revalida
+    dentro de la transacción del pedido.
+121. **El tope de pendientes se serializa por cuenta:** la transacción del pedido toma el
+    candado de la fila de la cuenta antes de contar, así pedidos simultáneos se ponen en fila
+    y el tope no se salta. La respuesta ante un código desconocido, de otra escuela o ya
+    vinculado hace el mismo trabajo (misma búsqueda, mismo aviso armado, misma transacción).
+122. **La familia puede retirar su propio pedido pendiente** (libera el cupo, borra la
+    declaración y deja `CANCELAR_VINCULO` en la auditoría con el id del jugador). Solo lo
+    pendiente y propio, dentro de su escuela.
+123. **Datos inconsistentes no dejan a la familia afuera:** el hijo activo ignora a los hijos
+    de otra escuela y cae a uno válido o a ninguno; Mi cuenta siempre carga. La cookie del
+    hijo activo se borra al cerrar sesión y su atributo `Secure` sale del request y del
+    entorno, no de una URL configurada.

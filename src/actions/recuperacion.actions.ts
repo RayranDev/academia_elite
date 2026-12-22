@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { signOut } from "@/auth";
+import { borrarHijoActivo } from "@/lib/auth/cookie-hijo-activo";
 import { guardarPruebaDeClave } from "@/lib/auth/cookie-de-prueba";
 import { ipCliente } from "@/lib/ip-cliente";
 import { rateLimit } from "@/lib/rate-limit";
@@ -142,6 +143,7 @@ export async function verificarMiEmailAction(
     if (claveCambiada) {
       // La contraseña nueva cerró todas las sesiones, también esta. La redirección
       // es el resultado visible: el login explica por qué (como el cambio de clave).
+      await borrarHijoActivo();
       await signOut({ redirect: false });
       redirect("/login?verificado=1");
     }

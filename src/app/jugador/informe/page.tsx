@@ -1,10 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAuthContext } from "@/lib/auth/session";
+import { leerHijoActivo } from "@/lib/auth/cookie-hijo-activo";
+import { resolverHijoActivo } from "@/services/hijo-activo.service";
 import { listarHijosParaInforme, obtenerInforme } from "@/services/informe.service";
 import { DomainError } from "@/lib/errors";
 import { VistaInforme } from "@/components/informe/VistaInforme";
 import { Card } from "@/components/ui/Card";
+import { ViendoA } from "@/components/jugador/ViendoA";
 
 export default async function InformeFamiliaPage({
   searchParams,
@@ -14,7 +17,9 @@ export default async function InformeFamiliaPage({
   const { jugadorId, desde, hasta } = await searchParams;
   const ctx = await requireAuthContext();
   const hijos = await listarHijosParaInforme(ctx);
-  const elegido = jugadorId ?? hijos[0]?.id;
+  // Sin `?jugadorId=`, el informe es del hijo que la familia está mirando.
+  const activo = await resolverHijoActivo(ctx, await leerHijoActivo());
+  const elegido = jugadorId ?? activo?.activoId ?? hijos[0]?.id;
   if (!elegido) {
     return (
       <Card>
@@ -32,6 +37,10 @@ export default async function InformeFamiliaPage({
       <h1 className="text-3xl font-display italic uppercase print:hidden">
         Informe de progreso
       </h1>
+      <ViendoA
+        nombre={hijos.find((h) => h.id === elegido)?.nombre ?? ""}
+        hay={hijos.length > 1 && hijos.some((h) => h.id === elegido)}
+      />
       {hijos.length > 1 && (
         <nav className="flex flex-wrap gap-2 print:hidden" aria-label="Elegir jugador">
           {hijos.map((h) => (

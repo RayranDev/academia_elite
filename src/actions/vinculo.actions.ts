@@ -1,10 +1,13 @@
 "use server";
 
+import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireAuthContext } from "@/lib/auth/session";
 import { mapError, type ActionResult } from "@/lib/action-result";
 import { ValidationError } from "@/lib/errors";
+import { ipCliente } from "@/lib/ip-cliente";
+import { cancelarSolicitudHijoSchema, sumarHijoSchema } from "@/lib/validators/registro";
 import * as servicio from "@/services/vinculo.service";
 
 // Frontera de la confirmación de vínculos: sesión + Zod. Rol, escuela y
@@ -41,6 +44,52 @@ export async function resolverVinculoAction(
     }
     revalidatePath("/escuela", "layout");
     return { ok: true, data: { mensaje } };
+  } catch (e) {
+    return mapError(e);
+  }
+}
+
+/** Una cuenta de familia ya registrada pide sumar a otro jugador con su código. */
+export async function sumarOtroHijoAction(
+  formData: FormData,
+): Promise<ActionResult<{ mensaje: string }>> {
+  try {
+    const ctx = await requireAuthContext();
+    const parsed = sumarHijoSchema.safeParse({
+      codigoJugador: formData.get("codigoJugador"),
+      declaraAcudiente: formData.get("declaraAcudiente"),
+    });
+    if (!parsed.success) {
+      throw new ValidationError(parsed.error.issues[0]?.message ?? "Datos inválidos.");
+    }
+    const ip = ipCliente(await headers());
+    const res = await servicio.solicitarVinculoDeOtroHijo(
+      ctx,
+      { codigoJugador: parsed.data.codigoJugador },
+      ip,
+    );
+    revalidatePath("/jugador", "layout");
+    return { ok: true, data: res };
+  } catch (e) {
+    return mapError(e);
+  }
+}
+
+/** La familia retira una solicitud suya que la escuela todavía no confirmó. */
+export async function cancelarSolicitudDeHijoAction(
+  formData: FormData,
+): Promise<ActionResult<{ mensaje: string }>> {
+  try {
+    const ctx = await requireAuthContext();
+    const parsed = cancelarSolicitudHijoSchema.safeParse({
+      codigoJugador: formData.get("codigoJugador"),
+    });
+    if (!parsed.success) throw new ValidationError("Datos inválidos.");
+    const res = await servicio.cancelarSolicitudDeOtroHijo(ctx, {
+      codigoJugador: parsed.data.codigoJugador,
+    });
+    revalidatePath("/jugador", "layout");
+    return { ok: true, data: res };
   } catch (e) {
     return mapError(e);
   }

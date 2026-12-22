@@ -85,8 +85,8 @@ hasta aceptar; se sellan fecha y versión y queda en `AuditLog`. Falta:
 
 ## Datos de salud y base local — por cerrar (2026-12-21)
 
-- **Al publicar:** Vercel aplica cuatro migraciones aditivas (`20261221120000`, `140000`,
-  `150000`, `160000`). Respaldar antes (`npx tsx scripts/backup-db.ts`). Las autorizaciones
+- **Al publicar:** Vercel aplica cinco migraciones aditivas (`20261221120000`, `140000`,
+  `150000`, `160000`, `170000`). Respaldar antes (`npx tsx scripts/backup-db.ts`). Las autorizaciones
   de salud que no dio la familia dejan de valer en cuanto entra el código nuevo.
 - **Antes de volver a una versión anterior a esta:** confirmar o rechazar todos los vínculos
   pendientes (esa versión no contempla la confirmación) y comprobar que la cuenta dé cero:
@@ -128,6 +128,18 @@ hasta aceptar; se sellan fecha y versión y queda en `AuditLog`. Falta:
     rechazos y las altas de familia recientes.
   - La escuela no recibe aviso cuando el solicitante verifica su correo: lo ve en la lista.
   - Las cuentas del alta asistida no firman la declaración de acudiente.
+  - Familias con varios hijos: no hay pantalla para que la familia retire a un hijo de su
+    cuenta ni para que la escuela mueva a un jugador entre acudientes; una solicitud de
+    sumar otro hijo que la escuela deja sin resolver sigue pendiente (no caduca) y cuenta
+    para el tope de 3. Los hilos de mensajes y las tarjetas de salud muestran a todos
+    los hijos aunque haya uno elegido. El selector recuerda un solo hijo por navegador
+    (no por dispositivo ni por cuenta).
+  - Producción debe tener Upstash configurado (`UPSTASH_REDIS_REST_URL` y
+    `UPSTASH_REDIS_REST_TOKEN`): sin él los límites de intentos (login, códigos, sumar un
+    hijo) caen a memoria de cada proceso y dejan de ser un tope real. Verificarlo antes de
+    abrir al público.
+  - Los intentos de sumar un hijo no dejan auditoría cuando fallan (solo el pedido que
+    se registra); si hace falta detectar sondeos, agregar un rastro del tope alcanzado.
   - El registro con código de invitación crea un jugador nuevo aunque la escuela ya lo
     tenga cargado (duplicado; el DT lo ve al aprobar).
   - La confirmación se avisa solo dentro de la app, no por correo.

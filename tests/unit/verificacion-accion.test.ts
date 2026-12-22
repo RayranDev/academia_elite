@@ -8,6 +8,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 const m = vi.hoisted(() => ({
   verificar: vi.fn(),
   cerrar: vi.fn(async () => undefined),
+  borrarHijo: vi.fn(async () => undefined),
   redirigir: vi.fn((destino: string) => {
     throw Object.assign(new Error("NEXT_REDIRECT"), { digest: `NEXT_REDIRECT;replace;${destino};307;` });
   }),
@@ -16,6 +17,7 @@ const m = vi.hoisted(() => ({
 vi.mock("next/headers", () => ({ headers: async () => new Headers(), cookies: async () => ({}) }));
 vi.mock("next/navigation", () => ({ redirect: m.redirigir }));
 vi.mock("@/auth", () => ({ signOut: m.cerrar }));
+vi.mock("@/lib/auth/cookie-hijo-activo", () => ({ borrarHijoActivo: m.borrarHijo }));
 vi.mock("@/lib/rate-limit", () => ({ rateLimit: vi.fn(async () => ({ ok: true })) }));
 vi.mock("@/lib/auth/session", () => ({
   requireAuthContext: vi.fn(async () => ({ userId: "fam1", rol: "JUGADOR", escuelaId: "esc1" })),
@@ -49,6 +51,8 @@ describe("verificarMiEmailAction", () => {
     ).rejects.toThrow("NEXT_REDIRECT");
     expect(m.verificar).toHaveBeenCalledWith("fam1", "123456", "Clave-propia-9");
     expect(m.cerrar).toHaveBeenCalledWith({ redirect: false });
+    // La preferencia de hijo del panel se va con la sesión.
+    expect(m.borrarHijo).toHaveBeenCalled();
     expect(m.redirigir).toHaveBeenCalledWith("/login?verificado=1");
   });
 

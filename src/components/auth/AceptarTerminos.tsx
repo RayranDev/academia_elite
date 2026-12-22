@@ -28,6 +28,16 @@ export function AceptarTerminos() {
   );
 }
 
+/**
+ * Solo la declaración de acudiente, para quien suma a otro hijo a una cuenta que ya
+ * aceptó la Política: la declaración se firma de nuevo por cada menor.
+ */
+export function DeclaracionAcudiente() {
+  return (
+    <Casilla name="declaraAcudiente">{DECLARACION_ACUDIENTE}</Casilla>
+  );
+}
+
 function Casilla({ name, children }: { name: string; children: React.ReactNode }) {
   return (
     <label className="flex items-start gap-2 text-xs text-muted">

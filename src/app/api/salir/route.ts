@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { COOKIE_HIJO_ACTIVO } from "@/lib/auth/cookie-hijo-activo";
+import { esConexionSegura } from "@/lib/auth/conexion-segura";
 import {
   esCookieDeAuth,
   nombresDeCookies,
@@ -23,6 +25,15 @@ export async function GET(req: Request) {
       res.cookies.set(nombre, "", opcionesDeBorrado(nombre));
     }
   }
+  // La preferencia de hijo del panel de familia también se va con la sesión.
+  res.cookies.set(COOKIE_HIJO_ACTIVO, "", {
+    path: "/jugador",
+    httpOnly: true,
+    sameSite: "lax",
+    secure: esConexionSegura((n) => req.headers.get(n), process.env.NODE_ENV),
+    maxAge: 0,
+    expires: new Date(0),
+  });
   res.headers.set("Cache-Control", "no-store");
   return res;
 }

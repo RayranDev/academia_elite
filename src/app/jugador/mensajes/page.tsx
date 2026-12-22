@@ -1,4 +1,6 @@
 import { requireAuthContext } from "@/lib/auth/session";
+import { leerHijoActivo } from "@/lib/auth/cookie-hijo-activo";
+import { resolverHijoActivo } from "@/services/hijo-activo.service";
 import { listarConversaciones } from "@/services/mensaje.service";
 import { obtenerMisJugadores, obtenerEstadoBloqueo } from "@/services/cuenta.service";
 import { mensajeDeBloqueo } from "@/lib/bloqueo";
@@ -15,6 +17,10 @@ export default async function JugadorMensajesPage() {
     obtenerMisJugadores(ctx),
     obtenerEstadoBloqueo(ctx.userId),
   ]);
+  // Una cuenta bloqueada no tiene selector: la nueva conversación parte del primero.
+  const activo = estado?.bloqueado
+    ? null
+    : await resolverHijoActivo(ctx, await leerHijoActivo());
   const avisoBloqueo =
     estado?.bloqueado && estado.rol === "JUGADOR"
       ? mensajeDeBloqueo(estado.bloqueoTipo, estado.bloqueoMensaje)
@@ -27,6 +33,7 @@ export default async function JugadorMensajesPage() {
         <h1 className="text-3xl font-black italic uppercase">Mensajes</h1>
         <NuevaConversacionDialog
           basePath="/jugador/mensajes"
+          jugadorInicialId={activo?.activoId}
           jugadores={hijos.map((h) => ({
             id: h.id,
             label: `${h.nombre} ${h.apellido}`,

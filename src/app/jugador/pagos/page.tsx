@@ -51,6 +51,7 @@ export default async function PagosPage() {
           <h2 className="text-xl font-black italic uppercase">Estado de cuenta</h2>
           <p className="text-sm text-muted">
             Todas las cuotas, también las que cobró la escuela, con su recibo.
+            {cuentas.length > 1 && " Los pagos son de la cuenta: aquí ves a todos tus jugadores, uno debajo de otro."}
           </p>
           {cuentas.map((c) => (
             <EstadoDeCuenta key={c.jugadorId} cuenta={c} rutaRecibos="/jugador/recibos" />

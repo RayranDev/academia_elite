@@ -426,7 +426,12 @@ describe("vincular un hijo a una cuenta con el correo sin verificar", () => {
     expect(tx.jugador.findMany).toHaveBeenCalledWith({ where: pendientes, select: { id: true } });
     expect(tx.jugador.updateMany).toHaveBeenCalledWith({
       where: { ...pendientes, id: { in: ["ajeno"] } },
-      data: { padreUserId: null, vinculoPorConfirmarDesde: null },
+      data: {
+        padreUserId: null,
+        vinculoPorConfirmarDesde: null,
+        declaracionAcudienteEn: null,
+        declaracionAcudienteVersion: null,
+      },
     });
     expect(tx.auditLog.create).toHaveBeenCalledWith({
       data: expect.objectContaining({ accion: "DESCARTAR_VINCULO", entidadId: "ajeno" }),
