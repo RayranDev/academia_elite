@@ -153,7 +153,11 @@ export async function vincularPadreAJugador(
       }
       const res = await tx.jugador.updateMany({
         where: { id: jugadorId, escuelaId, padreUserId: null },
-        data: { padreUserId: padreId, vinculoPorConfirmarDesde: new Date() },
+        data: {
+          padreUserId: padreId,
+          vinculoPorConfirmarDesde: new Date(),
+          vinculoInscritoPorId: null,
+        },
       });
       if (res.count === 0) throw new Deshacer("YA_VINCULADO");
       await tx.auditLog.create({

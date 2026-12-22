@@ -158,7 +158,11 @@ describe("reclamar un jugador que ya existe", () => {
     await reclamar();
     expect(m.tx.jugador.updateMany).toHaveBeenCalledWith({
       where: { id: "jug-1", escuelaId: "esc-1", padreUserId: null },
-      data: { padreUserId: "padre-nuevo", vinculoPorConfirmarDesde: expect.any(Date) },
+      data: {
+        padreUserId: "padre-nuevo",
+        vinculoPorConfirmarDesde: expect.any(Date),
+        vinculoInscritoPorId: null,
+      },
     });
   });
 
@@ -233,7 +237,11 @@ describe("volver a intentar tras un rechazo", () => {
     });
     expect(m.tx.jugador.updateMany).toHaveBeenCalledWith({
       where: { id: "jug-1", escuelaId: "esc-1", padreUserId: null },
-      data: { padreUserId: "fam-rechazada", vinculoPorConfirmarDesde: expect.any(Date) },
+      data: {
+        padreUserId: "fam-rechazada",
+        vinculoPorConfirmarDesde: expect.any(Date),
+        vinculoInscritoPorId: null,
+      },
     });
     expect(m.tx.notificacion.createMany).toHaveBeenCalled();
   });

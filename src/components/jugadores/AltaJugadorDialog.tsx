@@ -748,6 +748,13 @@ function Exito({
       {resultado.familia?.tipo === "CREADA" && (
         <div className="space-y-2">
           <p className="text-sm font-semibold">Cuenta del acudiente creada</p>
+          {resultado.familia.vinculoPorConfirmar && (
+            <p className="rounded-lg border border-info/40 bg-info/10 p-3 text-sm">
+              La dirección de la escuela debe confirmar que esta persona es el acudiente.
+              Hasta entonces la familia puede entrar, pero no verá nada del jugador. Ya le
+              avisamos a la dirección.
+            </p>
+          )}
           <CredencialesBox
             email={resultado.familia.email}
             passwordTemporal={resultado.familia.passwordTemporal}

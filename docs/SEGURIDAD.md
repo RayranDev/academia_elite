@@ -647,6 +647,16 @@ autorización está en `ficha-fisica.service.ts`, `salud-familia.service.ts` y
   cuenta, confirmados o no, son de sus categorías; si no, lo hace la administración.
 - No vincula jugadores a cuentas que ya existen.
 
+### Inscripciones de un entrenador
+- La cuenta de familia que crea el alta de un DT nace con el vínculo por confirmar y solo
+  como acudiente (sin `cuentaUserId`): no ve nada del jugador hasta que la dirección
+  confirma, y confirmar exige el correo verificado. El alta de la escuela no cambia.
+- El entrenador no puede usar su propio buzón como el de la familia: se compara el correo
+  normalizado (`lib/correo-normalizado`), con un mensaje neutro igual para cualquier variante.
+- `vinculoInscritoPorId` solo rotula la fila para la dirección; de ese vínculo la familia no
+  ve el código del jugador ni puede cancelarlo desde su cuenta. La búsqueda del nombre del
+  entrenador va acotada a la escuela.
+
 ### Bases de datos de prueba y desarrollo
 - `test:e2e`, `qa:entorno` y `dev:local` usan un PostgreSQL local (`.pg-local/`, solo
   `127.0.0.1`, clave aleatoria) y **se niegan** a correr contra otro host. Fijan las

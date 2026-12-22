@@ -915,3 +915,26 @@ cada adaptación, regla 0.8.)
     de otra escuela y cae a uno válido o a ninguno; Mi cuenta siempre carga. La cookie del
     hijo activo se borra al cerrar sesión y su atributo `Secure` sale del request y del
     entorno, no de una URL configurada.
+
+## Inscripciones hechas por un entrenador (2026-12-21)
+
+124. **Lo que inscribe un entrenador no da acceso: la dirección confirma.** La cuenta de
+    familia que crea el alta de un DT nace con el vínculo POR CONFIRMAR (`lib/vinculo`, la
+    única regla), solo como acudiente: no se le pone `cuentaUserId`, que la dejaría ver al
+    jugador sin confirmación. Se reusa la lista «Vínculos por confirmar» y el mismo
+    confirmar/rechazar, y la dirección recibe un aviso dentro de la app. El alta de la
+    escuela (o de la plataforma en soporte, con motivo) queda como antes.
+125. **Se guarda quién inscribió** (`Jugador.vinculoInscritoPorId`, migración aditiva
+    `20261221190000_vinculo_inscripcion_entrenador`) solo para que la dirección decida: se
+    borra al confirmar, rechazar, cancelar o cuando el vínculo cambia de manos. La lista lo
+    marca «Inscripción de un entrenador» con su nombre; no muestra datos de salud. Del
+    vínculo que inscribió un entrenador la familia no ve el código del jugador ni puede
+    cancelarlo desde su cuenta.
+126. **El entrenador no se inscribe a sí mismo como acudiente:** se compara el correo del
+    acudiente con el del entrenador de la sesión normalizados (minúsculas, sin `+etiqueta`,
+    sin puntos de Gmail, `googlemail.com` igual a `gmail.com`: `lib/correo-normalizado`) y
+    se rechaza con un mensaje neutro, igual para cualquier variante. La escuela no tiene esa
+    restricción.
+127. **Se mantiene la regla del correo verificado y el rechazo de siempre:** confirmar exige
+    el correo verificado de la cuenta; rechazar desactiva la cuenta solo si no le queda otro
+    jugador (la familia puede volver a registrarse con el mismo correo y contraseña).

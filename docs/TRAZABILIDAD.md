@@ -2833,6 +2833,26 @@ La escuela usa el ranking como control interno y solo veía quiénes tienen más
 
 ---
 
+## 80. Las inscripciones de un entrenador las confirma la dirección (2026-12-21)
+
+- **Vínculo por confirmar en el alta del DT:** `crearJugadorCompleto` pasa `porConfirmar` a
+  `crearJugadorConFamilia` cuando el rol de la sesión es `DT`: la cuenta creada queda solo
+  como acudiente (`padreUserId`, sin `cuentaUserId`) con `vinculoPorConfirmarDesde` y
+  `vinculoInscritoPorId`, y los avisos a la dirección se crean en la misma transacción. La
+  escuela y la plataforma en soporte siguen igual. Migración aditiva
+  `20261221190000_vinculo_inscripcion_entrenador`.
+- **Correo propio vetado:** `lib/correo-normalizado` (minúsculas, sin `+etiqueta`, puntos y
+  `googlemail.com` de Gmail) y comparación con el correo del entrenador; mensaje neutro.
+- **Lista de la dirección:** «Inscripción de un entrenador» con su nombre (sin datos de
+  salud); confirmar sigue exigiendo el correo verificado y rechazar solo desactiva la cuenta
+  si no le queda otro jugador. La familia no ve el código del jugador ni cancela ese vínculo.
+- **Resultado del alta:** el entrenador ve que la dirección debe confirmar y que ya se le avisó.
+- Pruebas: unit `correo-normalizado`, `alta-jugador-servicio` (vínculo por confirmar, aviso,
+  correo propio), `vinculo-servicio` (inscriptor, espera sin código) y `sumar-hijo-repositorio`;
+  e2e nuevo `21-inscripcion-entrenador`.
+
+---
+
 ## Observaciones abiertas (no bloquean, registradas para no perderlas)
 
 > Sin observaciones abiertas. La de `auth.ts` (mover el provider Credentials a

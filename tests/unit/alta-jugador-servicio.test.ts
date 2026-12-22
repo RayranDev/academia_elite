@@ -17,7 +17,10 @@ const { db } = vi.hoisted(() => {
       ),
       create: vi.fn(async () => ({ id: "fam1" })),
       update: vi.fn(async () => ({ id: "famExistente" })),
+      // Dirección de la escuela, a quien se avisa del vínculo por confirmar.
+      findMany: vi.fn(async () => [{ id: "adm1", rol: "ESCUELA_ADMIN" }, { id: "dt9", rol: "DT" }]),
     },
+    notificacion: { createMany: vi.fn(async () => ({ count: 1 })) },
     tokenAuth: { updateMany: vi.fn(async () => ({ count: 1 })) },
     jugador: {
       create: vi.fn(async () => ({ id: "jug1", codigoJugador: "ABC123" })),
@@ -95,6 +98,13 @@ beforeEach(() => {
   db.user.findUnique.mockResolvedValue(null);
   db.user.findFirst.mockResolvedValue(null);
 });
+
+/** El entrenador de la sesión (lo lee por id) y, aparte, si el correo ya existe. */
+const COACH = { id: "u-dt", email: "dt@demo.app", nombre: "Mateo Entrenador" };
+function conEntrenador(correoYaExiste: { id: string } | null = null) {
+  db.user.findUnique.mockImplementation((async (args: { where: { id?: string } }) =>
+    args.where.id ? COACH : correoYaExiste) as never);
+}
 
 describe("crearJugadorCompleto: permisos y tenant", () => {
   it("la familia no puede dar de alta", async () => {
@@ -272,7 +282,7 @@ describe("crearJugadorCompleto: acudiente", () => {
     "el entrenador no vincula %s: lo hace la administración, sin decir de quién es",
     async (_n, familiaDeLaEscuela) => {
       db.user.findFirst.mockResolvedValue(familiaDeLaEscuela);
-      db.user.findUnique.mockResolvedValue({ id: "existe" });
+      conEntrenador({ id: "existe" });
       await expect(crearJugadorCompleto(dt, alta(ACUDIENTE))).rejects.toThrow(
         "Ya existe una cuenta con ese correo. El alta de este jugador la debe hacer la administración de tu escuela.",
       );
@@ -284,6 +294,7 @@ describe("crearJugadorCompleto: acudiente", () => {
   );
 
   it("el entrenador sí crea la cuenta de un correo nuevo", async () => {
+    conEntrenador();
     const r = await crearJugadorCompleto(dt, alta(ACUDIENTE));
     expect(r.familia?.tipo).toBe("CREADA");
   });
@@ -326,6 +337,111 @@ describe("crearJugadorCompleto: acudiente", () => {
  * Con el correo sin verificar no se sabe quién tiene la contraseña (quien creó la
  * cuenta la vio): al sumarle un hijo se anula y se entrega una temporal nueva.
  */
+/**
+ * El alta del entrenador no da acceso: el vínculo de la cuenta que crea queda por
+ * confirmar y lo decide la dirección. La de la escuela (o la plataforma en soporte)
+ * sigue como siempre.
+ */
+describe("crearJugadorCompleto: vínculo por confirmar en el alta del entrenador", () => {
+  it("el entrenador deja el vínculo por confirmar: solo acudiente, nunca cuenta propia", async () => {
+    conEntrenador();
+    const r = await crearJugadorCompleto(dt, alta(ACUDIENTE));
+    expect(argDe(db.jugador.create).data).toMatchObject({
+      padreUserId: "fam1",
+      cuentaUserId: null,
+      vinculoPorConfirmarDesde: expect.any(Date),
+      vinculoInscritoPorId: "u-dt",
+    });
+    expect(r.familia).toMatchObject({ tipo: "CREADA", vinculoPorConfirmar: true });
+  });
+
+  it("avisa a la dirección (y a nadie más) en la misma transacción, con el nombre de quien inscribió", async () => {
+    conEntrenador();
+    await crearJugadorCompleto(dt, alta(ACUDIENTE));
+    const avisos = argDe(db.notificacion.createMany).data as unknown as {
+      userId: string;
+      cuerpo: string;
+      url: string;
+    }[];
+    expect(avisos.map((a) => a.userId)).toEqual(["adm1"]);
+    expect(avisos[0].url).toBe("/escuela/jugadores");
+    expect(avisos[0].cuerpo).toContain("Mateo Entrenador");
+    // Sin datos de salud ni de contacto de la familia en el aviso.
+    expect(avisos[0].cuerpo).not.toContain("rosa@correo.com");
+  });
+
+  it("el rastro del alta dice que el vínculo quedó por confirmar", async () => {
+    conEntrenador();
+    await crearJugadorCompleto(dt, alta(ACUDIENTE));
+    const creacion = (db.auditLog.create.mock.calls as unknown as ArgCrear[][])
+      .map((c) => c[0].data)
+      .find((d) => d.accion === "CREAR_JUGADOR");
+    expect(creacion?.motivo).toContain("vinculo=por confirmar");
+  });
+
+  it("la escuela da de alta como siempre: la cuenta es acudiente y cuenta propia, sin confirmación", async () => {
+    const r = await crearJugadorCompleto(escuela, alta(ACUDIENTE));
+    const data = argDe(db.jugador.create).data;
+    expect(data).toMatchObject({ padreUserId: "fam1", cuentaUserId: "fam1" });
+    expect(data).not.toHaveProperty("vinculoPorConfirmarDesde");
+    expect(data).not.toHaveProperty("vinculoInscritoPorId");
+    expect(db.notificacion.createMany).not.toHaveBeenCalled();
+    expect(r.familia).toMatchObject({ tipo: "CREADA", vinculoPorConfirmar: false });
+  });
+
+  it("la plataforma en soporte tampoco pide confirmación", async () => {
+    await crearJugadorCompleto(soporte(false), alta(ACUDIENTE));
+    expect(argDe(db.jugador.create).data).not.toHaveProperty("vinculoPorConfirmarDesde");
+  });
+
+  it("sin acudiente el entrenador no crea ninguna cuenta ni vínculo", async () => {
+    conEntrenador();
+    await crearJugadorCompleto(dt, alta());
+    expect(db.user.create).not.toHaveBeenCalled();
+    expect(db.notificacion.createMany).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    "dt@demo.app",
+    "DT@Demo.app",
+    "dt+familia@demo.app",
+    " dt+x@DEMO.app ",
+  ])("el entrenador no puede inscribir con su propio correo (%s)", async (correo) => {
+    conEntrenador();
+    await expect(
+      crearJugadorCompleto(dt, alta({ ...ACUDIENTE, acudienteEmail: correo })),
+    ).rejects.toThrow("Ese correo no se puede usar para la familia. Escribe el correo del acudiente.");
+    expect(db.user.create).not.toHaveBeenCalled();
+    expect(db.jugador.create).not.toHaveBeenCalled();
+  });
+
+  it("también con las variantes de Gmail (puntos y googlemail.com)", async () => {
+    db.user.findUnique.mockImplementation((async (args: { where: { id?: string } }) =>
+      args.where.id ? { ...COACH, email: "mateo.dt@gmail.com" } : null) as never);
+    await expect(
+      crearJugadorCompleto(dt, alta({ ...ACUDIENTE, acudienteEmail: "mateodt+hijo@googlemail.com" })),
+    ).rejects.toThrow("Ese correo no se puede usar para la familia");
+    expect(db.jugador.create).not.toHaveBeenCalled();
+  });
+
+  it("el mensaje es el mismo para cualquier variante y no menciona al entrenador", async () => {
+    conEntrenador();
+    const mensajes = new Set<string>();
+    for (const correo of ["dt@demo.app", "dt+a@demo.app"]) {
+      await crearJugadorCompleto(dt, alta({ ...ACUDIENTE, acudienteEmail: correo })).catch((e) =>
+        mensajes.add((e as Error).message),
+      );
+    }
+    expect([...mensajes]).toHaveLength(1);
+    expect([...mensajes][0]).not.toMatch(/entrenador|dt@/i);
+  });
+
+  it("la escuela no tiene esa restricción: puede usar cualquier correo del acudiente", async () => {
+    const r = await crearJugadorCompleto(escuela, alta({ ...ACUDIENTE, acudienteEmail: "dt+x@demo.app" }));
+    expect(r.familia?.tipo).toBe("CREADA");
+  });
+});
+
 describe("vincular un hijo a una cuenta con el correo sin verificar", () => {
   const sinVerificar = {
     id: "famExistente",
@@ -429,6 +545,7 @@ describe("vincular un hijo a una cuenta con el correo sin verificar", () => {
       data: {
         padreUserId: null,
         vinculoPorConfirmarDesde: null,
+        vinculoInscritoPorId: null,
         declaracionAcudienteEn: null,
         declaracionAcudienteVersion: null,
       },

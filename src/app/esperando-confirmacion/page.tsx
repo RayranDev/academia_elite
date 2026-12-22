@@ -43,8 +43,10 @@ export default async function EsperandoConfirmacionPage({
             Falta que la escuela te confirme
           </h1>
           <p className="mt-3 text-sm text-muted">
-            Tu cuenta quedó creada. {espera.escuelaNombre} debe confirmar que eres
-            el padre, la madre o el acudiente del jugador
+            Tu cuenta quedó creada
+            {espera.porInscripcion && " porque un entrenador inscribió al jugador"}.{" "}
+            {espera.escuelaNombre} debe confirmar que eres el padre, la madre o el
+            acudiente del jugador
             {espera.codigos.length > 0 && (
               <>
                 {" "}
@@ -70,14 +72,16 @@ export default async function EsperandoConfirmacionPage({
               Te falta un paso: verifica tu correo aquí abajo. La escuela solo puede
               confirmarte cuando esté verificado.
               <span className="mt-1 block font-normal text-muted">
-                Si escribiste mal el correo, pide a la escuela que rechace la solicitud y
-                vuelve a registrarte.
+                {espera.porInscripcion
+                  ? "Si el correo está mal escrito, avisa a la escuela para que rechace la solicitud y te inscriba de nuevo."
+                  : "Si escribiste mal el correo, pide a la escuela que rechace la solicitud y vuelve a registrarte."}
               </span>
             </p>
           )}
           <p className="mt-3 text-sm text-muted">
-            Si la escuela no la confirma (por ejemplo, por un código mal escrito), puedes
-            volver a registrarte con este mismo correo y contraseña.
+            {espera.porInscripcion
+              ? "Si la escuela no la confirma, pídele que te inscriba de nuevo."
+              : "Si la escuela no la confirma (por ejemplo, por un código mal escrito), puedes volver a registrarte con este mismo correo y contraseña."}
           </p>
           {revisado && (
             <p className="mt-3 text-sm font-semibold" role="status">

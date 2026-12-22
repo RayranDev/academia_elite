@@ -18,6 +18,7 @@ export function listarVinculosPendientes(escuelaId: string) {
       nombre: true,
       apellido: true,
       vinculoPorConfirmarDesde: true,
+      vinculoInscritoPorId: true,
       categoria: { select: { nombre: true } },
       padre: { select: { id: true, nombre: true, email: true, emailVerificado: true } },
     },
@@ -76,7 +77,13 @@ export function listarEsperasDeCuenta(userId: string) {
   // tenant-global: lookup por propiedad del usuario (su propia solicitud).
   return db.jugador.findMany({
     where: { padreUserId: userId, ...PENDIENTE },
-    select: { codigoJugador: true, escuela: { select: { nombre: true } } },
+    // `vinculoInscritoPorId` solo distingue lo que la familia pidió de lo que inscribió
+    // un entrenador: de lo segundo no se le muestra el código (no lo escribió ella).
+    select: {
+      codigoJugador: true,
+      escuela: { select: { nombre: true } },
+      vinculoInscritoPorId: true,
+    },
     orderBy: { vinculoPorConfirmarDesde: "asc" },
   });
 }
@@ -105,7 +112,7 @@ export function confirmarVinculoPendiente(datos: Resolucion) {
         escuelaId: datos.escuelaId,
         padre: { emailVerificado: true },
       },
-      data: { vinculoPorConfirmarDesde: null },
+      data: { vinculoPorConfirmarDesde: null, vinculoInscritoPorId: null },
     });
     if (res.count === 0) return { ok: false as const };
     await tx.auditLog.create({ data: datosDeAuditoria(datos.auditoria) });
@@ -128,6 +135,7 @@ export function rechazarVinculoPendiente(datos: Resolucion) {
       data: {
         padreUserId: null,
         vinculoPorConfirmarDesde: null,
+        vinculoInscritoPorId: null,
         declaracionAcudienteEn: null,
         declaracionAcudienteVersion: null,
       },
@@ -207,6 +215,7 @@ export function solicitarVinculoDeCuentaExistente(datos: SolicitudDeCuentaExiste
       data: {
         padreUserId: solicitanteId,
         vinculoPorConfirmarDesde: new Date(),
+        vinculoInscritoPorId: null,
         declaracionAcudienteEn: datos.declaracionEn,
         declaracionAcudienteVersion: datos.declaracionVersion,
       },
@@ -234,16 +243,32 @@ export function cancelarSolicitudPropia(datos: Cancelacion) {
   const { escuelaId, codigoJugador, solicitanteId } = datos;
   return db.$transaction(async (tx) => {
     // El rastro lleva el id del jugador, no el código (que es un secreto).
+    // Solo lo que la propia familia pidió: un vínculo que inscribió un entrenador lo
+    // decide la escuela.
     const jugador = await tx.jugador.findFirst({
-      where: { escuelaId, codigoJugador, padreUserId: solicitanteId, ...PENDIENTE },
+      where: {
+        escuelaId,
+        codigoJugador,
+        padreUserId: solicitanteId,
+        vinculoInscritoPorId: null,
+        ...PENDIENTE,
+      },
       select: { id: true },
     });
     if (!jugador) return { ok: false as const };
     const res = await tx.jugador.updateMany({
-      where: { id: jugador.id, escuelaId, codigoJugador, padreUserId: solicitanteId, ...PENDIENTE },
+      where: {
+        id: jugador.id,
+        escuelaId,
+        codigoJugador,
+        padreUserId: solicitanteId,
+        vinculoInscritoPorId: null,
+        ...PENDIENTE,
+      },
       data: {
         padreUserId: null,
         vinculoPorConfirmarDesde: null,
+        vinculoInscritoPorId: null,
         declaracionAcudienteEn: null,
         declaracionAcudienteVersion: null,
       },

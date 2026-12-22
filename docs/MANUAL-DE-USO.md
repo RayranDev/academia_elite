@@ -68,7 +68,10 @@ deja de servir; después se inicia sesión de nuevo.
    equivocado se elimina y queda auditado. Recibes un aviso cuando una familia
    cambia la ficha médica o retira la autorización.
    **Vínculos por confirmar**: cuando alguien se vincula con los códigos a un
-   jugador que ya tenías, te llega un aviso y aparece arriba de la lista. Confirma
+   jugador que ya tenías, o cuando un entrenador inscribe a un jugador y crea la cuenta de
+   su familia, te llega un aviso y aparece arriba de la lista. Las de un entrenador dicen
+   **«Inscripción de un entrenador»** y quién fue: la familia no pidió nada con el
+   código, así que confirma solo si conoces a esa persona. Confirma
    solo si sabes que es su padre, madre o representante legal; hasta entonces esa
    cuenta no ve nada del jugador. **Solo puedes confirmar cuando la cuenta tiene el
    correo verificado** (la lista lo indica). Si la fila dice **«Cuenta existente»**, no es
@@ -157,7 +160,10 @@ deja de servir; después se inicia sesión de nuevo.
    lesiones"** te deja cambiar el pie hábil y, con la autorización de salud,
    registrar estatura, peso y lesiones desde el celular. Si una familia de tu
    categoría cambia la ficha médica o retira la autorización, te llega un aviso.
-   Si el correo del acudiente ya tiene cuenta, el alta la hace la administración.
+   Si el correo del acudiente ya tiene cuenta, el alta la hace la administración. No puedes
+   usar tu propio correo (ni una variante suya) como el del acudiente. **La cuenta que
+   creas para la familia queda por confirmar:** la dirección de la escuela debe confirmar
+   que es su acudiente, y hasta entonces la familia entra pero no ve nada del jugador.
    Puedes restablecer la contraseña de una familia solo si todos sus hijos son de
    tus categorías; si no, la restablece la administración.
 3. **Solicitudes**: aprueba o rechaza a las familias que se registraron con un

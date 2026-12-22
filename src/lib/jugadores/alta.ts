@@ -114,12 +114,15 @@ export function detalleAuditoriaAlta(args: {
   ficha: FichaGuardada;
   familia: "CREADA" | "VINCULADA" | "NINGUNA";
   motivoSoporte?: string;
+  /** El vínculo de la cuenta creada espera que la escuela lo confirme (alta del DT). */
+  vinculoPorConfirmar?: boolean;
 }): string {
   return [
     args.motivoSoporte?.trim(),
     `ficha=${fichaTieneDatos(args.ficha) ? "si" : "no"}`,
     `familia=${args.familia.toLowerCase()}`,
     args.familia === "CREADA" ? "autorizacionAcudiente=declarada por quien da de alta" : null,
+    args.vinculoPorConfirmar ? "vinculo=por confirmar por la escuela" : null,
   ]
     .filter(Boolean)
     .join(" · ");

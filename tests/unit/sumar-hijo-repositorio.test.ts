@@ -231,12 +231,15 @@ describe("cancelarSolicitudPropia", () => {
       escuelaId: "e1",
       codigoJugador: "BBBB2222",
       padreUserId: "fam",
+      // Un vínculo que inscribió un entrenador no se cancela desde la cuenta.
+      vinculoInscritoPorId: null,
       vinculoPorConfirmarDesde: { not: null },
       estado: { not: "ELIMINADO" },
     });
     expect(llamada.data).toEqual({
       padreUserId: null,
       vinculoPorConfirmarDesde: null,
+      vinculoInscritoPorId: null,
       declaracionAcudienteEn: null,
       declaracionAcudienteVersion: null,
     });

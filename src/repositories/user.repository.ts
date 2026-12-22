@@ -431,6 +431,15 @@ export function nombresDeUsuarios(ids: string[]) {
   });
 }
 
+/** Nombres de usuarios de UNA escuela por id (para rotular quién hizo algo). */
+export function nombresDeUsuariosDeEscuela(escuelaId: string, ids: string[]) {
+  if (ids.length === 0) return Promise.resolve([] as { id: string; nombre: string }[]);
+  return db.user.findMany({
+    where: { escuelaId, id: { in: ids } },
+    select: { id: true, nombre: true },
+  });
+}
+
 /** Dirección de la escuela y entrenadores de la categoría, solo cuentas activas. */
 export function listarPersonalDeJugador(escuelaId: string, categoriaId: string) {
   return db.user.findMany({

@@ -12,7 +12,11 @@ import { DECLARACION_ACUDIENTE_VERSION } from "@/lib/legal";
 import { rateLimit } from "@/lib/rate-limit";
 import { acudienteConfirmado } from "@/lib/vinculo";
 import { listarHijos, obtenerJugadorPorCodigo } from "@/repositories/jugador.repository";
-import { listarPersonalDeJugador, obtenerUserSeguro } from "@/repositories/user.repository";
+import {
+  listarPersonalDeJugador,
+  nombresDeUsuariosDeEscuela,
+  obtenerUserSeguro,
+} from "@/repositories/user.repository";
 import {
   cancelarSolicitudPropia,
   confirmarVinculoPendiente,
@@ -40,6 +44,11 @@ export interface VinculoPendienteDTO {
   cuentaExistente: boolean;
   /** Nombres de los hijos que esa cuenta ya tiene confirmados. */
   hijosConfirmados: string[];
+  /**
+   * Nombre del entrenador que inscribió al jugador y creó esta cuenta; `null` si el
+   * pedido lo hizo la propia familia (con el código del jugador).
+   */
+  inscritoPorNombre: string | null;
 }
 
 const SIN_VERIFICAR =
@@ -62,6 +71,13 @@ export async function listarVinculosPorConfirmar(
   );
   const hijosDe = (cuentaId: string) =>
     yaTenian.filter((h) => h.cuentaId === cuentaId).map((h) => h.nombre);
+  // Solo nombres de gente de ESTA escuela: un id que no lo sea no deja rastro.
+  const inscriptores = await nombresDeUsuariosDeEscuela(
+    escuelaId,
+    [...new Set(filas.flatMap((j) => (j.vinculoInscritoPorId ? [j.vinculoInscritoPorId] : [])))],
+  );
+  const nombreDelInscriptor = (id: string | null) =>
+    id ? (inscriptores.find((u) => u.id === id)?.nombre ?? "Un entrenador") : null;
   return filas.flatMap((j) =>
     j.padre
       ? [
@@ -76,6 +92,7 @@ export async function listarVinculosPorConfirmar(
             desde: j.vinculoPorConfirmarDesde!.toISOString(),
             cuentaExistente: hijosDe(j.padre.id).length > 0,
             hijosConfirmados: hijosDe(j.padre.id),
+            inscritoPorNombre: nombreDelInscriptor(j.vinculoInscritoPorId),
           },
         ]
       : [],
@@ -152,6 +169,8 @@ export interface EsperaDeVinculoDTO {
   escuelaNombre: string;
   /** Los códigos que escribió la propia cuenta: nada más del jugador. */
   codigos: string[];
+  /** Hay un vínculo que inscribió un entrenador (la familia no escribió ese código). */
+  porInscripcion: boolean;
 }
 
 /** `null` si la cuenta no está esperando ninguna confirmación. */
@@ -163,7 +182,12 @@ export async function obtenerMiEsperaDeVinculo(
   if (filas.length === 0) return null;
   return {
     escuelaNombre: filas[0].escuela.nombre,
-    codigos: filas.flatMap((f) => (f.codigoJugador ? [f.codigoJugador] : [])),
+    // Solo lo que la propia cuenta pidió: el código de un jugador que inscribió un
+    // entrenador no lo escribió ella y no se le muestra.
+    codigos: filas.flatMap((f) =>
+      f.codigoJugador && !f.vinculoInscritoPorId ? [f.codigoJugador] : [],
+    ),
+    porInscripcion: filas.some((f) => !!f.vinculoInscritoPorId),
   };
 }
 
@@ -231,7 +255,10 @@ export async function estadoParaSumarHijo(ctx: AuthContext): Promise<EstadoSumar
     esAcudiente,
     disponible: motivo === null,
     motivo,
-    esperas: esperas.flatMap((e) => (e.codigoJugador ? [e.codigoJugador] : [])),
+    // Lo que pidió la familia: un vínculo que inscribió un entrenador no se lista ni se cancela acá.
+    esperas: esperas.flatMap((e) =>
+      e.codigoJugador && !e.vinculoInscritoPorId ? [e.codigoJugador] : [],
+    ),
     tope: TOPE_PENDIENTES_POR_CUENTA,
   };
 }

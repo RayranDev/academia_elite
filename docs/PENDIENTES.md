@@ -128,6 +128,11 @@ hasta aceptar; se sellan fecha y versión y queda en `AuditLog`. Falta:
     rechazos y las altas de familia recientes.
   - La escuela no recibe aviso cuando el solicitante verifica su correo: lo ve en la lista.
   - Las cuentas del alta asistida no firman la declaración de acudiente.
+  - Inscripciones de un entrenador: la dirección es la que decide, así que debe revisar cada
+    fila «Inscripción de un entrenador» antes de confirmar. Hay que ver si la acepta o no la
+    declaración de acudiente cuando la familia entra por primera vez (hoy solo acepta la
+    Política al ver el panel, ya confirmada). No se detecta que un entrenador use el correo
+    de otra persona que controla él mismo: solo sus propias variantes.
   - Familias con varios hijos: no hay pantalla para que la familia retire a un hijo de su
     cuenta ni para que la escuela mueva a un jugador entre acudientes; una solicitud de
     sumar otro hijo que la escuela deja sin resolver sigue pendiente (no caduca) y cuenta

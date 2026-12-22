@@ -8,6 +8,7 @@ import {
 } from "@/lib/auth/guards";
 import { ForbiddenError, ValidationError } from "@/lib/errors";
 import { hashPassword, generarPasswordTemporal } from "@/lib/auth/password";
+import { mismoBuzon } from "@/lib/correo-normalizado";
 import type { AltaJugadorInput } from "@/lib/validators/alta-jugador";
 import {
   alcanceDeRol,
@@ -21,7 +22,12 @@ import { categoriasDelDt } from "@/services/dt-scope";
 import { registrarAuditoria } from "@/services/audit.service";
 import { contarCategoriasDeEscuela } from "@/repositories/categoria.repository";
 import { emailExisteGlobal } from "@/repositories/escuela.repository";
-import { buscarFamiliaDeEscuela } from "@/repositories/user.repository";
+import {
+  buscarFamiliaDeEscuela,
+  listarPersonalDeJugador,
+  obtenerUserSeguro,
+} from "@/repositories/user.repository";
+import { armarNotificaciones } from "@/services/notificacion.service";
 import {
   crearJugadorConFamilia,
   type FamiliaParaAlta,
@@ -30,7 +36,13 @@ import {
 
 /** Qué pasó con la familia del jugador recién creado. */
 export type FamiliaAlta =
-  | { tipo: "CREADA"; email: string; passwordTemporal: string }
+  | {
+      tipo: "CREADA";
+      email: string;
+      passwordTemporal: string;
+      /** El alta es de un entrenador: la escuela debe confirmar el vínculo (la familia no ve nada hasta entonces). */
+      vinculoPorConfirmar: boolean;
+    }
   /** `passwordTemporal` solo si se le anuló la anterior (correo sin verificar). */
   | {
       tipo: "VINCULADA";
@@ -110,6 +122,14 @@ async function resolverFamilia(
   const datos = datosDeFamilia(input);
   if (!datos) return { familia: null };
 
+  // Un entrenador no puede inscribir con su propio buzón (ni una variante: otra
+  // etiqueta +algo, puntos de Gmail...): se quedaría con la cuenta de la familia.
+  // Mismo mensaje para cualquier variante.
+  const entrenador = ctx.rol === "DT" ? await obtenerUserSeguro(ctx.userId) : null;
+  if (entrenador && mismoBuzon(entrenador.email, datos.email)) {
+    throw new ValidationError(CORREO_NO_PERMITIDO);
+  }
+
   const puedeVincular = ctx.rol === "ESCUELA_ADMIN" || ctx.rol === "SUPER_ADMIN";
   const existente = puedeVincular
     ? await buscarFamiliaDeEscuela(escuelaId, datos.email)
@@ -148,8 +168,46 @@ async function resolverFamilia(
       tipo: "CREAR",
       ...datos,
       passwordHash: await hashPassword(passwordTemporal),
+      // El alta de un entrenador no da acceso: la dirección de la escuela confirma
+      // el vínculo (mismo flujo que quien pide un jugador con su código).
+      // Se decide por el ROL de la sesión, no por haber encontrado al usuario.
+      ...(ctx.rol === "DT"
+        ? {
+            porConfirmar: await vinculoDelEntrenador(
+              escuelaId,
+              input,
+              ctx.userId,
+              entrenador?.nombre ?? "Un entrenador",
+            ),
+          }
+        : {}),
     },
     passwordTemporal,
+  };
+}
+
+const CORREO_NO_PERMITIDO =
+  "Ese correo no se puede usar para la familia. Escribe el correo del acudiente.";
+
+/** Quién inscribe y el aviso a la dirección, que es la que decide. */
+async function vinculoDelEntrenador(
+  escuelaId: string,
+  input: AltaJugadorInput,
+  entrenadorId: string,
+  entrenadorNombre: string,
+) {
+  const direccion = (await listarPersonalDeJugador(escuelaId, input.categoriaId))
+    .filter((u) => u.rol === "ESCUELA_ADMIN")
+    .map((u) => u.id);
+  return {
+    inscritoPorId: entrenadorId,
+    avisos: armarNotificaciones(direccion, {
+      tipo: "SISTEMA",
+      titulo: "Vínculo por confirmar",
+      cuerpo: `${entrenadorNombre} inscribió a ${input.nombre} ${input.apellido} y creó la cuenta de su acudiente. Confirma o rechaza el vínculo en Jugadores; la familia no ve nada hasta entonces.`,
+      url: "/escuela/jugadores",
+      prioridad: "alta",
+    }),
   };
 }
 
@@ -204,12 +262,13 @@ export async function crearJugadorCompleto(
   if (!res.ok) throw new ValidationError("No encontramos la cuenta de la familia. Vuelve a intentarlo.");
 
   const tipoFamilia = familia?.tipo === "CREAR" ? "CREADA" : familia ? "VINCULADA" : "NINGUNA";
+  const vinculoPorConfirmar = res.vinculoPorConfirmar;
   await registrarAuditoria(ctx, {
     accion: "CREAR_JUGADOR",
     entidad: "Jugador",
     entidadId: res.jugadorId,
     escuelaId,
-    motivo: detalleAuditoriaAlta({ ficha, familia: tipoFamilia, motivoSoporte }),
+    motivo: detalleAuditoriaAlta({ ficha, familia: tipoFamilia, motivoSoporte, vinculoPorConfirmar }),
   });
   if (res.familiaCreadaId) {
     await registrarAuditoria(ctx, {
@@ -227,7 +286,7 @@ export async function crearJugadorCompleto(
     fichaCargada: fichaTieneDatos(ficha),
     familia:
       familia?.tipo === "CREAR" && passwordTemporal
-        ? { tipo: "CREADA", email: familia.email, passwordTemporal }
+        ? { tipo: "CREADA", email: familia.email, passwordTemporal, vinculoPorConfirmar }
         : familia?.tipo === "VINCULAR"
           ? {
               tipo: "VINCULADA",

@@ -116,6 +116,12 @@ export type FamiliaParaAlta =
       tipoDocumento: string | null;
       numeroDocumento: string | null;
       direccion: string | null;
+      /**
+       * El alta la hace un entrenador: el vínculo de la cuenta nace POR CONFIRMAR y la
+       * dirección de la escuela lo decide (`lib/vinculo`). Mientras tanto la cuenta no
+       * ve nada del jugador, ni siquiera como cuenta propia (`cuentaUserId` queda vacío).
+       */
+      porConfirmar?: { inscritoPorId: string; avisos: NotificacionData[] };
     }
   /** El hash solo se usa si la cuenta resulta tener el correo sin verificar. */
   | {
@@ -155,6 +161,8 @@ export type ResultadoAltaJugador =
       familiaCreadaId: string | null;
       /** Se le anuló la contraseña a la cuenta existente que se vinculó. */
       claveAnulada: boolean;
+      /** El vínculo de la cuenta creada espera la confirmación de la escuela. */
+      vinculoPorConfirmar: boolean;
       /** Solicitudes de vínculo sin confirmar que se quitaron al anularla. */
       solicitudesDescartadas: number;
     }
@@ -187,6 +195,7 @@ export function crearJugadorConFamilia(
     let familiaCreadaId: string | null = null;
     let claveAnulada = false;
     let descartadas: string[] = [];
+    let inscritoPorId: string | null = null;
 
     if (familia?.tipo === "CREAR") {
       const user = await tx.user.create({
@@ -203,11 +212,17 @@ export function crearJugadorConFamilia(
           direccion: familia.direccion,
         },
       });
-      // Igual que el auto-registro: la cuenta es a la vez el padre y la cuenta
-      // con la que la familia entra al panel del jugador.
-      padreUserId = user.id;
-      cuentaUserId = user.id;
       familiaCreadaId = user.id;
+      padreUserId = user.id;
+      if (familia.porConfirmar) {
+        // Alta de un entrenador: solo acudiente y por confirmar. Como cuenta propia
+        // (`cuentaUserId`) el jugador sería visible sin que la escuela lo confirme.
+        inscritoPorId = familia.porConfirmar.inscritoPorId;
+      } else {
+        // Igual que el auto-registro: la cuenta es a la vez el padre y la cuenta
+        // con la que la familia entra al panel del jugador.
+        cuentaUserId = user.id;
+      }
     } else if (familia?.tipo === "VINCULAR") {
       const existente = await tx.user.findFirst({
         where: { id: familia.userId, escuelaId, rol: "JUGADOR" },
@@ -239,6 +254,7 @@ export function crearJugadorConFamilia(
             data: {
               padreUserId: null,
               vinculoPorConfirmarDesde: null,
+              vinculoInscritoPorId: null,
               declaracionAcudienteEn: null,
               declaracionAcudienteVersion: null,
             },
@@ -258,10 +274,17 @@ export function crearJugadorConFamilia(
         estado: "ACTIVO",
         padreUserId,
         cuentaUserId,
+        ...(inscritoPorId
+          ? { vinculoPorConfirmarDesde: new Date(), vinculoInscritoPorId: inscritoPorId }
+          : {}),
         ...datos,
       },
       select: { id: true, codigoJugador: true },
     });
+    if (inscritoPorId && familia?.tipo === "CREAR" && familia.porConfirmar) {
+      const { avisos } = familia.porConfirmar;
+      if (avisos.length > 0) await tx.notificacion.createMany({ data: avisos });
+    }
     if (claveAnulada && familia?.tipo === "VINCULAR") {
       const { actorId, actorRol, motivo } = familia.actor;
       const rastro = (accion: string, entidadId: string, detalle: string) =>
@@ -287,6 +310,7 @@ export function crearJugadorConFamilia(
       codigoJugador: jugador.codigoJugador,
       familiaCreadaId,
       claveAnulada,
+      vinculoPorConfirmar: inscritoPorId !== null,
       solicitudesDescartadas: descartadas.length,
     } as const;
   });

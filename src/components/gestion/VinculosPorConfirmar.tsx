@@ -55,6 +55,16 @@ export function VinculosPorConfirmar({ pendientes }: { pendientes: VinculoPendie
                     <p className="break-words">
                       Lo pide {p.solicitanteNombre} ({p.solicitanteEmail})
                     </p>
+                    {p.inscritoPorNombre && (
+                      <p className="mt-1 text-xs">
+                        <Badge tono="alerta">Inscripción de un entrenador</Badge>{" "}
+                        <span className="text-muted">
+                          {p.inscritoPorNombre} inscribió al jugador y creó esta cuenta. La
+                          familia no lo pidió con el código: confirma solo si conoces a la
+                          persona y sabes que es su acudiente.
+                        </span>
+                      </p>
+                    )}
                     {p.cuentaExistente && (
                       <p className="mt-1 text-xs">
                         <Badge tono="info">Cuenta existente</Badge>{" "}

@@ -8,7 +8,7 @@ const m = vi.hoisted(() => {
   const jugador = { findMany: vi.fn(), findFirst: vi.fn(), count: vi.fn(), updateMany: vi.fn() };
   const tx = {
     jugador,
-    user: { updateMany: vi.fn() },
+    user: { updateMany: vi.fn(), findMany: vi.fn() },
     auditLog: { create: vi.fn() },
     notificacion: { createMany: vi.fn() },
   };
@@ -49,6 +49,7 @@ beforeEach(() => {
   m.jugador.updateMany.mockResolvedValue({ count: 1 });
   m.jugador.count.mockResolvedValue(0);
   m.tx.user.updateMany.mockResolvedValue({ count: 1 });
+  m.tx.user.findMany.mockResolvedValue([]);
 });
 
 describe("solo la dirección de la escuela decide", () => {
@@ -90,7 +91,7 @@ describe("confirmar", () => {
     await confirmarVinculo(direccion, "jug-1", "fam");
     expect(m.jugador.updateMany.mock.calls[0][0]).toMatchObject({
       where: { id: "jug-1", escuelaId: "e1", padreUserId: "fam" },
-      data: { vinculoPorConfirmarDesde: null },
+      data: { vinculoPorConfirmarDesde: null, vinculoInscritoPorId: null },
     });
     expect(audit()).toMatchObject({ accion: "CONFIRMAR_VINCULO", actorId: "adm", escuelaId: "e1" });
     expect(avisos().map((a: { userId: string }) => a.userId)).toEqual(["fam"]);
@@ -120,6 +121,62 @@ describe("confirmar", () => {
     m.jugador.findMany.mockResolvedValueOnce([fila(true), fila(false)]).mockResolvedValue([]);
     const lista = await listarVinculosPorConfirmar(direccion);
     expect(lista.map((p) => p.correoVerificado)).toEqual([true, false]);
+  });
+
+  it("dice quién inscribió al jugador cuando fue un entrenador, y nada si lo pidió la familia", async () => {
+    const fila = (id: string, inscritoPor: string | null) => ({
+      ...pendiente,
+      id: `jug-${id}`,
+      vinculoPorConfirmarDesde: new Date(),
+      vinculoInscritoPorId: inscritoPor,
+      categoria: { nombre: "Sub 11" },
+      padre: { id, nombre: "Marta", email: `${id}@x.co`, emailVerificado: true },
+    });
+    m.jugador.findMany
+      .mockResolvedValueOnce([fila("a", "dt-1"), fila("b", null), fila("c", "dt-fuera")])
+      .mockResolvedValueOnce([]);
+    m.tx.user.findMany.mockResolvedValue([{ id: "dt-1", nombre: "Mateo Entrenador" }]);
+    const lista = await listarVinculosPorConfirmar(direccion);
+    // Un id que no es de la escuela no se resuelve: se rotula sin nombre.
+    expect(lista.map((p) => p.inscritoPorNombre)).toEqual([
+      "Mateo Entrenador",
+      null,
+      "Un entrenador",
+    ]);
+    // La búsqueda de nombres va acotada a la escuela y a los ids de la lista.
+    expect(m.tx.user.findMany.mock.calls[0][0].where).toEqual({
+      escuelaId: "e1",
+      id: { in: ["dt-1", "dt-fuera"] },
+    });
+  });
+
+  it("la lista no expone datos de salud ni de contacto del jugador", async () => {
+    m.jugador.findMany.mockResolvedValueOnce([
+      {
+        ...pendiente,
+        vinculoPorConfirmarDesde: new Date(),
+        vinculoInscritoPorId: "dt-1",
+        categoria: { nombre: "Sub 11" },
+        padre: { id: "fam", nombre: "Marta", email: "m@x.co", emailVerificado: true },
+      },
+    ]);
+    const [fila] = await listarVinculosPorConfirmar(direccion);
+    expect(Object.keys(fila).sort()).toEqual([
+      "categoriaNombre",
+      "correoVerificado",
+      "cuentaExistente",
+      "desde",
+      "hijosConfirmados",
+      "inscritoPorNombre",
+      "jugadorId",
+      "jugadorNombre",
+      "solicitanteEmail",
+      "solicitanteId",
+      "solicitanteNombre",
+    ]);
+    const select = m.jugador.findMany.mock.calls[0][0].select;
+    expect(select).not.toHaveProperty("eps");
+    expect(select).not.toHaveProperty("alergias");
   });
 
   it("dice si quien pide ya era una cuenta con hijos confirmados, y cuáles", async () => {
@@ -166,6 +223,7 @@ describe("rechazar", () => {
     expect(m.jugador.updateMany.mock.calls[0][0].data).toEqual({
       padreUserId: null,
       vinculoPorConfirmarDesde: null,
+      vinculoInscritoPorId: null,
       declaracionAcudienteEn: null,
       declaracionAcudienteVersion: null,
     });
@@ -207,17 +265,32 @@ describe("rechazar", () => {
 describe("lo que ve quien espera", () => {
   it("solo la escuela y el código que escribió, nada del jugador", async () => {
     m.jugador.findMany.mockResolvedValue([
-      { codigoJugador: "JUG123", escuela: { nombre: "Escuela Demo" } },
+      { codigoJugador: "JUG123", escuela: { nombre: "Escuela Demo" }, vinculoInscritoPorId: null },
     ]);
     const ctx: AuthContext = { userId: "fam", rol: "JUGADOR", escuelaId: "e1" };
     await expect(obtenerMiEsperaDeVinculo(ctx)).resolves.toEqual({
       escuelaNombre: "Escuela Demo",
       codigos: ["JUG123"],
+      porInscripcion: false,
     });
+    // Solo el código, la escuela y si lo inscribió un entrenador: nada más del jugador.
     expect(Object.keys(m.jugador.findMany.mock.calls[0][0].select)).toEqual([
       "codigoJugador",
       "escuela",
+      "vinculoInscritoPorId",
     ]);
+  });
+
+  it("de un vínculo que inscribió un entrenador no se le muestra el código a la familia", async () => {
+    m.jugador.findMany.mockResolvedValue([
+      { codigoJugador: "SECRETO1", escuela: { nombre: "Escuela Demo" }, vinculoInscritoPorId: "dt-1" },
+    ]);
+    const ctx: AuthContext = { userId: "fam", rol: "JUGADOR", escuelaId: "e1" };
+    await expect(obtenerMiEsperaDeVinculo(ctx)).resolves.toEqual({
+      escuelaNombre: "Escuela Demo",
+      codigos: [],
+      porInscripcion: true,
+    });
   });
 
   it("los hijos de una cuenta nunca incluyen uno por confirmar", async () => {

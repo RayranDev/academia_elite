@@ -272,6 +272,10 @@ model Jugador {
   // (la del primer registro vive en User). Se borra si el vínculo se rechaza.
   declaracionAcudienteEn       DateTime?
   declaracionAcudienteVersion  String?
+  // Entrenador que inscribió al jugador y creó la cuenta de la familia mientras la
+  // escuela no confirma el vínculo. Solo para que la dirección decida; se borra al
+  // confirmar, rechazar o cuando el vínculo cambia de manos.
+  vinculoInscritoPorId         String?
   eps                          String?
   rh                           String?
   alergias                     String?
