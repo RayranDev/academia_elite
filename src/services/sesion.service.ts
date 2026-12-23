@@ -1,5 +1,6 @@
 import type { AuthContext } from "@/lib/auth/context";
 import { EventoCanceladoError, NotFoundError, ValidationError } from "@/lib/errors";
+import { esJugadorDelDt } from "@/lib/auth/guards";
 import { categoriasDelDt } from "@/services/dt-scope";
 import {
   obtenerEvento,
@@ -33,7 +34,7 @@ import {
 } from "@/repositories/observacion.repository";
 import { publicarResultadoYNotificar } from "@/services/evento.service";
 import { exigirParticipantesDelEvento } from "@/services/participantes-evento";
-import type { TipoEvento } from "@/types";
+import type { Confirmacion, TipoEvento } from "@/types";
 
 /**
  * Modo Sesión (PLAN-UX-DT PR-1): el DT corre el evento como flujo guiado
@@ -70,10 +71,15 @@ async function eventoDelDt(ctx: AuthContext, eventoId: string) {
   }
   // Un evento cancelado no se corre: ni se abre el modo ni se guarda nada en él.
   if (evento.cancelado) throw new EventoCanceladoError();
-  return { evento, escuelaId, entrenadorId, categoriaIds };
+  return {
+    evento: { ...evento, tipo: evento.tipo as TipoEvento },
+    escuelaId,
+    entrenadorId,
+    categoriaIds,
+  };
 }
 
-function exigirPartido(tipo: string): void {
+function exigirPartido(tipo: TipoEvento): void {
   if (tipo !== "PARTIDO") {
     throw new ValidationError("Esta acción solo aplica a partidos.");
   }
@@ -92,7 +98,7 @@ export interface ConvocadoSesionDTO {
   jugadorId: string;
   nombre: string;
   apellido: string;
-  confirmacion: string;
+  confirmacion: Confirmacion;
   /** null = todavía sin marcar por el DT. */
   estado: EstadoAsistencia | null;
   llegoTarde: boolean;
@@ -103,7 +109,7 @@ export interface ConvocadoSesionDTO {
 
 export interface SesionDTO {
   eventoId: string;
-  tipo: string;
+  tipo: TipoEvento;
   titulo: string;
   categoriaNombre: string;
   /** Fecha/hora programada del evento (ISO): el cliente la compara con "hoy"
@@ -171,14 +177,14 @@ export async function obtenerSesionDt(
         jugadorId: c.jugadorId,
         nombre: c.jugador.nombre,
         apellido: c.jugador.apellido,
-        confirmacion: c.confirmacion,
+        confirmacion: c.confirmacion as Confirmacion,
       }))
     : plantilla.map((j) => ({
         jugadorId: j.id,
         nombre: j.nombre,
         apellido: j.apellido,
         // Sin convocatoria no hay confirmación de la familia que pre-llenar.
-        confirmacion: "PENDIENTE",
+        confirmacion: "PENDIENTE" as const,
       }));
 
   return {
@@ -392,7 +398,7 @@ export async function crearObservacion(
 ): Promise<void> {
   const { escuelaId, categoriaIds, entrenadorId } = await categoriasDelDt(ctx);
   const jugador = await obtenerJugador(escuelaId, input.jugadorId);
-  if (!jugador || !categoriaIds.includes(jugador.categoriaId)) {
+  if (!esJugadorDelDt(jugador, categoriaIds)) {
     throw new NotFoundError("Jugador no encontrado.");
   }
   // El `eventoId` viene del cliente y se guarda tal cual: debe ser un evento de la
@@ -434,7 +440,7 @@ export async function listarObservacionesJugadorDt(
 ): Promise<ObservacionDtDTO[]> {
   const { escuelaId, categoriaIds } = await categoriasDelDt(ctx);
   const jugador = await obtenerJugador(escuelaId, jugadorId);
-  if (!jugador || !categoriaIds.includes(jugador.categoriaId)) {
+  if (!esJugadorDelDt(jugador, categoriaIds)) {
     throw new NotFoundError("Jugador no encontrado.");
   }
   const observaciones = await listarObservacionesDeJugador(escuelaId, jugadorId);

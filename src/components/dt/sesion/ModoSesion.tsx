@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Users, LogOut } from "lucide-react";
 import {
+  agregarConvocadoAction,
   iniciarSesionAction,
   reprogramarEIniciarSesionAction,
 } from "@/actions/sesion.actions";
@@ -184,10 +185,16 @@ export function ModoSesion({ sesion }: { sesion: SesionDTO }) {
    */
   function estadoDe(c: ConvocadoSesionDTO): EstadoVisible {
     const m = marcas.get(c.jugadorId);
-    if (m) return { estado: m.estado, tentativo: false };
-    if (c.confirmacion === "RECHAZADO")
-      return { estado: "JUSTIFICADO", tentativo: true };
-    return { estado: "PRESENTE", tentativo: true };
+    if (m) {
+      const { estado, llegoTarde, salioAntes } = m;
+      return { estado, tentativo: false, llegoTarde, salioAntes };
+    }
+    return {
+      estado: c.confirmacion === "RECHAZADO" ? "JUSTIFICADO" : "PRESENTE",
+      tentativo: true,
+      llegoTarde: false,
+      salioAntes: false,
+    };
   }
 
   function ciclar(c: ConvocadoSesionDTO) {
@@ -200,6 +207,67 @@ export function ModoSesion({ sesion }: { sesion: SesionDTO }) {
       llegoTarde: m?.llegoTarde ?? false,
       salioAntes: m?.salioAntes ?? false,
     });
+  }
+
+  /** Ausente de un toque; si ya lo estaba, vuelve a presente. */
+  function alternarAusente(c: ConvocadoSesionDTO) {
+    marcar({
+      jugadorId: c.jugadorId,
+      estado: estadoDe(c).estado === "AUSENTE" ? "PRESENTE" : "AUSENTE",
+      llegoTarde: false,
+      salioAntes: false,
+    });
+  }
+
+  /** Lo tentativo solo existe en pantalla: sin confirmarlo no queda registrado. */
+  function confirmarTentativos() {
+    for (const c of filas) {
+      const { estado, tentativo } = estadoDe(c);
+      if (!tentativo) continue;
+      marcar({ jugadorId: c.jugadorId, estado, llegoTarde: false, salioAntes: false });
+    }
+  }
+
+  /**
+   * Suma a alguien que llegó sin estar citado. Espera al servidor antes de
+   * mostrarlo: si lo rechaza, una marca suya en la cola no entraría nunca.
+   */
+  async function agregar(j: {
+    id: string;
+    nombre: string;
+    apellido: string;
+  }): Promise<string | null> {
+    try {
+      const res = await agregarConvocadoAction({
+        eventoId: sesion.eventoId,
+        jugadorId: j.id,
+      });
+      if (!res.ok) return res.error;
+    } catch {
+      return ERROR_DE_RED;
+    }
+    setSumados((prev) => [
+      ...prev,
+      {
+        jugadorId: j.id,
+        nombre: j.nombre,
+        apellido: j.apellido,
+        confirmacion: "PENDIENTE",
+        estado: "PRESENTE",
+        llegoTarde: false,
+        salioAntes: false,
+        agregadoEnCancha: true,
+        // Recién sumado: arranca sin estadística en el partido.
+        estadistica: { goles: 0, asistencias: 0, amarillas: 0, roja: false, azul: false },
+      },
+    ]);
+    marcar({
+      jugadorId: j.id,
+      estado: "PRESENTE",
+      llegoTarde: false,
+      salioAntes: false,
+    });
+    return null;
   }
 
   function modificar(
@@ -345,45 +413,17 @@ export function ModoSesion({ sesion }: { sesion: SesionDTO }) {
         )}
         {paso === "LISTA" && (
           <ListaViva
-            eventoId={sesion.eventoId}
             filas={filas}
             disponibles={sesion.disponibles.filter(
               (d) => !sumados.some((s) => s.jugadorId === d.id),
             )}
-            marcas={marcas}
             pendientes={pendientes}
             estadoDe={estadoDe}
             onCiclar={ciclar}
+            onAusente={alternarAusente}
+            onConfirmarTodos={confirmarTentativos}
             onModificar={modificar}
-            onAgregado={(j) => {
-              setSumados((prev) => [
-                ...prev,
-                {
-                  jugadorId: j.id,
-                  nombre: j.nombre,
-                  apellido: j.apellido,
-                  confirmacion: "PENDIENTE",
-                  estado: "PRESENTE",
-                  llegoTarde: false,
-                  salioAntes: false,
-                  agregadoEnCancha: true,
-                  // Recién sumado: arranca sin estadística en el partido.
-                  estadistica: {
-                    goles: 0,
-                    asistencias: 0,
-                    amarillas: 0,
-                    roja: false,
-                    azul: false,
-                  },
-                },
-              ]);
-              marcar({
-                jugadorId: j.id,
-                estado: "PRESENTE",
-                llegoTarde: false,
-                salioAntes: false,
-              });
-            }}
+            onAgregar={agregar}
             onContinuar={() => setPaso("VIVO")}
           />
         )}
@@ -419,7 +459,8 @@ export function ModoSesion({ sesion }: { sesion: SesionDTO }) {
           <CierreSesion
             eventoId={sesion.eventoId}
             filas={filas}
-            estadoDe={(c) => estadoDe(c).estado}
+            estadoDe={estadoDe}
+            onConfirmarTodos={confirmarTentativos}
             notaInicial={sesion.notaSesion}
             esPartido={esPartido}
             pendientes={pendientes}

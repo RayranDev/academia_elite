@@ -5,18 +5,20 @@ import { useRouter } from "next/navigation";
 import { cerrarSesionAction } from "@/actions/sesion.actions";
 import { guardarEstadisticasAction } from "@/actions/evento.actions";
 import { Button } from "@/components/ui/Button";
+import { contar } from "@/lib/plural";
 import { TarjetaArbitral } from "@/components/ui/TarjetaArbitral";
 import type {
   ConvocadoSesionDTO,
   EstadisticaSesionDTO,
 } from "@/services/sesion.service";
-import type { EstadoAsistencia } from "./useAsistenciaOptimista";
+import { BotonConfirmarRestantes, type EstadoVisible } from "./ListaViva";
 
 type Campo = "goles" | "asistencias" | "amarillas";
 
 /**
  * Paso 3: resumen + nota + un único botón que cierra (PLAN-UX-DT PR-3 §3.3).
- * La asistencia ya se guardó toque a toque; cerrar solo confirma el fin.
+ * La asistencia ya se guardó toque a toque; cerrar solo confirma el fin. Por eso
+ * el resumen cuenta únicamente lo guardado, y a quien nadie tocó lo muestra aparte.
  *
  * En PARTIDO (PR-4 §4.2) suma la tabla por jugador EDITABLE con steppers: sirve
  * para corregir lo cargado en vivo o para el DT que prefiere cargar todo al
@@ -27,13 +29,15 @@ export function CierreSesion({
   eventoId,
   filas,
   estadoDe,
+  onConfirmarTodos,
   notaInicial,
   esPartido,
   pendientes,
 }: {
   eventoId: string;
   filas: ConvocadoSesionDTO[];
-  estadoDe: (c: ConvocadoSesionDTO) => EstadoAsistencia;
+  estadoDe: (c: ConvocadoSesionDTO) => EstadoVisible;
+  onConfirmarTodos: () => void;
   notaInicial: string | null;
   esPartido: boolean;
   /** Marcas de asistencia que todavía no llegaron al servidor. */
@@ -49,12 +53,14 @@ export function CierreSesion({
 
   const conteo = filas.reduce(
     (acc, c) => {
-      acc[estadoDe(c)] += 1;
-      if (c.llegoTarde) acc.tarde += 1;
-      if (c.salioAntes) acc.retiros += 1;
+      const { estado, tentativo, llegoTarde, salioAntes } = estadoDe(c);
+      if (tentativo) acc.sinConfirmar += 1;
+      else acc[estado] += 1;
+      if (llegoTarde) acc.tarde += 1;
+      if (salioAntes) acc.retiros += 1;
       return acc;
     },
-    { PRESENTE: 0, AUSENTE: 0, JUSTIFICADO: 0, tarde: 0, retiros: 0 },
+    { PRESENTE: 0, AUSENTE: 0, JUSTIFICADO: 0, sinConfirmar: 0, tarde: 0, retiros: 0 },
   );
 
   function ajustar(jugadorId: string, campo: Campo, delta: number) {
@@ -143,9 +149,22 @@ export function CierreSesion({
         </dl>
         {(conteo.tarde > 0 || conteo.retiros > 0) && (
           <p className="mt-2 text-xs text-muted">
-            {conteo.tarde > 0 && `${conteo.tarde} llegó/llegaron tarde. `}
-            {conteo.retiros > 0 && `${conteo.retiros} se retiró/retiraron antes.`}
+            {conteo.tarde > 0 && `${contar(conteo.tarde, "llegó", "llegaron")} tarde. `}
+            {conteo.retiros > 0 && `${contar(conteo.retiros, "se retiró", "se retiraron")} antes.`}
           </p>
+        )}
+        {conteo.sinConfirmar > 0 && (
+          <div role="status" className="mt-3 space-y-2 rounded-lg border border-alerta p-3">
+            <p className="text-sm">
+              {conteo.sinConfirmar === 1
+                ? "Falta confirmar la asistencia de 1 jugador. Si cierras así, no quedará registrada."
+                : `Falta confirmar la asistencia de ${conteo.sinConfirmar} jugadores. Si cierras así, no quedará registrada.`}
+            </p>
+            <BotonConfirmarRestantes
+              cantidad={conteo.sinConfirmar}
+              onConfirmar={onConfirmarTodos}
+            />
+          </div>
         )}
       </div>
 

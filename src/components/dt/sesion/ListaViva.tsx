@@ -1,16 +1,13 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { Check, X, FileText, UserPlus, RefreshCw } from "lucide-react";
-import { agregarConvocadoAction } from "@/actions/sesion.actions";
+import { useRef, useState, useTransition } from "react";
+import { Check, CheckCheck, X, FileText, UserPlus, RefreshCw, Timer, Undo2 } from "lucide-react";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
+import { MensajeAccion } from "@/components/ui/MensajeAccion";
 import { cn } from "@/lib/cn";
 import type { ConvocadoSesionDTO } from "@/services/sesion.service";
-import type {
-  EstadoAsistencia,
-  MarcaAsistencia,
-} from "./useAsistenciaOptimista";
+import type { EstadoAsistencia } from "./useAsistenciaOptimista";
 
 const MS_LONG_PRESS = 500;
 
@@ -18,50 +15,61 @@ export interface EstadoVisible {
   estado: EstadoAsistencia;
   /** Pre-llenado por la confirmación de la familia: el DT todavía no lo tocó. */
   tentativo: boolean;
+  llegoTarde: boolean;
+  salioAntes: boolean;
 }
 
 /**
  * Paso 1 de la sesión: pasar lista sin submits (PLAN-UX-DT PR-3 §3.3).
- * Filas de ≥ 56px, un toque cicla el estado y el long-press abre los
- * modificadores. Presentacional: el estado de asistencia lo posee `ModoSesion`,
+ * Filas de ≥ 56px, un toque cicla el estado y el long-press (o el menú
+ * contextual, con teclado) abre los modificadores. Ausente tiene botón propio
+ * para marcarlo de un toque. Lo tentativo no está guardado: se cuenta aparte y se
+ * confirma de una vez. Presentacional: el estado de asistencia lo posee `ModoSesion`,
  * porque los tres pasos lo comparten.
  */
 export function ListaViva({
-  eventoId,
   filas,
   disponibles,
-  marcas,
   pendientes,
   estadoDe,
   onCiclar,
+  onAusente,
+  onConfirmarTodos,
   onModificar,
-  onAgregado,
+  onAgregar,
   onContinuar,
 }: {
-  eventoId: string;
   filas: ConvocadoSesionDTO[];
   disponibles: { id: string; nombre: string; apellido: string }[];
-  marcas: Map<string, MarcaAsistencia>;
   pendientes: number;
   estadoDe: (c: ConvocadoSesionDTO) => EstadoVisible;
   onCiclar: (c: ConvocadoSesionDTO) => void;
+  onAusente: (c: ConvocadoSesionDTO) => void;
+  onConfirmarTodos: () => void;
   onModificar: (
     jugadorId: string,
     cambio: { llegoTarde?: boolean; salioAntes?: boolean },
   ) => void;
-  onAgregado: (j: { id: string; nombre: string; apellido: string }) => void;
+  /** Devuelve el error a mostrar, o null si el jugador quedó agregado. */
+  onAgregar: (j: { id: string; nombre: string; apellido: string }) => Promise<string | null>;
   onContinuar: () => void;
 }) {
   const [sheetJugador, setSheetJugador] = useState<string | null>(null);
   const [abrirAgregar, setAbrirAgregar] = useState(false);
 
-  const presentes = filas.filter((c) => estadoDe(c).estado === "PRESENTE").length;
+  const estados = filas.map(estadoDe);
+  const filaDelSheet = filas.find((f) => f.jugadorId === sheetJugador);
+  const sinConfirmar = estados.filter((e) => e.tentativo).length;
+  const presentes = estados.filter((e) => !e.tentativo && e.estado === "PRESENTE").length;
 
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <p className="text-sm font-bold">
           {presentes}/{filas.length} presentes
+          {sinConfirmar > 0 && (
+            <span className="font-normal text-muted"> · {sinConfirmar} sin confirmar</span>
+          )}
         </p>
         {pendientes > 0 && (
           <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-1 text-xs text-muted">
@@ -71,18 +79,27 @@ export function ListaViva({
         )}
       </div>
 
+      <p className="text-xs text-muted">
+        Toca un nombre para confirmar o cambiar su estado. Mantenlo presionado para
+        anotar que llegó tarde o se retiró antes.
+      </p>
+
       <ul className="divide-y divide-subtle rounded-lg border border-subtle">
         {filas.map((c) => (
           <FilaJugador
             key={c.jugadorId}
             convocado={c}
             {...estadoDe(c)}
-            marca={marcas.get(c.jugadorId)}
             onToque={() => onCiclar(c)}
+            onAusente={() => onAusente(c)}
             onLongPress={() => setSheetJugador(c.jugadorId)}
           />
         ))}
       </ul>
+
+      {sinConfirmar > 0 && (
+        <BotonConfirmarRestantes cantidad={sinConfirmar} onConfirmar={onConfirmarTodos} />
+      )}
 
       <Button
         type="button"
@@ -100,7 +117,7 @@ export function ListaViva({
       <ModificadoresSheet
         abierto={sheetJugador !== null}
         onCerrar={() => setSheetJugador(null)}
-        marca={sheetJugador ? marcas.get(sheetJugador) : undefined}
+        actual={filaDelSheet && estadoDe(filaDelSheet)}
         onCambiar={(cambio) => {
           if (sheetJugador) onModificar(sheetJugador, cambio);
         }}
@@ -109,11 +126,26 @@ export function ListaViva({
       <AgregarSheet
         abierto={abrirAgregar}
         onCerrar={() => setAbrirAgregar(false)}
-        eventoId={eventoId}
         disponibles={disponibles}
-        onAgregado={onAgregado}
+        onAgregar={onAgregar}
       />
     </div>
+  );
+}
+
+/** Guarda de una vez a quienes el DT no tocó, con el estado que muestra la lista. */
+export function BotonConfirmarRestantes({
+  cantidad,
+  onConfirmar,
+}: {
+  cantidad: number;
+  onConfirmar: () => void;
+}) {
+  return (
+    <Button type="button" variant="secondary" className="w-full" onClick={onConfirmar}>
+      <CheckCheck className="mr-1 h-4 w-4" aria-hidden />
+      {cantidad === 1 ? "Confirmar el que falta" : `Confirmar los ${cantidad} que faltan`}
+    </Button>
   );
 }
 
@@ -134,45 +166,63 @@ function FilaJugador({
   convocado,
   estado,
   tentativo,
-  marca,
+  llegoTarde,
+  salioAntes,
   onToque,
+  onAusente,
   onLongPress,
 }: {
   convocado: ConvocadoSesionDTO;
-  estado: EstadoAsistencia;
-  tentativo: boolean;
-  marca?: MarcaAsistencia;
   onToque: () => void;
+  onAusente: () => void;
   onLongPress: () => void;
-}) {
+} & EstadoVisible) {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const largo = useRef(false);
   const v = VISUAL[estado];
   const Icono = v.icono;
-  const tarde = marca?.llegoTarde ?? convocado.llegoTarde;
-  const antes = marca?.salioAntes ?? convocado.salioAntes;
 
-  function abajo() {
-    largo.current = false;
-    timer.current = setTimeout(() => {
-      largo.current = true;
-      onLongPress();
-    }, MS_LONG_PRESS);
-  }
-  function arriba() {
+  function soltar() {
     if (timer.current) clearTimeout(timer.current);
-    if (!largo.current) onToque();
+  }
+  function abrirDetalle() {
+    soltar();
+    largo.current = true;
+    onLongPress();
+  }
+  function abajo() {
+    soltar();
+    largo.current = false;
+    timer.current = setTimeout(abrirDetalle, MS_LONG_PRESS);
   }
 
   return (
-    <li>
+    <li className="flex items-center">
       <button
         type="button"
         onPointerDown={abajo}
-        onPointerUp={arriba}
-        onPointerLeave={() => timer.current && clearTimeout(timer.current)}
-        className="flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left"
-        aria-label={`${convocado.nombre} ${convocado.apellido}: ${v.etiqueta}`}
+        onPointerUp={soltar}
+        onPointerLeave={soltar}
+        onPointerCancel={soltar}
+        onClick={(e) => {
+          // El clic que sigue a un toque largo no cuenta; el del teclado
+          // (`detail` 0) siempre cuenta.
+          if (largo.current && e.detail !== 0) return;
+          onToque();
+        }}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          abrirDetalle();
+        }}
+        className="flex min-h-14 min-w-0 flex-1 touch-manipulation select-none items-center gap-3 px-3 py-2 text-left"
+        aria-label={[
+          `${convocado.nombre} ${convocado.apellido}: ${v.etiqueta}`,
+          tentativo && "sin confirmar",
+          llegoTarde && "llegó tarde",
+          salioAntes && "se retiró antes",
+        ]
+          .filter(Boolean)
+          .join(", ")}
       >
         <span
           className={cn(
@@ -197,10 +247,22 @@ function FilaJugador({
             {convocado.agregadoEnCancha && " · sumado en cancha"}
           </span>
         </span>
-        <span className="shrink-0 text-xs text-muted">
-          {tarde && "⏱"}
-          {antes && "↩"}
+        <span className="flex shrink-0 gap-1 text-muted">
+          {llegoTarde && <Timer className="h-4 w-4" aria-hidden />}
+          {salioAntes && <Undo2 className="h-4 w-4" aria-hidden />}
         </span>
+      </button>
+      <button
+        type="button"
+        onClick={onAusente}
+        aria-pressed={estado === "AUSENTE"}
+        aria-label={`Ausente: ${convocado.nombre} ${convocado.apellido}`}
+        className={cn(
+          "mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg",
+          estado === "AUSENTE" ? "bg-alerta/20 text-alerta" : "bg-surface-2 text-muted",
+        )}
+      >
+        <X className="h-5 w-5" aria-hidden />
       </button>
     </li>
   );
@@ -209,12 +271,12 @@ function FilaJugador({
 function ModificadoresSheet({
   abierto,
   onCerrar,
-  marca,
+  actual,
   onCambiar,
 }: {
   abierto: boolean;
   onCerrar: () => void;
-  marca?: MarcaAsistencia;
+  actual?: EstadoVisible;
   onCambiar: (c: { llegoTarde?: boolean; salioAntes?: boolean }) => void;
 }) {
   return (
@@ -222,25 +284,25 @@ function ModificadoresSheet({
       <div className="space-y-2">
         <Button
           type="button"
-          variant={marca?.llegoTarde ? "primary" : "secondary"}
+          variant={actual?.llegoTarde ? "primary" : "secondary"}
           className="w-full"
           onClick={() => {
-            onCambiar({ llegoTarde: !marca?.llegoTarde });
+            onCambiar({ llegoTarde: !actual?.llegoTarde });
             onCerrar();
           }}
         >
-          ⏱ Llegó tarde
+          <Timer className="mr-1 h-4 w-4" aria-hidden /> Llegó tarde
         </Button>
         <Button
           type="button"
-          variant={marca?.salioAntes ? "primary" : "secondary"}
+          variant={actual?.salioAntes ? "primary" : "secondary"}
           className="w-full"
           onClick={() => {
-            onCambiar({ salioAntes: !marca?.salioAntes });
+            onCambiar({ salioAntes: !actual?.salioAntes });
             onCerrar();
           }}
         >
-          ↩ Se retiró antes
+          <Undo2 className="mr-1 h-4 w-4" aria-hidden /> Se retiró antes
         </Button>
       </div>
     </BottomSheet>
@@ -250,23 +312,40 @@ function ModificadoresSheet({
 function AgregarSheet({
   abierto,
   onCerrar,
-  eventoId,
   disponibles,
-  onAgregado,
+  onAgregar,
 }: {
   abierto: boolean;
   onCerrar: () => void;
-  eventoId: string;
   disponibles: { id: string; nombre: string; apellido: string }[];
-  onAgregado: (j: { id: string; nombre: string; apellido: string }) => void;
+  onAgregar: (j: { id: string; nombre: string; apellido: string }) => Promise<string | null>;
 }) {
   const [buscar, setBuscar] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [agregando, startTransition] = useTransition();
+
+  function cerrar() {
+    setBuscar("");
+    setError(null);
+    onCerrar();
+  }
+
+  // La hoja se cierra solo si el servidor aceptó: si no, el motivo queda a la vista.
+  function agregar(j: { id: string; nombre: string; apellido: string }) {
+    setError(null);
+    startTransition(async () => {
+      const motivo = await onAgregar(j);
+      if (motivo) setError(motivo);
+      else cerrar();
+    });
+  }
+
   const filtrados = disponibles.filter((d) =>
     `${d.nombre} ${d.apellido}`.toLowerCase().includes(buscar.trim().toLowerCase()),
   );
 
   return (
-    <BottomSheet open={abierto} onClose={onCerrar} title="Agregar jugador">
+    <BottomSheet open={abierto} onClose={cerrar} title="Agregar jugador">
       <input
         value={buscar}
         onChange={(e) => setBuscar(e.target.value)}
@@ -274,6 +353,12 @@ function AgregarSheet({
         aria-label="Buscar jugador"
         className="mb-3 w-full rounded-lg border border-subtle bg-surface-2 px-3 py-2 text-sm outline-none focus:border-brand"
       />
+      <MensajeAccion error={error} reservarAltura={false} className="mb-2" />
+      {agregando && (
+        <p role="status" className="mb-2 text-sm text-muted">
+          Agregando…
+        </p>
+      )}
       {filtrados.length === 0 ? (
         <p className="py-4 text-center text-sm text-muted">
           No hay más jugadores en esta categoría.
@@ -284,12 +369,9 @@ function AgregarSheet({
             <li key={j.id}>
               <button
                 type="button"
-                onClick={() => {
-                  onAgregado(j);
-                  void agregarConvocadoAction({ eventoId, jugadorId: j.id });
-                  onCerrar();
-                }}
-                className="min-h-12 w-full px-1 py-2 text-left text-sm font-semibold"
+                disabled={agregando}
+                onClick={() => agregar(j)}
+                className="min-h-12 w-full disabled:opacity-50 px-1 py-2 text-left text-sm font-semibold"
               >
                 {j.nombre} {j.apellido}
               </button>

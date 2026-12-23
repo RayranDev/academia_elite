@@ -19,7 +19,7 @@ test("DT corre un entrenamiento en Modo Sesión: lista, observación y cierre", 
   await page.fill('input[name="titulo"]', titulo);
 
   // Hoy pero MÁS TARDE: el home "Hoy" filtra por el día completo, y el nuevo
-  // aviso de "Iniciar sesión" un día distinto al programado (ver
+  // aviso de empezar un día distinto al programado (ver
   // ModoSesion.tsx) no debe dispararse — el evento tiene que quedar programado
   // para HOY para que la sesión arranque sola como antes.
   const hoy = new Date();
@@ -40,18 +40,38 @@ test("DT corre un entrenamiento en Modo Sesión: lista, observación y cierre", 
   // otras corridas, así que el primero no sería necesariamente el nuestro.
   await page.getByRole("link", { name: new RegExp(titulo) }).click();
   await expect(page).toHaveURL(/\/dt\/eventos\//);
-  await page.getByRole("link", { name: /Iniciar sesión/i }).click();
+  await page.getByRole("link", { name: "Empezar entrenamiento" }).click();
   await expect(page).toHaveURL(/\/sesion$/, { timeout: 15000 });
 
-  // 3) Pasa lista: un toque sobre la fila cicla el estado (sin submit).
-  const fila = page.getByRole("button", { name: /Lucas García/ });
-  await expect(fila).toBeVisible();
-  await fila.click();
-  await expect(page.getByText(/\/\s*\d+ presentes|presentes/)).toBeVisible();
+  // 3) Pasa lista sin submit. Nadie está guardado hasta que el DT lo confirma.
+  const fila = page.getByRole("button", { name: /^Lucas García/ });
+  const ausente = page.getByRole("button", { name: "Ausente: Lucas García" });
+  await expect(fila).toHaveAccessibleName(/Presente, sin confirmar/);
+  const contador = page.getByText(/^0\/\d+ presentes/);
+  await expect(contador).toBeVisible();
+  const total = (await contador.innerText()).match(/\/(\d+)/)![1];
+
+  // Ausente se marca con un solo toque y vuelve a presente con otro.
+  await ausente.click();
+  await expect(fila).toHaveAccessibleName("Lucas García: Ausente");
+  await ausente.click();
+  await expect(fila).toHaveAccessibleName("Lucas García: Presente");
+
+  // Con teclado: Enter cicla el estado y el menú contextual abre el detalle.
+  await fila.press("Enter");
+  await expect(fila).toHaveAccessibleName("Lucas García: Ausente");
+  await fila.click({ button: "right" });
+  await expect(page.getByRole("button", { name: "Llegó tarde" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await ausente.click();
 
   // La marca se guardó por toque: sobrevive a un reload.
+  await expect(page.getByText(/sin sincronizar/)).toHaveCount(0);
   await page.reload();
-  await expect(page.getByRole("button", { name: /Lucas García/ })).toBeVisible();
+  await expect(fila).toHaveAccessibleName("Lucas García: Presente");
+  await fila.click({ button: "right" });
+  await page.getByRole("button", { name: "Llegó tarde" }).click();
+  await expect(fila).toHaveAccessibleName("Lucas García: Presente, llegó tarde");
 
   // 4) Observación con chip de 1 toque desde el paso "En vivo".
   await page.getByRole("button", { name: "Continuar →" }).click();
@@ -63,9 +83,16 @@ test("DT corre un entrenamiento en Modo Sesión: lista, observación y cierre", 
   // La hoja se cierra al guardar: la confirmación tiene que quedar a la vista.
   await expect(page.getByText(/Observación guardada para/)).toBeVisible();
 
-  // 5) Cierre con nota: vuelve al detalle del evento.
+  // 5) Cierre con nota: avisa quién falta, lo confirma de una vez y vuelve al detalle.
   await page.getByRole("button", { name: /Terminar sesión/ }).click();
+  await expect(page.getByText(/Si cierras así, no quedará registrada/)).toBeVisible();
+  // El cierre muestra lo mismo que la lista, sin recargar.
+  await expect(page.getByText("1 llegó tarde.")).toBeVisible();
+  await page.getByRole("button", { name: /^Confirmar (los|el)/ }).click();
+  await expect(page.getByText(/Si cierras así, no quedará registrada/)).toHaveCount(0);
   await page.fill("#nota", "Sesión E2E cerrada");
   await page.getByRole("button", { name: /Confirmar y guardar/ }).click();
   await expect(page).toHaveURL(/\/dt\/eventos\/[^/]+$/, { timeout: 15000 });
+  // Lo que el cierre dio por presente es lo que quedó guardado.
+  await expect(page.getByText(new RegExp(`^${total} presentes?$`))).toBeVisible();
 });

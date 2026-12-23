@@ -23,7 +23,7 @@ test("DT corre un partido en vivo: goles, deshacer, tarjeta y cierre", async ({
   await pd.locator('select[name="categoriaId"]').selectOption({ label: "Sub-10" });
   await pd.fill('input[name="titulo"]', titulo);
 
-  // Hoy: el nuevo aviso de "Iniciar sesión" un día distinto al programado
+  // Hoy: el nuevo aviso de empezar un día distinto al programado
   // (ver ModoSesion.tsx) no debe dispararse acá.
   const hoy = new Date();
   const fechaHoy = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, "0")}-${String(
@@ -41,11 +41,25 @@ test("DT corre un partido en vivo: goles, deshacer, tarjeta y cierre", async ({
   // 2) Entrar al Modo Sesión desde el detalle de ESTE partido.
   await pd.getByRole("link", { name: new RegExp(titulo) }).click();
   await expect(pd).toHaveURL(/\/dt\/eventos\//);
-  await pd.getByRole("link", { name: /Iniciar sesión/i }).click();
+  await pd.getByRole("link", { name: "Empezar partido" }).click();
   await expect(pd).toHaveURL(/\/sesion$/, { timeout: 15000 });
 
   // 3) Marcar presente a Lucas y pasar al vivo.
-  await pd.getByRole("button", { name: /Lucas García/ }).click();
+  await pd.getByRole("button", { name: /^Lucas García/ }).click();
+  await expect(pd.getByText(/^1\/1 presentes/)).toBeVisible();
+  await expect(pd.getByText(/sin sincronizar/)).toHaveCount(0);
+
+  // Sumar a alguien sin señal lo dice y no lo muestra; con señal, queda presente.
+  await pd.getByRole("button", { name: "Agregar jugador" }).click();
+  const hoja = pd.getByRole("dialog", { name: "Agregar jugador" });
+  const otro = hoja.getByRole("listitem").first().getByRole("button");
+  await ctxDt.setOffline(true);
+  await otro.click();
+  await expect(hoja.getByRole("alert")).toContainText("No se pudo comunicar con el servidor");
+  await ctxDt.setOffline(false);
+  await otro.click();
+  await expect(hoja).toHaveCount(0);
+  await expect(pd.getByText(/^2\/2 presentes/)).toBeVisible();
   await pd.getByRole("button", { name: "Continuar →" }).click();
 
   // 4) Dos goles propios con anotador (marcador + stat en una sola operación).
