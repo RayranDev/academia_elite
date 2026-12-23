@@ -7,6 +7,8 @@
  * pasa de hora pero, si el DT nunca abrió el Modo Sesión, sigue "por iniciar".
  */
 
+import type { TipoEvento } from "@/types";
+
 export type FaseSesionHoy = "POR_INICIAR" | "EN_CURSO" | "CERRADA" | "CANCELADA";
 
 export interface DatosFaseSesion {
@@ -27,22 +29,38 @@ export interface AccionEventoHoy {
   href: string;
 }
 
+const NOMBRE_ACTIVIDAD: Record<TipoEvento, string> = {
+  ENTRENAMIENTO: "entrenamiento",
+  PARTIDO: "partido",
+  // "Empezar evaluación" se leería como cargar las medidas de un jugador.
+  EVALUACION: "actividad",
+  OTRO: "actividad",
+};
+
 /**
  * Acción principal de la tarjeta según la fase. Reusa las rutas que ya existen:
  * el Modo Sesión (`/sesion`) arranca solo al entrar —el servicio fija el inicio
- * la primera vez y es idempotente—, así que "Iniciar" y "Continuar" apuntan al
- * mismo lugar y se distinguen por la etiqueta. Una sesión cerrada no se reabre
+ * la primera vez y es idempotente—, así que "Empezar" y "Continuar" apuntan al
+ * mismo lugar y se distinguen por la etiqueta, que nombra la actividad y nunca
+ * dice "Iniciar sesión": eso es entrar a la cuenta. Una sesión cerrada no se reabre
  * (la página de sesión redirige), por eso "Ver resumen" va directo al detalle.
  */
 export function accionPrincipalHoy(
   eventoId: string,
   fase: FaseSesionHoy,
+  tipo: TipoEvento,
 ): AccionEventoHoy | null {
   switch (fase) {
     case "POR_INICIAR":
-      return { etiqueta: "Iniciar sesión", href: `/dt/eventos/${eventoId}/sesion` };
+      return {
+        etiqueta: `Empezar ${NOMBRE_ACTIVIDAD[tipo]}`,
+        href: `/dt/eventos/${eventoId}/sesion`,
+      };
     case "EN_CURSO":
-      return { etiqueta: "Continuar sesión", href: `/dt/eventos/${eventoId}/sesion` };
+      return {
+        etiqueta: `Continuar ${NOMBRE_ACTIVIDAD[tipo]}`,
+        href: `/dt/eventos/${eventoId}/sesion`,
+      };
     case "CERRADA":
       return { etiqueta: "Ver resumen", href: `/dt/eventos/${eventoId}` };
     case "CANCELADA":

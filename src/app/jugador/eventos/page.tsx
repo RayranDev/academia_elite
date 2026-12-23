@@ -31,7 +31,7 @@ export default async function EventosJugadorPage({ searchParams }: PageProps) {
       tipo: opcionValida(params.tipo, TIPOS_EVENTO),
       estado: opcionValida(params.estado, ESTADOS_EVENTO),
       ...rangoDeFiltro(params.desde, params.hasta),
-      page: enteroPositivo(params.page),
+      pagina: enteroPositivo(params.page),
     },
     activo?.activoId,
   );
@@ -44,11 +44,11 @@ export default async function EventosJugadorPage({ searchParams }: PageProps) {
         Entrenamientos, partidos y evaluaciones de la categoría de tu hijo/a.
       </p>
       <EventosListado
-        eventos={res.items}
-        page={res.page}
-        totalPages={res.totalPages}
-        totalItems={res.total}
-        basePathDetalle="/jugador/eventos/"
+        eventos={res.registros}
+        pagina={res.pagina}
+        totalPaginas={res.totalPaginas}
+        total={res.total}
+        rutaDetalle="/jugador/eventos/"
       />
     </div>
   );

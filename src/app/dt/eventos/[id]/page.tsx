@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAuthContext } from "@/lib/auth/session";
-import { Check, Play, X, CircleHelp } from "lucide-react";
+import { Check, X, CircleHelp } from "lucide-react";
 import { obtenerDetalleEventoDt, listarCanchasDt } from "@/services/evento.service";
 import { DomainError } from "@/lib/errors";
 import { Card } from "@/components/ui/Card";
 import { buttonVariants } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { FechaLocal } from "@/components/ui/FechaLocal";
+import { ICONO_ACCION } from "@/components/dt/EventoHoyCard";
 import { EditarEventoDialog } from "@/components/dt/EditarEventoDialog";
 import { EditarConvocatoriaDialog } from "@/components/dt/EditarConvocatoriaDialog";
 import { CancelarEventoButton } from "@/components/dt/CancelarEventoButton";
@@ -16,8 +17,9 @@ import { PasarListaForm } from "@/components/dt/PasarListaForm";
 import { ResultadoPartidoForm } from "@/components/dt/ResultadoPartidoForm";
 import { EstadisticasPartidoForm } from "@/components/dt/EstadisticasPartidoForm";
 import { MENSAJE_CONVOCATORIA_CERRADA } from "@/lib/eventos/convocatoria";
+import { accionPrincipalHoy, faseSesionHoy } from "@/lib/eventos/hoy";
+import { juegaDeLocal, marcadorPropio } from "@/lib/eventos/localia";
 import { ETIQUETA_TIPO, ICONO_TIPO, TEXTO_TIPO } from "@/components/calendar/tipos";
-import type { TipoEvento } from "@/types";
 
 export default async function EventoDetallePage({
   params,
@@ -43,7 +45,11 @@ export default async function EventoDetallePage({
   const { presentes, justificados, ausentes } = ev.resumenAsistencia;
   const totalMarcados = presentes + justificados + ausentes;
 
-  const Icono = ICONO_TIPO[ev.tipo as TipoEvento];
+  const fase = faseSesionHoy(ev);
+  const accion = accionPrincipalHoy(ev.id, fase, ev.tipo);
+  const IconoAccion = ICONO_ACCION[fase];
+  const marcador = marcadorPropio(ev);
+  const Icono = ICONO_TIPO[ev.tipo];
   return (
     <div className="space-y-6">
       <Link href="/dt/eventos" className="text-sm text-muted hover:text-foreground">
@@ -52,35 +58,35 @@ export default async function EventoDetallePage({
       <div>
         <h1 className="flex items-center gap-2 text-3xl font-display italic uppercase">
           <Icono
-            className={`h-7 w-7 shrink-0 ${TEXTO_TIPO[ev.tipo as TipoEvento]}`}
+            className={`h-7 w-7 shrink-0 ${TEXTO_TIPO[ev.tipo]}`}
             aria-hidden
           />
           {ev.titulo}
         </h1>
         <p className="text-sm text-muted">
-          {ETIQUETA_TIPO[ev.tipo as TipoEvento]} · {ev.categoriaNombre} ·{" "}
+          {ETIQUETA_TIPO[ev.tipo]} · {ev.categoriaNombre} ·{" "}
           <FechaLocal iso={ev.inicio} formato="EEEE d 'de' MMMM · HH:mm" />
           {ev.canchaNombre ? ` · ${ev.canchaNombre}` : ""}
         </p>
         {ev.rival && (
           <p className="text-sm text-muted">
-            {ev.esLocal ? "Local" : "Visitante"} ante {ev.rival}
+            {juegaDeLocal(ev.esLocal) ? "Local" : "Visitante"} ante {ev.rival}
           </p>
         )}
         {/* Entrada al Modo Sesión (PLAN-UX-DT PR-3 §3.4): además del home "Hoy",
             se entra desde aquí. No se ofrece si el evento está cancelado ni si la
             sesión ya se cerró — en ese caso esta misma pantalla es la de consulta
             y corrección. */}
-        {!ev.cancelado && !ev.sesionCerradaAt && (
+        {accion && fase !== "CERRADA" && (
           <Link
-            href={`/dt/eventos/${ev.id}/sesion`}
+            href={accion.href}
             className={buttonVariants({
               size: "lg",
               className: "mt-3 w-full gap-2 sm:w-auto",
             })}
           >
-            <Play className="h-4 w-4" aria-hidden />
-            Iniciar sesión
+            <IconoAccion className="h-4 w-4" aria-hidden />
+            {accion.etiqueta}
           </Link>
         )}
         {ev.sesionCerradaAt && (
@@ -257,10 +263,11 @@ export default async function EventoDetallePage({
       {!ev.cancelado && ev.tipo === "PARTIDO" && (
         <Card>
           <h2 className="mb-3 text-lg font-bold">Resultado</h2>
-          {ev.resultadoLocal !== null && (
-            <p className="mb-3 text-2xl font-black tabular">
-              {ev.resultadoLocal} - {ev.resultadoVisitante}
-            </p>
+          {marcador && (
+            <div className="mb-3">
+              <p className="text-2xl font-black tabular">{marcador}</p>
+              <p className="text-xs text-muted">Primero va el marcador de tu equipo.</p>
+            </div>
           )}
           <ResultadoPartidoForm
             eventoId={ev.id}

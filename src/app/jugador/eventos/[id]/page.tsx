@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { juegaDeLocal, marcadorPropio } from "@/lib/eventos/localia";
 import { requireAuthContext } from "@/lib/auth/session";
 import { leerHijoActivo } from "@/lib/auth/cookie-hijo-activo";
 import { obtenerDetalleEventoJugador } from "@/services/evento.service";
@@ -8,7 +9,6 @@ import { Card } from "@/components/ui/Card";
 import { FechaLocal } from "@/components/ui/FechaLocal";
 import { RespuestaConvocatoria } from "@/components/eventos/RespuestaConvocatoria";
 import { ETIQUETA_TIPO, ICONO_TIPO, TEXTO_TIPO } from "@/components/calendar/tipos";
-import type { TipoEvento } from "@/types";
 
 export default async function EventoJugadorPage({
   params,
@@ -26,8 +26,8 @@ export default async function EventoJugadorPage({
     throw e;
   }
 
-  const Icono = ICONO_TIPO[ev.tipo as TipoEvento];
-  const hayResultado = ev.resultadoLocal !== null && ev.resultadoVisitante !== null;
+  const Icono = ICONO_TIPO[ev.tipo];
+  const marcador = marcadorPropio(ev);
 
   return (
     <div className="space-y-6">
@@ -37,19 +37,19 @@ export default async function EventoJugadorPage({
       <div>
         <h1 className="flex items-center gap-2 text-3xl font-display italic uppercase">
           <Icono
-            className={`h-7 w-7 shrink-0 ${TEXTO_TIPO[ev.tipo as TipoEvento]}`}
+            className={`h-7 w-7 shrink-0 ${TEXTO_TIPO[ev.tipo]}`}
             aria-hidden
           />
           {ev.titulo}
         </h1>
         <p className="text-sm text-muted">
-          {ETIQUETA_TIPO[ev.tipo as TipoEvento]} · {ev.categoriaNombre} ·{" "}
+          {ETIQUETA_TIPO[ev.tipo]} · {ev.categoriaNombre} ·{" "}
           <FechaLocal iso={ev.inicio} formato="EEEE d 'de' MMMM · HH:mm" />
           {ev.canchaNombre ? ` · ${ev.canchaNombre}` : ""}
         </p>
         {ev.rival && (
           <p className="text-sm text-muted">
-            {ev.esLocal ? "Local" : "Visitante"} ante {ev.rival}
+            {juegaDeLocal(ev.esLocal) ? "Local" : "Visitante"} ante {ev.rival}
           </p>
         )}
       </div>
@@ -60,12 +60,13 @@ export default async function EventoJugadorPage({
         </Card>
       )}
 
-      {hayResultado && (
+      {marcador && (
         <Card>
           <h2 className="mb-1 text-lg font-bold">Resultado</h2>
           <p className="text-2xl font-black tabular">
-            {ev.resultadoLocal} - {ev.resultadoVisitante}
+            {marcador}
           </p>
+          <p className="text-xs text-muted">Primero va el marcador de tu equipo.</p>
         </Card>
       )}
 
@@ -115,7 +116,7 @@ export default async function EventoJugadorPage({
             <div className="space-y-2 border-t border-subtle pt-3">
               <h3 className="text-sm font-bold">Notas del entrenador</h3>
               {h.observaciones.map((o) => (
-                <p key={o.fecha} className="rounded-lg bg-surface-2 p-2 text-sm">
+                <p key={o.id} className="rounded-lg bg-surface-2 p-2 text-sm">
                   {o.texto}
                   <span className="ml-2 text-xs text-muted">
                     <FechaLocal iso={o.fecha} />

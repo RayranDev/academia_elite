@@ -4,6 +4,7 @@ import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { buttonVariants } from "@/components/ui/Button";
 import { FechaLocal } from "@/components/ui/FechaLocal";
+import { juegaDeLocal } from "@/lib/eventos/localia";
 import { cn } from "@/lib/cn";
 import { ETIQUETA_TIPO, ICONO_TIPO, TEXTO_TIPO } from "@/components/calendar/tipos";
 import {
@@ -27,7 +28,8 @@ const TONO_FASE: Record<FaseSesionHoy, "info" | "pitch" | "neutral" | "alerta"> 
   CANCELADA: "alerta",
 };
 
-const ICONO_ACCION: Record<FaseSesionHoy, typeof Play> = {
+/** Icono de la acción principal; lo comparte el detalle del evento. */
+export const ICONO_ACCION: Record<FaseSesionHoy, typeof Play> = {
   POR_INICIAR: Play,
   EN_CURSO: RotateCw,
   CERRADA: FileText,
@@ -36,7 +38,7 @@ const ICONO_ACCION: Record<FaseSesionHoy, typeof Play> = {
 
 /**
  * Tarjeta de un evento del día en el home del DT. La acción principal depende
- * de la fase de la sesión (iniciar / continuar / ver resumen) y sale de
+ * de la fase de la sesión (empezar / continuar / ver resumen) y sale de
  * `accionPrincipalHoy`, que reusa las rutas del Modo Sesión: la tarjeta no
  * decide reglas, solo las pinta. `destacado` marca el evento al que el DT
  * probablemente va ahora (en curso, o el próximo por iniciar) cuando el día
@@ -50,8 +52,8 @@ export function EventoHoyCard({
   destacado: boolean;
 }) {
   const Icono = ICONO_TIPO[ev.tipo];
-  const etiqueta = ETIQUETA_TIPO[ev.tipo] ?? ev.tipo;
-  const accion = accionPrincipalHoy(ev.id, ev.fase);
+  const etiqueta = ETIQUETA_TIPO[ev.tipo];
+  const accion = accionPrincipalHoy(ev.id, ev.fase, ev.tipo);
   const IconoAccion = ICONO_ACCION[ev.fase];
   const puedePasarLista =
     ev.convocados > 0 && (ev.fase === "POR_INICIAR" || ev.fase === "EN_CURSO");
@@ -103,7 +105,7 @@ export function EventoHoyCard({
           <p className="mt-1 text-xs text-muted">
             {ev.rival && (
               <>
-                {ev.esLocal === false ? "Visitante" : "Local"} ante {ev.rival} ·{" "}
+                {juegaDeLocal(ev.esLocal) ? "Local" : "Visitante"} ante {ev.rival} ·{" "}
               </>
             )}
             {ev.convocados === 0

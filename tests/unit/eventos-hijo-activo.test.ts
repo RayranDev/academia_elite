@@ -73,7 +73,7 @@ describe("listado de eventos de la familia", () => {
 
   it("un id ajeno responde como una cuenta sin hijos", async () => {
     const res = await listarEventosJugador(familia, {}, "de-otra-familia");
-    expect(res).toEqual({ items: [], total: 0, totalPages: 0, page: 1 });
+    expect(res).toEqual({ registros: [], total: 0, totalPaginas: 1, pagina: 1 });
     expect(m.listarEventosPaginado).not.toHaveBeenCalled();
   });
 });

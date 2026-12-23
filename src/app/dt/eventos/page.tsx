@@ -23,7 +23,7 @@ export default async function EventosDtPage({ searchParams }: PageProps) {
     tipo: opcionValida(params.tipo, TIPOS_EVENTO),
     estado: opcionValida(params.estado, ESTADOS_EVENTO),
     ...rangoDeFiltro(params.desde, params.hasta),
-    page: enteroPositivo(params.page),
+    pagina: enteroPositivo(params.page),
   });
 
   return (
@@ -33,11 +33,11 @@ export default async function EventosDtPage({ searchParams }: PageProps) {
         Todos los entrenamientos, partidos, evaluaciones y otros eventos de tus categorías.
       </p>
       <EventosListado
-        eventos={res.items}
-        page={res.page}
-        totalPages={res.totalPages}
-        totalItems={res.total}
-        basePathDetalle="/dt/eventos/"
+        eventos={res.registros}
+        pagina={res.pagina}
+        totalPaginas={res.totalPaginas}
+        total={res.total}
+        rutaDetalle="/dt/eventos/"
       />
     </div>
   );

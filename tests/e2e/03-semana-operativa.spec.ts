@@ -35,7 +35,11 @@ test("DT crea partido y carga resultado; la familia confirma y ve la noticia", a
   await pd.fill('input[name="resultadoLocal"]', "4");
   await pd.fill('input[name="resultadoVisitante"]', "2");
   await pd.getByRole("button", { name: "Cargar resultado" }).click();
-  await expect(pd.getByText("4 - 2", { exact: true })).toBeVisible();
+  // Se creó de visitante: el marcador empieza por el equipo propio, y el detalle
+  // dice lo mismo que el listado.
+  await expect(pd.getByText("2 - 4", { exact: true })).toBeVisible();
+  await pd.getByRole("link", { name: "Volver a eventos" }).click();
+  await expect(pd.getByRole("link", { name: new RegExp(titulo) })).toContainText("2 - 4");
   await ctxDt.close();
 
   // 3) La familia confirma una convocatoria y ve la noticia del resultado

@@ -107,7 +107,7 @@ describe("límites de día con el servidor en UTC", () => {
   const URL_CON_FECHAS = { desde: "2026-12-01", hasta: "2026-12-06" };
 
   beforeEach(() => {
-    const vacio = { items: [], page: 1, totalPages: 1, total: 0 };
+    const vacio = { registros: [], pagina: 1, totalPaginas: 1, total: 0 };
     m.listarEventosDt.mockReset().mockResolvedValue(vacio);
     m.listarEventosJugador.mockReset().mockResolvedValue(vacio);
     m.listarAuditGlobal.mockReset().mockResolvedValue({ rows: [], total: 0 });

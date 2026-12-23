@@ -238,7 +238,7 @@ describe("la familia se entera de la cancelación", () => {
     const { db } = await import("@/lib/db");
     Object.assign(db.evento, { count: async () => 1 });
     const listado = await listarEventosJugador(familia);
-    expect(listado.items[0]).toMatchObject({ cancelado: true, estado: "CANCELADO" });
+    expect(listado.registros[0]).toMatchObject({ cancelado: true, estado: "CANCELADO" });
   });
 
   it("la fila del calendario dice «Cancelado»", async () => {

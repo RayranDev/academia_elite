@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import type { TipoEvento } from "@/types";
 import {
   faseSesionHoy,
   accionPrincipalHoy,
@@ -47,26 +48,33 @@ describe("faseSesionHoy", () => {
 });
 
 describe("accionPrincipalHoy", () => {
-  it("iniciar y continuar entran al Modo Sesión; solo cambia la etiqueta", () => {
-    expect(accionPrincipalHoy("ev1", "POR_INICIAR")).toEqual({
-      etiqueta: "Iniciar sesión",
+  it("la etiqueta nombra la actividad y nunca se confunde con entrar a la cuenta", () => {
+    const etiqueta = (tipo: TipoEvento) => accionPrincipalHoy("ev1", "POR_INICIAR", tipo)?.etiqueta;
+    expect(etiqueta("PARTIDO")).toBe("Empezar partido");
+    expect(etiqueta("EVALUACION")).toBe("Empezar actividad");
+    expect(etiqueta("OTRO")).toBe("Empezar actividad");
+  });
+
+  it("empezar y continuar entran al Modo Sesión; solo cambia la etiqueta", () => {
+    expect(accionPrincipalHoy("ev1", "POR_INICIAR", "ENTRENAMIENTO")).toEqual({
+      etiqueta: "Empezar entrenamiento",
       href: "/dt/eventos/ev1/sesion",
     });
-    expect(accionPrincipalHoy("ev1", "EN_CURSO")).toEqual({
-      etiqueta: "Continuar sesión",
+    expect(accionPrincipalHoy("ev1", "EN_CURSO", "ENTRENAMIENTO")).toEqual({
+      etiqueta: "Continuar entrenamiento",
       href: "/dt/eventos/ev1/sesion",
     });
   });
 
   it("una sesión cerrada va al resumen, no al Modo Sesión (que no se reabre)", () => {
-    expect(accionPrincipalHoy("ev1", "CERRADA")).toEqual({
+    expect(accionPrincipalHoy("ev1", "CERRADA", "PARTIDO")).toEqual({
       etiqueta: "Ver resumen",
       href: "/dt/eventos/ev1",
     });
   });
 
   it("un evento cancelado no tiene acción principal", () => {
-    expect(accionPrincipalHoy("ev1", "CANCELADA")).toBeNull();
+    expect(accionPrincipalHoy("ev1", "CANCELADA", "PARTIDO")).toBeNull();
   });
 });
 

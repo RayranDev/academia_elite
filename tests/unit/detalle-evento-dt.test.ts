@@ -154,13 +154,13 @@ describe("detalle para la familia: solo observaciones visibles", () => {
     m.listarHijos.mockResolvedValue([{ id: "j1", escuelaId: "esc1", categoriaId: "cat1" }]);
     m.obtenerEvento.mockResolvedValue(evento());
     m.listarObservacionesVisiblesDeEvento.mockResolvedValue([
-      { texto: "Visible", createdAt: new Date("2026-12-22T10:30:00Z") },
+      { id: "o1", texto: "Visible", createdAt: new Date("2026-12-22T10:30:00Z") },
     ]);
     const d = await obtenerDetalleEventoJugador(familia, "ev1");
     expect(m.listarObservacionesVisiblesDeEvento).toHaveBeenCalledWith("esc1", "ev1", "j1");
     expect(m.listarObservacionesDeEvento).not.toHaveBeenCalled();
     expect(d.misHijos[0].observaciones).toEqual([
-      { texto: "Visible", fecha: "2026-12-22T10:30:00.000Z" },
+      { id: "o1", texto: "Visible", fecha: "2026-12-22T10:30:00.000Z" },
     ]);
   });
 });

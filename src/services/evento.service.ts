@@ -1,4 +1,5 @@
 import { addWeeks } from "date-fns";
+import { marcadorPropio } from "@/lib/eventos/localia";
 import type { AuthContext } from "@/lib/auth/context";
 import { cuentasDelJugador } from "@/lib/vinculo";
 import { requireRole, requireEscuela, assertTenant, assertOwnPlayer } from "@/lib/auth/guards";
@@ -335,7 +336,8 @@ export async function obtenerProximoEventoDt(
  */
 async function hijosDeLaConsulta(ctx: AuthContext, jugadorId?: string) {
   // Solo hijos de la escuela de la sesión: un dato inconsistente no rompe la página.
-  const hijos = (await listarHijos(ctx.userId)).filter((h) => h.escuelaId === ctx.escuelaId);
+  const escuelaId = requireEscuela(ctx);
+  const hijos = (await listarHijos(ctx.userId)).filter((h) => h.escuelaId === escuelaId);
   return jugadorId ? hijos.filter((h) => h.id === jugadorId) : hijos;
 }
 
@@ -402,15 +404,15 @@ export interface FiltrosListadoEventosInput {
   estado?: EstadoEvento;
   desde?: Date;
   hasta?: Date;
-  page?: number;
-  limit?: number;
+  pagina?: number;
+  porPagina?: number;
 }
 
 export interface ListadoEventosDTO {
-  items: EventoListadoDTO[];
+  registros: EventoListadoDTO[];
   total: number;
-  totalPages: number;
-  page: number;
+  totalPaginas: number;
+  pagina: number;
 }
 
 function aEventoListadoDTO(e: {
@@ -457,22 +459,22 @@ async function paginaDeEventos(
   categoriaIds: string[],
   { tipo, estado, desde, hasta, ...paginado }: FiltrosListadoEventosInput,
 ): Promise<ListadoEventosDTO> {
-  const page = Math.max(1, paginado.page ?? 1);
-  const limit = Math.max(1, paginado.limit ?? 10);
+  const pagina = Math.max(1, paginado.pagina ?? 1);
+  const porPagina = Math.min(Math.max(1, paginado.porPagina ?? 10), 100);
   const filtros: FiltrosListadoEventos = {
     tipo,
     estado,
     desde,
     hasta,
-    skip: (page - 1) * limit,
-    take: limit,
+    skip: (pagina - 1) * porPagina,
+    take: porPagina,
   };
   const [rows, total] = await listarEventosPaginado(escuelaId, categoriaIds, filtros);
   return {
-    items: rows.map(aEventoListadoDTO),
+    registros: rows.map(aEventoListadoDTO),
     total,
-    totalPages: Math.ceil(total / limit),
-    page,
+    totalPaginas: Math.max(1, Math.ceil(total / porPagina)),
+    pagina,
   };
 }
 
@@ -494,7 +496,7 @@ export async function listarEventosJugador(
   requireRole(ctx, ["JUGADOR"]);
   const hijos = await hijosDeLaConsulta(ctx, jugadorId);
   if (hijos.length === 0) {
-    return { items: [], total: 0, totalPages: 0, page: 1 };
+    return { registros: [], total: 0, totalPaginas: 1, pagina: 1 };
   }
   const escuelaId = hijos[0].escuelaId;
   assertTenant(ctx, escuelaId);
@@ -523,6 +525,7 @@ export interface EventoDetalleDTO {
   /** Con resultado, estadísticas o lista cargada ya no se puede cancelar. */
   conDatos: boolean;
   /** Si ya se cerró, el Modo Sesión no se reabre (se corrige desde el detalle). */
+  sesionIniciadaAt: string | null;
   sesionCerradaAt: string | null;
   resultadoLocal: number | null;
   resultadoVisitante: number | null;
@@ -606,6 +609,7 @@ export async function obtenerDetalleEventoDt(
     cancelado: e.cancelado,
     estado,
     conDatos: tieneDatosRegistrados(e),
+    sesionIniciadaAt: e.sesionIniciadaAt?.toISOString() ?? null,
     sesionCerradaAt: e.sesionCerradaAt?.toISOString() ?? null,
     resultadoLocal: e.resultadoLocal,
     resultadoVisitante: e.resultadoVisitante,
@@ -734,9 +738,11 @@ export async function publicarResultadoYNotificar(
   local: number,
   visitante: number,
 ): Promise<void> {
-  const marcador = evento.esLocal
-    ? `${local}-${visitante}`
-    : `${visitante}-${local}`;
+  const marcador = marcadorPropio({
+    esLocal: evento.esLocal,
+    resultadoLocal: local,
+    resultadoVisitante: visitante,
+  });
   await crearAnuncio(escuelaId, {
     categoriaId: evento.categoriaId,
     autorRol: "DT",
@@ -994,7 +1000,7 @@ export interface EventoDetalleJugadorDTO {
     estadistica: EstadisticaJugadorDTO | null;
     // Observaciones del DT sobre este hijo en este evento que el DT marcó
     // explícitamente como visibles para la familia.
-    observaciones: { texto: string; fecha: string }[];
+    observaciones: { id: string; texto: string; fecha: string }[];
   }[];
 }
 
@@ -1057,6 +1063,7 @@ export async function obtenerDetalleEventoJugador(
               }
             : null,
           observaciones: obs.map((o) => ({
+            id: o.id,
             texto: o.texto,
             fecha: o.createdAt.toISOString(),
           })),
