@@ -5,6 +5,7 @@ import {
   hoyISO,
   inicioDelDiaEscuela,
   aptoVencido,
+  offsetEscuelaMs,
 } from "@/lib/fecha-calendario";
 
 // El caso que motivó todo esto: un `<input type="date">` manda "2026-08-12",
@@ -104,5 +105,20 @@ describe("aptoVencido", () => {
     expect(aptoVencido(null)).toBe(false);
     expect(aptoVencido(undefined)).toBe(false);
     expect(aptoVencido("")).toBe(false);
+  });
+});
+
+describe("offsetEscuelaMs", () => {
+  it("los milisegundos del instante no alteran el desfase", () => {
+    const cinco = -5 * 60 * 60 * 1000;
+    expect(offsetEscuelaMs(new Date("2026-08-12T03:00:00.999Z"))).toBe(cinco);
+    expect(offsetEscuelaMs(new Date("1969-12-31T23:59:59.999Z"))).toBe(cinco);
+  });
+
+  it("sigue el horario de verano y una fecha inválida da NaN", () => {
+    const hora = 60 * 60 * 1000;
+    expect(offsetEscuelaMs(new Date("2026-01-15T12:00:00Z"), "Europe/Madrid")).toBe(hora);
+    expect(offsetEscuelaMs(new Date("2026-07-15T12:00:00Z"), "Europe/Madrid")).toBe(2 * hora);
+    expect(offsetEscuelaMs(new Date("nada"))).toBeNaN();
   });
 });

@@ -19,6 +19,7 @@ import {
 import { es } from "date-fns/locale";
 import { TEXTO_TIPO, ETIQUETA_TIPO, ICONO_TIPO } from "@/components/calendar/tipos";
 import { FechaLocal } from "@/components/ui/FechaLocal";
+import { Badge } from "@/components/ui/Badge";
 import { cn } from "@/lib/cn";
 import type { EventoCalendarioDTO } from "@/services/evento.service";
 import type { TipoEvento } from "@/types";
@@ -163,6 +164,7 @@ export function MonthGrid({
                           "h-6 w-6 shrink-0 drop-shadow-sm",
                           TEXTO_TIPO[e.tipo as TipoEvento],
                           pasado && "opacity-60",
+                          e.cancelado && "opacity-30",
                         )}
                         strokeWidth={2.5}
                         aria-hidden
@@ -190,34 +192,46 @@ export function MonthGrid({
           <p className="text-sm text-muted">Sin eventos.</p>
         )}
         <ul className="space-y-2">
-          {delDiaSel.map((e) => {
-            const Icon = ICONO_TIPO[e.tipo as TipoEvento];
-            const contenido = (
-              <>
-                <Icon
-                  className={`h-4 w-4 shrink-0 ${TEXTO_TIPO[e.tipo as TipoEvento]}`}
-                  aria-hidden
-                />
-                <span>
-                  <FechaLocal iso={e.inicio} formato="HH:mm" /> · {e.titulo}
-                </span>
-              </>
-            );
-            const clase = "flex items-center gap-2 rounded-lg bg-surface-2 p-2 text-sm";
-            return (
-              <li key={e.id}>
-                {eventoBase ? (
-                  <Link href={`${eventoBase}${e.id}`} className={`${clase} hover:bg-subtle`}>
-                    {contenido}
-                  </Link>
-                ) : (
-                  <div className={clase}>{contenido}</div>
-                )}
-              </li>
-            );
-          })}
+          {delDiaSel.map((e) => (
+            <EventoDelDia key={e.id} evento={e} eventoBase={eventoBase} />
+          ))}
         </ul>
       </div>
     </div>
+  );
+}
+
+/** Fila del día elegido. Un cancelado sigue a la vista, pero marcado como tal. */
+export function EventoDelDia({
+  evento: e,
+  eventoBase,
+}: {
+  evento: EventoCalendarioDTO;
+  eventoBase?: string;
+}) {
+  const Icon = ICONO_TIPO[e.tipo as TipoEvento];
+  const contenido = (
+    <>
+      <Icon
+        className={cn("h-4 w-4 shrink-0", TEXTO_TIPO[e.tipo as TipoEvento], e.cancelado && "opacity-40")}
+        aria-hidden
+      />
+      <span className={cn("flex-1", e.cancelado && "text-muted line-through")}>
+        <FechaLocal iso={e.inicio} formato="HH:mm" /> · {e.titulo}
+      </span>
+      {e.cancelado && <Badge tono="alerta">Cancelado</Badge>}
+    </>
+  );
+  const clase = "flex items-center gap-2 rounded-lg bg-surface-2 p-2 text-sm";
+  return (
+    <li>
+      {eventoBase ? (
+        <Link href={`${eventoBase}${e.id}`} className={`${clase} hover:bg-subtle`}>
+          {contenido}
+        </Link>
+      ) : (
+        <div className={clase}>{contenido}</div>
+      )}
+    </li>
   );
 }

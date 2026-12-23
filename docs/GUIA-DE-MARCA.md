@@ -44,6 +44,8 @@ se regenera a partir de él.
 Por eso no rompe la regla — y para que siga sin romperla:
 
 - **Es el único.** Ningún otro niño, real o generado, aparece jamás en la comunicación.
+- **Siempre se llama Matías García.** En la landing, las capturas y los videos; no se le
+  pone ningún otro nombre.
 - **Sale siempre de su archivo.** Se usa la imagen original o una carta capturada con
   ella. Nunca se le pide a una IA que "genere un niño parecido": cada generación nueva
   es otra cara, y otra cara es otra persona.

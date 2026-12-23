@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { PlayerCard } from "@/components/cards/PlayerCard";
 import { cartaDemo, NIVELES_ORDEN } from "@/lib/carta-demo";
-import { colorNivel } from "@/lib/nivel";
+import { colorNivel, etiquetaNivel } from "@/lib/nivel";
+import { useMovimientoReducido } from "@/lib/use-movimiento-reducido";
 
 const MS_AUTOPLAY = 1500;
 
@@ -18,6 +19,7 @@ export function LiveDemo() {
   const [manual, setManual] = useState(false);
   const [enVista, setEnVista] = useState(false);
   const seccionRef = useRef<HTMLElement>(null);
+  const reducir = useMovimientoReducido();
 
   const nivel = NIVELES_ORDEN[idx];
   const data = cartaDemo(nivel);
@@ -38,13 +40,12 @@ export function LiveDemo() {
   // Autoplay: cicla los niveles mientras la sección esté en vista y el usuario
   // no haya tomado el control. No corre si el usuario prefiere menos movimiento.
   useEffect(() => {
-    if (manual || !enVista) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (manual || !enVista || reducir) return;
     const t = setInterval(() => {
       setIdx((i) => (i >= ultimo ? 0 : i + 1));
     }, MS_AUTOPLAY);
     return () => clearInterval(t);
-  }, [manual, enVista, ultimo]);
+  }, [manual, enVista, reducir, ultimo]);
 
   function fijarNivel(i: number) {
     setManual(true);
@@ -70,7 +71,7 @@ export function LiveDemo() {
 
           <div>
             <p className="mb-3 text-sm font-medium text-muted">
-              Nivel: <span className="font-bold text-foreground">{nivel}</span>
+              Nivel: <span className="font-bold uppercase text-foreground">{etiquetaNivel(nivel)}</span>
               {!manual && (
                 <span className="ml-2 text-xs text-pitch">· evolucionando ↻</span>
               )}
@@ -98,7 +99,7 @@ export function LiveDemo() {
                       type="button"
                       onClick={() => fijarNivel(i)}
                       aria-pressed={activo}
-                      aria-label={`Nivel ${n}`}
+                      aria-label={`Nivel ${etiquetaNivel(n)}`}
                       className="flex flex-col items-center gap-2"
                     >
                       <span
@@ -109,11 +110,11 @@ export function LiveDemo() {
                         } ${activo ? "scale-125 ring-2 ring-pitch/40" : ""}`}
                       />
                       <span
-                        className={`etiqueta-nivel text-xs font-bold ${
+                        className={`text-xs font-bold uppercase ${
                           activo ? colorNivel(n) : "text-muted"
                         }`}
                       >
-                        {n}
+                        {etiquetaNivel(n)}
                       </span>
                     </button>
                   );

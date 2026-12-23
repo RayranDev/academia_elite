@@ -22,7 +22,7 @@ function proximosEventos(
 ): EventoCalendarioDTO[] {
   const ahora = Date.now();
   return eventos
-    .filter((e) => new Date(e.inicio).getTime() >= ahora)
+    .filter((e) => !e.cancelado && new Date(e.inicio).getTime() >= ahora)
     .slice(0, 8);
 }
 
@@ -41,7 +41,7 @@ export default async function CalendarioPage() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-3xl font-black italic uppercase">Calendario</h1>
+        <h1 className="text-3xl font-display italic uppercase">Calendario</h1>
         <div className="flex items-center gap-3">
           <Link href="/dt/eventos" className="text-sm font-semibold text-brand hover:underline">
             Ver todos los eventos →

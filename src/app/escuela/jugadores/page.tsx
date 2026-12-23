@@ -6,6 +6,7 @@ import { ImportarJugadoresDialog } from "@/components/gestion/ImportarJugadoresD
 import { AltaJugadorDialog } from "@/components/jugadores/AltaJugadorDialog";
 import { VinculosPorConfirmar } from "@/components/gestion/VinculosPorConfirmar";
 import { listarVinculosPorConfirmar } from "@/services/vinculo.service";
+import { enteroPositivo } from "@/lib/parametros-url";
 
 export default async function JugadoresEscuelaPage({
   searchParams,
@@ -21,7 +22,7 @@ export default async function JugadoresEscuelaPage({
 }) {
   const ctx = await requireAuthContext();
   const { page: pageStr, q, categoriaId, estado, jugadorId, bloqueado } = await searchParams;
-  const page = pageStr ? Math.max(1, parseInt(pageStr, 10)) : 1;
+  const page = enteroPositivo(pageStr);
 
   const [res, categorias, vinculos] = await Promise.all([
     listarJugadoresGestion(ctx, {

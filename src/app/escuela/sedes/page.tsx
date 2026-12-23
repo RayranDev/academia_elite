@@ -4,6 +4,7 @@ import { NuevaSedeForm } from "@/components/escuela/NuevaSedeForm";
 import { NuevaCanchaForm } from "@/components/escuela/NuevaCanchaForm";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
+import { contar } from "@/lib/plural";
 
 export default async function SedesPage() {
   const ctx = await requireAuthContext();
@@ -12,7 +13,7 @@ export default async function SedesPage() {
   return (
     <div className="grid gap-6 lg:grid-cols-3">
       <div className="lg:col-span-2 space-y-3">
-        <h1 className="text-3xl font-black italic uppercase">Sedes y canchas</h1>
+        <h1 className="text-3xl font-display italic uppercase">Sedes y canchas</h1>
         {sedes.length === 0 ? (
           <Card>
             <p className="text-muted">Aún no hay sedes. Crea la primera.</p>
@@ -27,7 +28,7 @@ export default async function SedesPage() {
                     <p className="text-xs text-muted">{s.direccion}</p>
                   )}
                 </div>
-                <Badge>{s.canchas.length} canchas</Badge>
+                <Badge>{contar(s.canchas.length, "cancha", "canchas")}</Badge>
               </div>
 
               <div className="mt-3 flex flex-wrap gap-2">

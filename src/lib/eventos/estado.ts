@@ -13,7 +13,7 @@ export interface DatosEstadoEvento {
   tipo: TipoEvento;
   cancelado: boolean;
   /** Solo tiene sentido para PARTIDO; null/undefined en el resto. */
-  periodo?: Periodo | string | null;
+  periodo?: Periodo | null;
   sesionCerradaAt: Date | null;
   inicio: Date;
   fin: Date;
@@ -43,4 +43,24 @@ export function estadoDeEvento(
 /** Antes de esto (PROGRAMADO) no se muestran estadísticas, aunque ya existan cargadas. */
 export function permiteVerEstadisticas(estado: EstadoEvento): boolean {
   return estado === "EN_CURSO" || estado === "FINALIZADO";
+}
+
+export const MENSAJE_EVENTO_CANCELADO = "Este evento fue cancelado.";
+
+export const MENSAJE_CANCELACION_CON_DATOS =
+  "Este evento ya tiene resultado o asistencia registrados y no se puede cancelar.";
+
+/** Si ya se cargó algo del evento (las respuestas a la convocatoria no cuentan). */
+export function tieneDatosRegistrados(e: {
+  resultadoLocal: number | null;
+  resultadoVisitante: number | null;
+  asistencias: readonly unknown[];
+  estadisticas: readonly unknown[];
+}): boolean {
+  return (
+    e.resultadoLocal != null ||
+    e.resultadoVisitante != null ||
+    e.asistencias.length > 0 ||
+    e.estadisticas.length > 0
+  );
 }

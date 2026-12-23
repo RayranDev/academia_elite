@@ -59,6 +59,7 @@ export function EstadisticasPartidoForm({
                     {nombre}
                   </td>
                   <td className="px-1 text-center">
+                    <input type="hidden" name={`titular_${c.jugadorId}`} value="off" />
                     <input
                       type="checkbox"
                       name={`titular_${c.jugadorId}`}

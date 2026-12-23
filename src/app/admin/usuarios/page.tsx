@@ -1,6 +1,7 @@
 import { requireAuthContext } from "@/lib/auth/session";
-import { listarUsuariosAdmin, listarEscuelasDropdown } from "@/services/admin-usuarios.service";
+import { listarUsuariosAdmin, listarEscuelasParaSelector } from "@/services/admin-usuarios.service";
 import { UsuariosGestion } from "@/components/gestion/UsuariosGestion";
+import { enteroPositivo, opcionValida, TAMANOS_PAGINA } from "@/lib/parametros-url";
 
 interface PageProps {
   searchParams: Promise<{
@@ -19,10 +20,10 @@ export default async function UsuariosAdminPage({ searchParams }: PageProps) {
   const q = params.q || "";
   const rol = params.rol || "";
   const escuelaId = params.escuelaId || "";
-  const page = Math.max(1, parseInt(params.page || "1", 10));
-  const limit = Math.max(1, parseInt(params.limit || "10", 10));
+  const page = enteroPositivo(params.page);
+  const limit = Number(opcionValida(params.limit, TAMANOS_PAGINA) ?? "10");
 
-  const [res, schools] = await Promise.all([
+  const [res, escuelas] = await Promise.all([
     listarUsuariosAdmin(ctx, {
       rol: rol || undefined,
       escuelaId: escuelaId || undefined,
@@ -30,7 +31,7 @@ export default async function UsuariosAdminPage({ searchParams }: PageProps) {
       page,
       limit,
     }),
-    listarEscuelasDropdown(ctx),
+    listarEscuelasParaSelector(ctx),
   ]);
 
   return (
@@ -42,7 +43,7 @@ export default async function UsuariosAdminPage({ searchParams }: PageProps) {
       </p>
       <UsuariosGestion
         usuarios={res.items}
-        schools={schools}
+        escuelas={escuelas}
         page={res.page}
         totalPages={res.totalPages}
         totalItems={res.total}

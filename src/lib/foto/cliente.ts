@@ -54,7 +54,7 @@ function aRadianes(grados: number) {
 }
 
 /** Tamaño de la caja contenedora de una imagen tras rotarla `rotacion` grados. */
-function tamañoRotado(ancho: number, alto: number, rotacion: number) {
+function tamanoRotado(ancho: number, alto: number, rotacion: number) {
   const rad = aRadianes(rotacion);
   return {
     ancho: Math.abs(Math.cos(rad) * ancho) + Math.abs(Math.sin(rad) * alto),
@@ -79,7 +79,7 @@ export async function recortarABlob(
   if (!ctx) throw new Error("Canvas no disponible.");
 
   const rad = aRadianes(rotacion);
-  const { ancho: anchoCaja, alto: altoCaja } = tamañoRotado(
+  const { ancho: anchoCaja, alto: altoCaja } = tamanoRotado(
     img.width,
     img.height,
     rotacion,
@@ -169,7 +169,8 @@ export async function removerFondoDeImagen(
     const rgba = await dataUrlARgbaBlob(src);
 
     // Modelo self-hosteado en /imgly/ (mismo origen, sin CDN externo): son
-    // fotos de menores y la foto nunca sale del navegador. publicPath debe ser
+    // fotos de menores y para quitar el fondo no se envían a ningún lado.
+    // publicPath debe ser
     // una URL ABSOLUTA (new URL(x, base) exige base absoluta). Salida PNG para
     // preservar la transparencia.
     const processedBlob = await removeBackground(rgba, {

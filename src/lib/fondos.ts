@@ -3,6 +3,7 @@
  * requisito de cada fondo es configurable: SIEMPRE, LOGRO (código), NIVEL_CARTA
  * (Bronce/Plata/Oro/Héroe) o NIVEL_PERSONAL (nivel mínimo de progreso).
  */
+import { etiquetaNivel } from "@/lib/nivel";
 import type { Nivel } from "@/types";
 
 export type RequisitoFondo = "SIEMPRE" | "LOGRO" | "NIVEL_CARTA" | "NIVEL_PERSONAL";
@@ -43,13 +44,6 @@ export function fondoDesbloqueado(f: ReglaFondo, e: EstadoMeritos): boolean {
   }
 }
 
-const ETIQUETA_NIVEL: Record<string, string> = {
-  BRONCE: "Bronce",
-  PLATA: "Plata",
-  ORO: "Oro",
-  HEROE: "Héroe",
-};
-
 /** Texto del requisito para la UI (qué hace falta para desbloquearlo). */
 export function requisitoTexto(f: ReglaFondo, nombreLogro?: string): string {
   switch (f.requisitoTipo) {
@@ -58,7 +52,7 @@ export function requisitoTexto(f: ReglaFondo, nombreLogro?: string): string {
     case "LOGRO":
       return `Logro: ${nombreLogro ?? f.requisitoValor ?? "—"}`;
     case "NIVEL_CARTA":
-      return `Carta nivel ${ETIQUETA_NIVEL[f.requisitoValor ?? ""] ?? f.requisitoValor} o superior`;
+      return `Carta nivel ${etiquetaNivel(f.requisitoValor ?? "")} o superior`;
     case "NIVEL_PERSONAL":
       return `Nivel personal ${f.requisitoValor ?? "?"}`;
     default:

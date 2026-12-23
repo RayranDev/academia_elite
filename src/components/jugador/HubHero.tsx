@@ -6,11 +6,13 @@ import { Download, Share2 } from "lucide-react";
 import { toPng } from "html-to-image";
 import { PlayerCard } from "@/components/cards/PlayerCard";
 import { Button } from "@/components/ui/Button";
+import { capturarCarta } from "@/lib/cartas/mascara-foto";
+import { SITIO } from "@/lib/seo";
+import { prefiereMovimientoReducido } from "@/lib/use-movimiento-reducido";
 import type { PlayerCardData } from "@/types";
 
 // Marca de agua que se inyecta SOLO en la imagen descargada (no en la web).
 const MARCA_AGUA = "Academia Élite — Donde nacen las estrellas";
-const WEB = "academia-elite.app";
 
 /**
  * Carga una imagen del MISMO origen y la devuelve re-encodeada como Data URL PNG.
@@ -52,6 +54,15 @@ function dataUrlABlob(dataUrl: string): Blob {
   return new Blob([bytes], { type: mime });
 }
 
+/** La carta tiene foto y no se pudo cargar: exportarla saldría sin ella. */
+class FotoNoCargada extends Error {}
+
+function mensajeDeExportacion(e: unknown): string {
+  return e instanceof FotoNoCargada
+    ? "No se pudo cargar la foto de la carta. Revisa tu conexión e inténtalo de nuevo."
+    : "No se pudo generar la imagen. Inténtalo de nuevo.";
+}
+
 /** Espera a que todas las <img> del nodo terminen de cargar/decodificar. */
 async function esperarImagenes(nodo: HTMLElement | null): Promise<void> {
   if (!nodo) return;
@@ -78,17 +89,16 @@ export function HubHero({ card }: { card: PlayerCardData }) {
   const cartaRef = useRef<HTMLDivElement>(null);
   const [exportando, setExportando] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [cardConDataUrls, setCardConDataUrls] = useState<PlayerCardData>(card);
-  const [prevCard, setPrevCard] = useState<PlayerCardData>(card);
-
-  // Reiniciamos el estado de forma síncrona si llega una carta nueva (evita
-  // parpadeos). PlayerCardData no tiene id: comparamos por referencia, que
-  // cambia solo cuando el server vuelve a emitir la carta (p. ej. tras subir
-  // una foto y hacer router.refresh()).
-  if (card !== prevCard) {
-    setPrevCard(card);
-    setCardConDataUrls(card);
-  }
+  // La carta con sus imágenes ya convertidas, junto a la carta de la que salió.
+  // PlayerCardData no tiene id: comparamos por referencia, que cambia solo
+  // cuando el server vuelve a emitir la carta (p. ej. tras subir una foto y
+  // hacer router.refresh()). Mientras no coincidan se pinta la recibida, así
+  // una carta nueva nunca muestra las imágenes de la anterior.
+  const [preparada, setPreparada] = useState<{
+    origen: PlayerCardData;
+    lista: PlayerCardData;
+  } | null>(null);
+  const cardConDataUrls = preparada?.origen === card ? preparada.lista : card;
 
   // Convierte las imágenes a Data URLs para evitar bloqueos de CORS,
   // cookies ausentes o lienzos sucios (tainted canvas) al generar el PNG.
@@ -126,7 +136,7 @@ export function HubHero({ card }: { card: PlayerCardData }) {
     async function precargar() {
       const lista = await obtenerCardConDataUrls();
       if (activo) {
-        setCardConDataUrls(lista);
+        setPreparada({ origen: card, lista });
       }
     }
 
@@ -139,10 +149,9 @@ export function HubHero({ card }: { card: PlayerCardData }) {
   useEffect(() => {
     if (disparado.current) return;
     disparado.current = true;
-    const prefiereReducir = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    if (!prefiereReducir) {
+    // Lectura directa y no el hook: al hidratar, el hook arranca en `false` y
+    // el confeti (una sola vez, al montar) saldría igual.
+    if (!prefiereMovimientoReducido()) {
       confetti({ particleCount: 90, spread: 70, origin: { y: 0.5 } });
     }
   }, []);
@@ -150,8 +159,11 @@ export function HubHero({ card }: { card: PlayerCardData }) {
   /** Captura la carta a PNG (con la marca de agua visible solo en la imagen). */
   async function capturarPng(): Promise<string> {
     setExportando(true); // muestra la marca de agua antes de capturar
-    const cardListilla = await obtenerCardConDataUrls();
-    setCardConDataUrls(cardListilla);
+    const cardLista = await obtenerCardConDataUrls();
+    if (cardLista.fotoUrl && !cardLista.fotoUrl.startsWith("data:")) {
+      throw new FotoNoCargada();
+    }
+    setPreparada({ origen: card, lista: cardLista });
 
     // Esperamos a que React pinte los nuevos src (data URLs) y a que las
     // imágenes decodifiquen; si capturamos antes, la foto sale en blanco.
@@ -159,38 +171,9 @@ export function HubHero({ card }: { card: PlayerCardData }) {
     await esperarImagenes(cartaRef.current);
 
     // html-to-image NO rasteriza el mask-image (radial-gradient) dentro del
-    // foreignObject de Chrome: la foto enmascarada DESAPARECE del PNG aunque se
-    // vea en pantalla (por eso salía la carta sin la foto). La quitamos solo
-    // durante la captura y la restauramos al terminar.
-    const fotoImg = cartaRef.current?.querySelector<HTMLElement>(
-      "img[data-foto-carta]",
-    );
-    const maskPrevio = fotoImg
-      ? { webkit: fotoImg.style.webkitMaskImage, estandar: fotoImg.style.maskImage }
-      : null;
-    if (fotoImg) {
-      fotoImg.style.webkitMaskImage = "none";
-      fotoImg.style.maskImage = "none";
-    }
-    try {
-      // Resolución objetivo ~HD: subimos el pixelRatio para que la carta salga
-      // nítida. Texto, sellos y degradados son vectoriales (escalan perfecto); la
-      // foto se ve a ~su máximo (el server la guarda a 800px). Con una carta de
-      // ~320px, ratio 4 ≈ 1280px de ancho (≈1080p en vertical).
-      const ancho = cartaRef.current!.offsetWidth || 320;
-      const pixelRatio = Math.min(4, Math.max(2, Math.ceil(1080 / ancho)));
-      // Sin cacheBust: los src ya son data URLs. La PRIMERA pasada de html-to-image
-      // suele omitir imágenes (no espera a que decodifiquen dentro de su clon);
-      // hacemos una pasada de calentamiento y devolvemos la segunda, que embebe la
-      // foto de forma fiable (antes la descarga salía "a veces" con foto).
-      await toPng(cartaRef.current!, { pixelRatio });
-      return await toPng(cartaRef.current!, { pixelRatio });
-    } finally {
-      if (fotoImg && maskPrevio) {
-        fotoImg.style.webkitMaskImage = maskPrevio.webkit;
-        fotoImg.style.maskImage = maskPrevio.estandar;
-      }
-    }
+    // foreignObject de Chrome: la foto enmascarada DESAPARECE del PNG. Durante
+    // la captura el degradado va horneado en la propia imagen.
+    return capturarCarta(cartaRef.current!, toPng);
   }
 
   function nombreArchivo(): string {
@@ -226,7 +209,7 @@ export function HubHero({ card }: { card: PlayerCardData }) {
       descargarDataUrl(dataUrl);
     } catch (e) {
       console.error("Error al descargar:", e);
-      setError("No se pudo generar la imagen. Inténtalo de nuevo.");
+      setError(mensajeDeExportacion(e));
     } finally {
       setExportando(false);
     }
@@ -248,7 +231,7 @@ export function HubHero({ card }: { card: PlayerCardData }) {
       dataUrl = await capturarPng();
     } catch (e) {
       console.error("Error al generar la carta:", e);
-      setError("No se pudo generar la imagen. Inténtalo de nuevo.");
+      setError(mensajeDeExportacion(e));
       return;
     } finally {
       setExportando(false);
@@ -293,7 +276,7 @@ export function HubHero({ card }: { card: PlayerCardData }) {
             className="mt-2 w-72 max-w-[82vw] rounded-lg bg-[#0b0f14] px-3 py-2 text-center sm:w-80"
           >
             <p className="text-[11px] font-bold leading-tight text-white">{MARCA_AGUA}</p>
-            <p className="text-[10px] leading-tight text-white/70">{WEB}</p>
+            <p className="text-[10px] leading-tight text-white/70">{SITIO.dominio}</p>
           </div>
         )}
       </div>

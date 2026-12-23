@@ -16,6 +16,9 @@ export const SITIO = {
   descripcion:
     "Plataforma para escuelas de fútbol: evaluaciones físicas y técnicas, cartas de jugador, asistencia, cobros e informes de progreso para las familias.",
   localidad: "es_CO",
+  /** Dominio propio, tal como se escribe en una pieza que sale de la app (carta
+   *  descargada). Fijo a propósito: la URL del entorno daría `localhost`. */
+  dominio: "academiaelite.co",
   /** Perfil oficial: lo enlazan el pie de la portada y los datos estructurados. */
   instagram: "https://www.instagram.com/academia_elite_lat/",
 } as const;

@@ -98,6 +98,7 @@ export function FotoConsentimiento({
   async function alElegirArchivo(e: React.ChangeEvent<HTMLInputElement>) {
     setError(null);
     setOk(false);
+    setAvisoFondo(null);
     const file = e.target.files?.[0];
     if (!file) return;
     if (!file.type.startsWith("image/")) {
@@ -212,6 +213,7 @@ export function FotoConsentimiento({
             onClick={() => {
               setError(null);
               setOk(false);
+              setAvisoFondo(null);
               setCamara(true);
             }}
             disabled={subiendo || procesandoFondo}
@@ -250,7 +252,7 @@ export function FotoConsentimiento({
         {error && <p className="text-sm text-alerta">{error}</p>}
         {avisoFondo && (
           <p className="text-sm text-oro" role="status">
-            {avisoFondo} La foto se subió igual, con su fondo original.
+            {avisoFondo} Puedes seguir con el fondo original.
           </p>
         )}
         {ok && <p className="text-sm text-pitch">Foto actualizada.</p>}
@@ -258,13 +260,17 @@ export function FotoConsentimiento({
         <div className="rounded-lg border border-subtle bg-surface-2 p-3 text-xs space-y-1.5 mt-2">
           <p className="flex items-center gap-1.5 font-semibold text-foreground">
             <Lock aria-hidden className="h-4 w-4 shrink-0" />
-            Tu foto no sale del dispositivo
+            Preparamos la foto en tu dispositivo
           </p>
           <p className="text-muted leading-relaxed">
-            La compresión, el recorte y la remoción de fondo se hacen 100% en tu
-            navegador. Si la iluminación no es óptima y el recorte no queda
-            perfecto, prueba con buena luz y un fondo claro o neutro, o usa el
-            avatar mientras tanto.
+            El recorte, la compresión y la remoción del fondo se hacen en tu
+            navegador. Al confirmar, la foto se sube y se guarda en privado,
+            aunque todavía no la hayas autorizado: el personal de la escuela solo
+            puede verla si das tu autorización.
+          </p>
+          <p className="text-muted leading-relaxed">
+            Si el recorte no queda perfecto, prueba con buena luz y un fondo claro
+            o neutro, o usa el avatar mientras tanto.
           </p>
         </div>
       </div>
@@ -320,7 +326,10 @@ export function FotoConsentimiento({
           imagen={imagen}
           procesando={subiendo}
           onConfirmar={subir}
-          onCancelar={() => setImagen(null)}
+          onCancelar={() => {
+            setImagen(null);
+            setAvisoFondo(null);
+          }}
         />
       )}
     </Card>

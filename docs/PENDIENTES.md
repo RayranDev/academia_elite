@@ -24,6 +24,31 @@
 
 ---
 
+## La convocatoria de un evento no se puede modificar (2026-12-22)
+
+Los convocados se eligen al crear el evento (`convocarJugadores`,
+`src/repositories/evento.repository.ts`) y `EditarEventoDialog` no los incluye:
+para sumar o quitar a alguien hay que cancelar y crear otro. Falta definir qué
+pasa con la respuesta de la familia, la asistencia ya marcada y el aviso a
+quien se agrega o se saca.
+
+---
+
+## Detalles de calidad vistos en la revisión previa al commit (2026-12-22)
+
+- Cambiar `window.confirm` / `confirm` por un diálogo propio en los 8 sitios: `ListaAnuncios`, `FondosAdmin`,
+  `ArancelesPanel`, `ConceptosPanel`, `EgresosPanel`, `StaffPanel`, `AltaJugadorDialog` y `FichaFisica`.
+- Decidir y documentar en AGENTS.md el nombre de archivo de los hooks (hoy `useEnvioAccion`,
+  `useAsistenciaOptimista` en camelCase, frente a la regla de `kebab-case`).
+- Terminar de unificar los títulos de página en `font-display italic`. Siguen con `font-black italic`:
+  `escuela` (inicio, anuncios, aranceles, categorías, códigos, conceptos, descuentos, DT, egresos,
+  reportes, staff), `jugador` (calendario, logros, mensajes, pagos), `dt` (progreso, solicitudes,
+  evaluar), `admin` (inicio, auditoría, ficha del lead), `registro` y la pantalla de error.
+- Decidir dónde viven los tipos de los DTO: hoy unos 80 componentes hacen `import type` desde `src/services/`. O se
+  mueven a `src/types/`, o se escribe la excepción en AGENTS.md §4 (solo tipos, sin código en ejecución).
+
+---
+
 ## 👤 Dominio y posicionamiento (2026-12-18)
 
 - Anotar cada mes los números de Search Console en la tabla de [SEO.md](SEO.md)

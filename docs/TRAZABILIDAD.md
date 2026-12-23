@@ -2896,6 +2896,65 @@ Se corrigen los 19 hallazgos del recorrido grabado para redes (tableta 820 px y 
 
 ---
 
+## 82. Defectos vistos al grabar la aplicación (2026-12-22)
+
+- **Fechas:** la lista de egresos mostraba un día menos (`FechaLocal` sobre un día de almanaque);
+  era el único sitio donde se veía el error. De la misma familia se corrigieron: una celda de
+  fecha de Excel se corría un día al importar en un servidor al oeste de UTC; el anuncio con
+  vencimiento caducaba según la zona del servidor (19:00 de Colombia en producción); la ventana
+  de un logro perdía su último día; y los filtros «desde/hasta» de eventos usaban la zona del
+  proceso, igual que los de la auditoría.
+- Efecto transitorio: los anuncios guardados antes del arreglo vencen a las 18:59 (Colombia) de su
+  último día; no se hace backfill.
+- **Contraste en tema claro:** las estadísticas de la carta grande salían casi blancas porque
+  `text-base` no es un tamaño sino el color del fondo. Además, placa bajo las estadísticas
+  (`src/lib/cartas/materiales.ts`) y todo `text-<nivel>` se oscurece en claro (ranking, «?» de
+  la convocatoria, demás textos). Los rellenos y materiales conservan su color.
+- **Cartas chicas y medianas:** la foto pasa de 30×40 a 54×72 px (104×139 en la mediana) y el
+  avatar deja de salir recortado y de estirar la carta fuera de la proporción 3:4.
+- **Ranking a 390 px:** categoría, nivel y evaluaciones bajan bajo el nombre; OVR y «Cambio»
+  quedan a la vista. Egresos y staff caben sin desplazar: las columnas secundarias bajan bajo la principal.
+- **Confirmaciones:** guardar o eliminar un egreso y agregar, editar o eliminar staff responden
+  en pantalla.
+- **Textos:** plurales (`src/lib/plural.ts`), «Semana del…» sin mayúsculas indebidas, «Héroe»
+  con etiqueta central (historial, portada, Excel de evaluaciones) y «Cambiar: no asistirá».
+- **Carta exportada:** la marca de agua mostraba un dominio que no es el del sitio (también
+  corregido en HABEAS-DATA y DECISIONES) y ahora sale de `SITIO.dominio`; la foto ya no termina
+  en borde recto: el mismo degradado de pantalla se hornea en la imagen al exportar.
+- Un evento cancelado ya no se presenta como vigente: sale de «Próximo partido», la Agenda, el último partido y los
+  próximos del calendario del DT. La familia lo sigue viendo marcado «Cancelado» en el calendario, el listado y el
+  detalle. Tampoco admite respuesta a la convocatoria, lista, resultado, estadísticas ni Modo Sesión; abrir la sesión
+  lleva al detalle y las marcas sin enviar se descartan con aviso.
+- Un evento con resultado, estadísticas o lista registrada ya no se puede cancelar (la condición viaja en el mismo
+  update). Los totales no cambian: lo registrado se sigue contando como antes (prueba: `eventos-cancelados`).
+- La pantalla de la foto decía «Tu foto no sale del dispositivo», y no es cierto: en el dispositivo se recorta, se
+  comprime y se quita el fondo, pero el resultado se sube y se guarda en privado aun sin autorización (el personal solo
+  lo ve con ella). Texto corregido, y el aviso de fondo ya no dice que la foto se subió antes de confirmar.
+- Pruebas unit: `carta-exportada`, `fecha-pantalla` (pantallas en zona de Colombia; límites de día con el servidor en
+  UTC), `cableado-pantalla`, `textos-de-pantalla`, `contraste`.
+- La exportación solo devuelve la foto anterior si nadie la cambió mientras tanto, y la carta del hub se monta de
+  nuevo al cambiar de hijo (`key` por jugador).
+- Revisión previa al commit: «Caducado» de un anuncio se decide en el servidor (`anuncios-vencidos`), la ventana de un
+  logro se muestra con `FechaCalendario`, activar o desactivar un logro responde en pantalla y los símbolos sueltos
+  (✓, ✗ y un emoji) pasan a íconos con texto para lectores de pantalla.
+- Segunda pasada de la revisión (`revision-commit`): un `?page=` o un filtro inventado en la URL ya no rompe la
+  página; cerrar dos veces una sesión no vuelve a avisar a las familias; guardar estadística sin jugadores válidos da
+  error en vez de «guardada» (y en un partido sin convocatoria las correcciones del cierre ahora sí se guardan); las
+  barras de bonus del perfil del DT llevan nombre y aguantan un tope 0; listas y estadísticas se guardan en una
+  transacción.
+- Si la foto de la carta no carga, descargar o compartir lo avisa; antes la carta salía sin la foto.
+- Cerrar la sesión de un partido borraba los titulares ya marcados: un formulario
+  que no envía la titularidad ahora la conserva. También: aviso al borrar un
+  anuncio y tamaño de página fuera de las opciones en Usuarios.
+- El personaje de marca de la landing pasa a llamarse siempre Matías García
+  (decisión del dueño, anotada en `GUIA-DE-MARCA.md` §1).
+- Una serie semanal perdía el último día elegido (desde las 19:00 en Colombia);
+  ahora entra completo, con tope de 53 semanas. Además: `dt` antes de `dd` en tres
+  resúmenes, siete títulos con `font-display` y `eventoId` validado con Zod.
+- Queda en `PENDIENTES.md`: la convocatoria no se puede modificar después de crear el evento.
+
+---
+
 ## Observaciones abiertas (no bloquean, registradas para no perderlas)
 
 > Sin observaciones abiertas. La de `auth.ts` (mover el provider Credentials a

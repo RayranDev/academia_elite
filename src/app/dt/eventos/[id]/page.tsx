@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAuthContext } from "@/lib/auth/session";
-import { Play } from "lucide-react";
+import { Check, Play, X, CircleHelp } from "lucide-react";
 import { obtenerDetalleEventoDt, listarCanchasDt } from "@/services/evento.service";
 import { DomainError } from "@/lib/errors";
 import { Card } from "@/components/ui/Card";
@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/Badge";
 import { FechaLocal } from "@/components/ui/FechaLocal";
 import { EditarEventoDialog } from "@/components/dt/EditarEventoDialog";
 import { CancelarEventoButton } from "@/components/dt/CancelarEventoButton";
+import { MarcasDescartadas } from "@/components/dt/MarcasDescartadas";
 import { PasarListaForm } from "@/components/dt/PasarListaForm";
 import { ResultadoPartidoForm } from "@/components/dt/ResultadoPartidoForm";
 import { EstadisticasPartidoForm } from "@/components/dt/EstadisticasPartidoForm";
@@ -40,6 +41,7 @@ export default async function EventoDetallePage({
   const { presentes, justificados, ausentes } = ev.resumenAsistencia;
   const totalMarcados = presentes + justificados + ausentes;
 
+  const Icono = ICONO_TIPO[ev.tipo as TipoEvento];
   return (
     <div className="space-y-6">
       <Link href="/dt/eventos" className="text-sm text-muted hover:text-foreground">
@@ -47,15 +49,10 @@ export default async function EventoDetallePage({
       </Link>
       <div>
         <h1 className="flex items-center gap-2 text-3xl font-display italic uppercase">
-          {(() => {
-            const Icon = ICONO_TIPO[ev.tipo as TipoEvento];
-            return (
-              <Icon
-                className={`h-7 w-7 shrink-0 ${TEXTO_TIPO[ev.tipo as TipoEvento]}`}
-                aria-hidden
-              />
-            );
-          })()}
+          <Icono
+            className={`h-7 w-7 shrink-0 ${TEXTO_TIPO[ev.tipo as TipoEvento]}`}
+            aria-hidden
+          />
           {ev.titulo}
         </h1>
         <p className="text-sm text-muted">
@@ -93,27 +90,34 @@ export default async function EventoDetallePage({
         )}
 
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <EditarEventoDialog
-            evento={{
-              id: ev.id,
-              tipo: ev.tipo,
-              titulo: ev.titulo,
-              canchaId: ev.canchaId,
-              rival: ev.rival,
-              esLocal: ev.esLocal,
-              inicio: ev.inicio,
-              fin: ev.fin,
-              notas: ev.notas,
-            }}
-            canchas={canchas}
-          />
           {!ev.cancelado && (
+            <EditarEventoDialog
+              evento={{
+                id: ev.id,
+                tipo: ev.tipo,
+                titulo: ev.titulo,
+                canchaId: ev.canchaId,
+                rival: ev.rival,
+                esLocal: ev.esLocal,
+                inicio: ev.inicio,
+                fin: ev.fin,
+                notas: ev.notas,
+              }}
+              canchas={canchas}
+            />
+          )}
+          {!ev.cancelado && !ev.conDatos && (
             <CancelarEventoButton
               eventoId={ev.id}
               familias={ev.convocados.length}
             />
           )}
         </div>
+        {!ev.cancelado && ev.conDatos && (
+          <p className="mt-2 text-xs text-muted">
+            No se puede cancelar: ya tiene resultado o asistencia registrados.
+          </p>
+        )}
       </div>
 
       {ev.cancelado && (
@@ -121,6 +125,7 @@ export default async function EventoDetallePage({
           <p className="text-sm font-semibold text-alerta">
             Este evento fue cancelado. Las familias fueron notificadas.
           </p>
+          <MarcasDescartadas eventoId={ev.id} />
         </Card>
       )}
 
@@ -188,11 +193,20 @@ export default async function EventoDetallePage({
               >
                 {c.nombre} {c.apellido}
                 {c.confirmacion === "CONFIRMADO" ? (
-                  <Badge tono="pitch">✓</Badge>
+                  <Badge tono="pitch">
+                    <Check className="h-3.5 w-3.5" aria-hidden />
+                    <span className="sr-only">confirmó</span>
+                  </Badge>
                 ) : c.confirmacion === "RECHAZADO" ? (
-                  <Badge tono="alerta">✗</Badge>
+                  <Badge tono="alerta">
+                    <X className="h-3.5 w-3.5" aria-hidden />
+                    <span className="sr-only">no asistirá</span>
+                  </Badge>
                 ) : (
-                  <Badge tono="oro">?</Badge>
+                  <Badge tono="oro">
+                    <CircleHelp className="h-3.5 w-3.5" aria-hidden />
+                    <span className="sr-only">sin responder</span>
+                  </Badge>
                 )}
               </span>
             ))}
@@ -200,7 +214,7 @@ export default async function EventoDetallePage({
         </Card>
       )}
 
-      {ev.convocados.length > 0 && (
+      {!ev.cancelado && ev.convocados.length > 0 && (
         <Card id="pasar-lista" className="scroll-mt-20">
           <h2 className="mb-3 text-lg font-bold">Pasar lista</h2>
           <PasarListaForm
@@ -215,7 +229,7 @@ export default async function EventoDetallePage({
         </Card>
       )}
 
-      {ev.tipo === "PARTIDO" && (
+      {!ev.cancelado && ev.tipo === "PARTIDO" && (
         <Card>
           <h2 className="mb-3 text-lg font-bold">Resultado</h2>
           {ev.resultadoLocal !== null && (
@@ -231,7 +245,7 @@ export default async function EventoDetallePage({
         </Card>
       )}
 
-      {ev.tipo === "PARTIDO" && ev.convocados.length > 0 && (
+      {!ev.cancelado && ev.tipo === "PARTIDO" && ev.convocados.length > 0 && (
         <Card className="overflow-x-auto">
           <h2 className="mb-1 text-lg font-bold">Estadística individual</h2>
           <p className="mb-3 text-xs text-muted">

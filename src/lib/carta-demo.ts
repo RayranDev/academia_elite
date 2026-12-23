@@ -1,5 +1,8 @@
 import { NIVELES, type PlayerCardData, type Nivel } from "@/types";
 
+/** El personaje de marca se llama siempre igual (GUIA-DE-MARCA.md §1). */
+const NOMBRE_PERSONAJE = "Matías García";
+
 /**
  * Datos demo para la carta de la landing (sin tocar la BD). El slider de la
  * demo en vivo interpola entre estos cuatro niveles para mostrar la progresión.
@@ -9,7 +12,7 @@ import { NIVELES, type PlayerCardData, type Nivel } from "@/types";
  */
 const NIVELES_DEMO: Record<Nivel, PlayerCardData> = {
   BRONCE: {
-    nombre: "Lucas García",
+    nombre: NOMBRE_PERSONAJE,
     posicion: "DEL",
     ovr: 58,
     nivel: "BRONCE",
@@ -19,7 +22,7 @@ const NIVELES_DEMO: Record<Nivel, PlayerCardData> = {
     dorsal: 9,
   },
   PLATA: {
-    nombre: "Lucas García",
+    nombre: NOMBRE_PERSONAJE,
     posicion: "DEL",
     ovr: 70,
     nivel: "PLATA",
@@ -29,7 +32,7 @@ const NIVELES_DEMO: Record<Nivel, PlayerCardData> = {
     dorsal: 9,
   },
   ORO: {
-    nombre: "Lucas García",
+    nombre: NOMBRE_PERSONAJE,
     posicion: "DEL",
     ovr: 80,
     nivel: "ORO",
@@ -39,7 +42,7 @@ const NIVELES_DEMO: Record<Nivel, PlayerCardData> = {
     dorsal: 9,
   },
   HEROE: {
-    nombre: "Lucas García",
+    nombre: NOMBRE_PERSONAJE,
     posicion: "DEL",
     ovr: 89,
     nivel: "HEROE",

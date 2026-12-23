@@ -6,7 +6,7 @@ import {
 import { ProgresoOvrSeccion } from "@/components/escuela/ProgresoOvrSeccion";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { colorNivel } from "@/lib/nivel";
+import { colorNivel, etiquetaNivel } from "@/lib/nivel";
 import { Trophy, Star } from "lucide-react";
 
 export const metadata = { title: "Ranking" };
@@ -51,11 +51,11 @@ export default async function RankingPage() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-subtle text-left text-muted">
-                  <th className="px-4 py-3 w-10 font-medium">#</th>
-                  <th className="px-4 py-3 font-medium">Jugador</th>
-                  <th className="px-4 py-3 font-medium">Categoría</th>
-                  <th className="px-4 py-3 text-center font-medium">Nivel</th>
-                  <th className="px-4 py-3 text-right font-medium">OVR</th>
+                  <th className="w-8 px-2 py-3 font-medium sm:w-10 sm:px-4">#</th>
+                  <th className="px-2 py-3 font-medium sm:px-4">Jugador</th>
+                  <th className="hidden px-4 py-3 font-medium sm:table-cell">Categoría</th>
+                  <th className="hidden px-4 py-3 text-center font-medium sm:table-cell">Nivel</th>
+                  <th className="px-2 py-3 text-right font-medium sm:px-4">OVR</th>
                 </tr>
               </thead>
               <tbody>
@@ -64,17 +64,24 @@ export default async function RankingPage() {
                     key={j.jugadorId}
                     className="border-b border-subtle last:border-0 hover:bg-surface-2"
                   >
-                    <td className="tabular px-4 py-3 text-muted">{idx + 1}</td>
-                    <td className="px-4 py-3 font-medium">
+                    <td className="tabular px-2 py-3 text-muted sm:px-4">{idx + 1}</td>
+                    <td className="px-2 py-3 font-medium sm:px-4">
                       {j.apellido}, {j.nombre}
-                    </td>
-                    <td className="px-4 py-3 text-muted">{j.categoriaNombre}</td>
-                    <td className="px-4 py-3 text-center">
-                      <span className={`${colorNivel(j.nivel)} font-semibold`}>
-                        {j.nivel === "HEROE" ? "Héroe" : j.nivel.charAt(0) + j.nivel.slice(1).toLowerCase()}
+                      {/* En celular, categoría y nivel bajan aquí: el OVR no puede quedar fuera. */}
+                      <span className="block text-xs font-normal text-muted sm:hidden">
+                        {j.categoriaNombre} ·{" "}
+                        <span className={`${colorNivel(j.nivel)} font-semibold`}>
+                          {etiquetaNivel(j.nivel)}
+                        </span>
                       </span>
                     </td>
-                    <td className="tabular px-4 py-3 text-right">
+                    <td className="hidden px-4 py-3 text-muted sm:table-cell">{j.categoriaNombre}</td>
+                    <td className="hidden px-4 py-3 text-center sm:table-cell">
+                      <span className={`${colorNivel(j.nivel)} font-semibold`}>
+                        {etiquetaNivel(j.nivel)}
+                      </span>
+                    </td>
+                    <td className="tabular px-2 py-3 text-right sm:px-4">
                       <span className={`${colorNivel(j.nivel)} font-semibold`}>{j.ovr}</span>
                     </td>
                   </tr>
@@ -103,10 +110,10 @@ export default async function RankingPage() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-subtle text-left text-muted">
-                  <th className="px-4 py-3 w-10 font-medium">#</th>
-                  <th className="px-4 py-3 font-medium">Jugador</th>
-                  <th className="px-4 py-3 text-right font-medium">Goles</th>
-                  <th className="px-4 py-3 text-right font-medium">Asistencias</th>
+                  <th className="w-8 px-2 py-3 font-medium sm:w-10 sm:px-4">#</th>
+                  <th className="px-2 py-3 font-medium sm:px-4">Jugador</th>
+                  <th className="px-2 py-3 text-right font-medium sm:px-4">Goles</th>
+                  <th className="px-2 py-3 text-right font-medium sm:px-4">Asistencias</th>
                 </tr>
               </thead>
               <tbody>
@@ -115,14 +122,14 @@ export default async function RankingPage() {
                     key={g.jugadorId}
                     className="border-b border-subtle last:border-0 hover:bg-surface-2"
                   >
-                    <td className="tabular px-4 py-3 text-muted">{idx + 1}</td>
-                    <td className="px-4 py-3 font-medium">
+                    <td className="tabular px-2 py-3 text-muted sm:px-4">{idx + 1}</td>
+                    <td className="px-2 py-3 font-medium sm:px-4">
                       {g.apellido}, {g.nombre}
                     </td>
-                    <td className="tabular px-4 py-3 text-right font-semibold text-pitch">
+                    <td className="tabular px-2 py-3 text-right font-semibold text-pitch sm:px-4">
                       {g.goles}
                     </td>
-                    <td className="tabular px-4 py-3 text-right text-muted">
+                    <td className="tabular px-2 py-3 text-right text-muted sm:px-4">
                       {g.asistencias}
                     </td>
                   </tr>

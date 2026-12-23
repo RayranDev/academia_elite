@@ -1,5 +1,5 @@
 import type { AuthContext } from "@/lib/auth/context";
-import { NotFoundError, ValidationError } from "@/lib/errors";
+import { EventoCanceladoError, NotFoundError, ValidationError } from "@/lib/errors";
 import { categoriasDelDt } from "@/services/dt-scope";
 import {
   obtenerEvento,
@@ -17,6 +17,7 @@ import {
 } from "@/repositories/evento.repository";
 import {
   esPeriodo,
+  periodoDe,
   puedeAvanzar,
   enJuego,
   aceptaGoles,
@@ -67,6 +68,8 @@ async function eventoDelDt(ctx: AuthContext, eventoId: string) {
   if (!evento || !categoriaIds.includes(evento.categoriaId)) {
     throw new NotFoundError("Evento no encontrado.");
   }
+  // Un evento cancelado no se corre: ni se abre el modo ni se guarda nada en él.
+  if (evento.cancelado) throw new EventoCanceladoError();
   return { evento, escuelaId, entrenadorId, categoriaIds };
 }
 
@@ -323,7 +326,9 @@ export async function cerrarSesion(
   input: { eventoId: string; notaSesion?: string },
 ): Promise<void> {
   const { evento, escuelaId } = await eventoDelDt(ctx, input.eventoId);
-  await cerrarSesionEvento(escuelaId, evento.id, input.notaSesion ?? null);
+  // Un doble toque o un reintento con mala señal no vuelve a avisar: solo
+  // difunde la llamada que de verdad cerró. Las demás responden igual con éxito.
+  const { count } = await cerrarSesionEvento(escuelaId, evento.id, input.notaSesion ?? null);
 
   // Cerrar la sesión de un partido lo da por terminado también en la línea de
   // períodos, aunque el DT no haya tocado "Finalizar" (el cierre manda).
@@ -336,7 +341,7 @@ export async function cerrarSesion(
 
   const hayResultado =
     evento.resultadoLocal !== null || evento.resultadoVisitante !== null;
-  if (evento.tipo === "PARTIDO" && hayResultado) {
+  if (count > 0 && evento.tipo === "PARTIDO" && hayResultado) {
     await publicarResultadoYNotificar(
       escuelaId,
       evento,
@@ -489,11 +494,6 @@ export async function registrarGolVivo(
     anotadorId: input.anotadorId,
     asistenteId: input.asistenteId,
   });
-}
-
-/** Lee el período guardado, cayendo a NO_INICIADO si el dato viniera raro. */
-function periodoDe(valor: string): Periodo {
-  return esPeriodo(valor) ? valor : "NO_INICIADO";
 }
 
 /**

@@ -7,6 +7,7 @@ import { CARGOS_STAFF, etiquetaCargoStaff } from "@/lib/validators/staff";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { EditarStaffModal } from "@/components/escuela/EditarStaffModal";
+import { MensajeAccion } from "@/components/ui/MensajeAccion";
 import type { StaffDTO } from "@/services/staff.service";
 
 const input =
@@ -17,15 +18,21 @@ export function StaffPanel({ staff }: { staff: StaffDTO[] }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [editando, setEditando] = useState<StaffDTO | null>(null);
+  const [exito, setExito] = useState<string | null>(null);
+  // Vive aquí y no en la fila: la fila eliminada desaparece.
+  const [borrado, setBorrado] = useState<string | null>(null);
 
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
     const fd = new FormData(form);
+    setExito(null);
+    setBorrado(null);
     startTransition(async () => {
       const res = await crearStaffAction(undefined, fd);
       if (res.ok) {
         setError(null);
+        setExito(`${String(fd.get("nombre")).trim()} se agregó al staff.`);
         form.reset();
         router.refresh();
       } else {
@@ -81,34 +88,40 @@ export function StaffPanel({ staff }: { staff: StaffDTO[] }) {
             </Button>
           </div>
         </form>
-        {error && (
-          <p className="mt-2 text-sm text-alerta" role="alert">{error}</p>
-        )}
+        <MensajeAccion exito={exito} error={error} className="mt-2" />
       </Card>
 
-      <Card className="overflow-x-auto p-0">
+      <Card className="p-0">
         <h2 className="p-4 text-lg font-bold">Staff</h2>
+        <MensajeAccion exito={borrado} reservarAltura={false} className="px-4 pb-2" />
         {staff.length === 0 ? (
           <p className="p-4 pt-0 text-sm text-muted">
             Sin integrantes cargados todavía.
           </p>
         ) : (
+          <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-subtle text-xs uppercase text-muted">
               <tr>
-                <th className="px-4 py-2">Cargo</th>
+                <th className="hidden px-4 py-2 sm:table-cell">Cargo</th>
                 <th className="px-4 py-2">Nombre</th>
-                <th className="px-4 py-2">Contacto</th>
+                <th className="hidden px-4 py-2 sm:table-cell">Contacto</th>
                 <th className="px-4 py-2"></th>
               </tr>
             </thead>
             <tbody>
               {staff.map((s) => (
                 <tr key={s.id} className="border-b border-subtle/50">
-                  <td className="px-4 py-2">{etiquetaCargoStaff(s.cargo)}</td>
-                  <td className="px-4 py-2">{s.nombre}</td>
-                  <td className="px-4 py-2 text-muted">
-                    {s.telefono ?? s.email ? (
+                  <td className="hidden px-4 py-2 sm:table-cell">{etiquetaCargoStaff(s.cargo)}</td>
+                  <td className="px-4 py-2">
+                    {s.nombre}
+                    {/* En celular, cargo y contacto bajan aquí: las acciones no pueden quedar fuera. */}
+                    <span className="block break-all text-xs text-muted sm:hidden">
+                      {[etiquetaCargoStaff(s.cargo), s.telefono, s.email].filter(Boolean).join(" · ")}
+                    </span>
+                  </td>
+                  <td className="hidden px-4 py-2 text-muted sm:table-cell">
+                    {s.telefono || s.email ? (
                       <span>
                         {s.telefono}
                         {s.telefono && s.email ? " · " : ""}
@@ -127,13 +140,21 @@ export function StaffPanel({ staff }: { staff: StaffDTO[] }) {
                       >
                         Editar
                       </button>
-                      <Eliminar staffId={s.id} nombre={s.nombre} />
+                      <Eliminar
+                        staffId={s.id}
+                        nombre={s.nombre}
+                        alEliminar={() => {
+                          setExito(null);
+                          setBorrado(`${s.nombre} se eliminó del staff.`);
+                        }}
+                      />
                     </div>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </Card>
 
@@ -142,7 +163,12 @@ export function StaffPanel({ staff }: { staff: StaffDTO[] }) {
           staff={editando}
           onClose={(cambio) => {
             setEditando(null);
-            if (cambio) router.refresh();
+            if (cambio) {
+              setError(null);
+              setBorrado(null);
+              setExito("Cambios guardados.");
+              router.refresh();
+            }
           }}
         />
       )}
@@ -151,7 +177,15 @@ export function StaffPanel({ staff }: { staff: StaffDTO[] }) {
 }
 
 /** Borrado físico (sin baja lógica): confirmación simple antes de eliminar. */
-function Eliminar({ staffId, nombre }: { staffId: string; nombre: string }) {
+function Eliminar({
+  staffId,
+  nombre,
+  alEliminar,
+}: {
+  staffId: string;
+  nombre: string;
+  alEliminar: () => void;
+}) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -169,6 +203,7 @@ function Eliminar({ staffId, nombre }: { staffId: string; nombre: string }) {
             const res = await eliminarStaffAction(undefined, fd);
             if (res.ok) {
               setError(null);
+              alEliminar();
               router.refresh();
             } else {
               setError(res.error);

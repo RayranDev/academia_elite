@@ -1,3 +1,5 @@
+import { MENSAJE_EVENTO_CANCELADO } from "@/lib/eventos/estado";
+
 // Errores de dominio (Capa 3). La Capa 2 los mapea a HTTP / estado de formulario.
 // Nunca exponen detalles internos ni mensajes de Prisma al cliente.
 
@@ -33,6 +35,13 @@ export class UnauthorizedError extends DomainError {
 export class ValidationError extends DomainError {
   constructor(message = "Datos inválidos.") {
     super(message);
+  }
+}
+
+/** Se intentó escribir o correr un evento cancelado. */
+export class EventoCanceladoError extends ValidationError {
+  constructor() {
+    super(MENSAJE_EVENTO_CANCELADO);
   }
 }
 

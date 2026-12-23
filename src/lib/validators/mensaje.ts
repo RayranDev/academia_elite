@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { finDeDiaEscuela } from "@/lib/fecha-calendario";
 import { textoSeguro } from "@/lib/validators/sanitizar";
 
 const cuerpo = textoSeguro({ min: 1, max: 2000, error: "Escribe un mensaje." });
@@ -21,11 +22,12 @@ export const anuncioSchema = z.object({
   visibleJugador: z.coerce.boolean().optional(),
   fijado: z.coerce.boolean().optional(),
   // Caducidad opcional: fecha "yyyy-MM-dd". Vacío = no vence. Se toma hasta el
-  // FIN de ese día (23:59:59) para que el día elegido siga siendo visible.
+  // FIN de ese día EN LA ESCUELA (no en la zona del servidor, que en Vercel es
+  // UTC y cortaba el anuncio a las 19:00 de Colombia).
   caducaEn: z
     .string()
     .trim()
-    .transform((v) => (v.length > 0 ? new Date(`${v}T23:59:59`) : null))
+    .transform((v) => (v.length > 0 ? finDeDiaEscuela(v) : null))
     .nullish()
     .refine((d) => d == null || !Number.isNaN(d.getTime()), {
       error: "Fecha de caducidad inválida.",

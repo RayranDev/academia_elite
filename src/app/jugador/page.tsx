@@ -18,6 +18,7 @@ import { UpcomingList } from "@/components/calendar/UpcomingList";
 import { FechaLocal } from "@/components/ui/FechaLocal";
 import { NoticiasList } from "@/components/jugador/NoticiasList";
 import { Card } from "@/components/ui/Card";
+import { plural } from "@/lib/plural";
 
 /** Aviso de un segundo vínculo sin confirmar: solo el código que escribió la cuenta. */
 function AvisoVinculoEnEspera({ codigos }: { codigos: string[] }) {
@@ -83,7 +84,9 @@ export default async function JugadorHubPage() {
       <div className="grid gap-6 lg:grid-cols-[auto_1fr]">
         {hub.card && (
           <div className="space-y-2">
-            <HubHero card={hub.card} />
+            {/* `key`: al cambiar de hijo la carta se monta de nuevo, sin heredar
+                la exportación ni las imágenes del anterior. */}
+            <HubHero key={hub.jugadorId} card={hub.card} />
             {hub.sinEvaluacion && (
               <p className="max-w-72 rounded-lg border border-bronce/40 bg-bronce/10 px-3 py-2 text-center text-xs text-muted">
                 <span className="font-semibold text-bronce">Carta inicial</span> ·
@@ -147,16 +150,16 @@ export default async function JugadorHubPage() {
           </dl>
           {hub.resumenPartidos.ultimos.length > 0 && (
             <ul className="mt-4 space-y-2">
-              {hub.resumenPartidos.ultimos.map((p, i) => (
+              {hub.resumenPartidos.ultimos.map((p) => (
                 <li
-                  key={i}
-                  className="flex items-center justify-between border-b border-subtle pb-2 text-sm last:border-0"
+                  key={`${p.inicio}-${p.titulo}`}
+                  className="flex items-center justify-between gap-3 border-b border-subtle pb-2 text-sm last:border-0"
                 >
                   <span>
                     {p.titulo}
                     {p.rival ? <span className="text-muted"> · {p.rival}</span> : null}
                   </span>
-                  <span className="text-muted">
+                  <span className="shrink-0 text-right text-muted">
                     {p.goles}G · {p.asistencias}A ·{" "}
                     <FechaLocal iso={p.inicio} formato="d MMM yyyy" />
                   </span>
@@ -188,9 +191,9 @@ export default async function JugadorHubPage() {
 
 function ResumenStat({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-lg bg-surface-2 py-2">
-      <dd className="text-2xl font-bold tabular">{value}</dd>
+    <div className="flex flex-col-reverse rounded-lg bg-surface-2 py-2">
       <dt className="text-xs uppercase tracking-wide text-muted">{label}</dt>
+      <dd className="text-2xl font-bold tabular">{value}</dd>
     </div>
   );
 }
@@ -212,9 +215,9 @@ function CrecimientoTile({
       <p className="mt-2 text-sm text-muted">
         Últimos 30 días:{" "}
         <span className="font-bold text-foreground">{asistencias.entrenos}</span>{" "}
-        entrenamientos y{" "}
+        {plural(asistencias.entrenos, "entrenamiento", "entrenamientos")} y{" "}
         <span className="font-bold text-foreground">{asistencias.partidos}</span>{" "}
-        partidos.
+        {plural(asistencias.partidos, "partido", "partidos")}.
       </p>
       <p className="mt-1 text-sm">
         Llevas{" "}

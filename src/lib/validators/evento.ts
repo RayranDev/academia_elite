@@ -48,6 +48,11 @@ export const resultadoSchema = z.object({
   resultadoVisitante: z.coerce.number().int().min(0).max(99),
 });
 
+/** Acciones que solo reciben el evento (o lo leen aparte del resto del formulario). */
+export const eventoIdSchema = z.object({
+  eventoId: z.string({ error: "Evento inválido." }).min(1, { error: "Evento inválido." }),
+});
+
 /** Lista de asistencia del detalle del evento (ver `leerRegistrosAsistencia`). */
 export const pasarListaSchema = z.object({
   eventoId: z.string().min(1, { error: "Evento inválido." }),
@@ -83,7 +88,9 @@ export type EditarEventoInput = z.infer<typeof editarEventoSchema>;
 
 /** Estadística individual de un jugador en un partido. */
 export const estadisticaSchema = z.object({
-  titular: z.coerce.boolean().optional().default(false),
+  // Sin valor por defecto a propósito: `undefined` es "este formulario no sabe
+  // quién fue titular" y conserva lo guardado; `false` es "lo desmarcó".
+  titular: z.boolean().optional(),
   goles: z.coerce.number().int().min(0).max(99).default(0),
   asistencias: z.coerce.number().int().min(0).max(99).default(0),
   amarillas: z.coerce.number().int().min(0).max(2).default(0),

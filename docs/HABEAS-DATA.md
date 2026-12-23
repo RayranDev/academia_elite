@@ -19,7 +19,7 @@
 - **Domicilio:** [DIRECCIÓN], [CIUDAD], Colombia
 - **Correo para protección de datos:** [protecciondedatos@dominio.com]
 - **Teléfono:** [TELÉFONO]
-- **Sitio web:** academia-elite.app
+- **Sitio web:** academiaelite.co
 - **Encargado(s) del Tratamiento:** proveedores de hosting/infraestructura y
   servicios técnicos que tratan datos por cuenta del Responsable (ver §12).
 
@@ -353,7 +353,7 @@ canales habituales.
 > «Autorizo de manera previa, expresa e informada a **[RAZÓN SOCIAL]** para tratar
 > mis datos personales y, en mi calidad de representante legal, los de mi hijo(a)
 > menor de edad, con las finalidades descritas en la Política de Tratamiento de
-> Datos disponible en academia-elite.app. Declaro que se me informó sobre mis
+> Datos disponible en academiaelite.co. Declaro que se me informó sobre mis
 > derechos como Titular (conocer, actualizar, rectificar, revocar y suprimir) y el
 > canal para ejercerlos. La autorización para el uso de **fotografías** del menor
 > es **opcional** y la puedo otorgar o revocar en cualquier momento desde la

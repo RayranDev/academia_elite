@@ -5,6 +5,7 @@ import { ESTADOS_PAGO } from "@/lib/validators/pago";
 import { BandejaPagos } from "@/components/escuela/BandejaPagos";
 import { DatosPagoForm } from "@/components/escuela/DatosPagoForm";
 import { RegistrarPagoEscuelaForm } from "@/components/escuela/RegistrarPagoEscuelaForm";
+import { enteroPositivo, opcionValida } from "@/lib/parametros-url";
 
 /**
  * Bandeja de validación de pagos. `REPORTADO` es la cola de trabajo real de la
@@ -18,8 +19,8 @@ export default async function PagosPage({
 }) {
   const ctx = await requireAuthContext();
   const { estado: estadoParam, page: pageStr } = await searchParams;
-  const estado = (ESTADOS_PAGO as readonly string[]).find((e) => e === estadoParam);
-  const page = pageStr ? Math.max(1, parseInt(pageStr, 10) || 1) : 1;
+  const estado = opcionValida(estadoParam, ESTADOS_PAGO);
+  const page = enteroPositivo(pageStr);
 
   const [pagos, jugadoresRes, datosPago] = await Promise.all([
     listarPagosEscuela(ctx, { estado, page, limit: 20 }),
@@ -34,7 +35,7 @@ export default async function PagosPage({
 
   return (
     <div className="space-y-4">
-      <h1 className="text-3xl font-black italic uppercase">Pagos</h1>
+      <h1 className="text-3xl font-display italic uppercase">Pagos</h1>
       <p className="max-w-2xl text-sm text-muted">
         Los pagos que las familias reportan quedan aquí <strong>en revisión</strong>{" "}
         hasta que los apruebes o rechaces. Lo que cobras directo (efectivo en la

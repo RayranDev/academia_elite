@@ -1,5 +1,4 @@
 import ExcelJS from "exceljs";
-import { format } from "date-fns";
 
 /**
  * Lectura/escritura de Excel (.xlsx) con exceljs, en servidor. Se usa para la
@@ -10,7 +9,9 @@ import { format } from "date-fns";
 /** Convierte el valor de una celda a texto plano (fechas → AAAA-MM-DD). */
 function celdaTexto(v: ExcelJS.CellValue): string {
   if (v === null || v === undefined) return "";
-  if (v instanceof Date) return format(v, "yyyy-MM-dd");
+  // Excel guarda un día como medianoche UTC: leerlo con la zona del proceso lo
+  // corre un día atrás en Colombia.
+  if (v instanceof Date) return v.toISOString().slice(0, 10);
   if (typeof v === "object") {
     const o = v as unknown as Record<string, unknown>;
     if (typeof o.text === "string") return o.text.trim();

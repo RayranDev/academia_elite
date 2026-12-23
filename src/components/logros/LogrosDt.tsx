@@ -6,6 +6,7 @@ import { Medal } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { FechaCalendario } from "@/components/ui/FechaCalendario";
 import { LogroFormModal } from "@/components/logros/LogroFormModal";
 import { LogroVentanaModal } from "@/components/logros/LogroVentanaModal";
 import {
@@ -15,6 +16,7 @@ import {
 import { crearLogroDtAction } from "@/actions/logro.actions";
 import { POSICIONES } from "@/types";
 import type { LogroCatalogoDTO } from "@/services/logro.service";
+import { contar } from "@/lib/plural";
 
 const input =
   "rounded-lg border border-subtle bg-surface-2 px-3 py-2 text-sm outline-none focus:border-brand";
@@ -61,7 +63,7 @@ export function LogrosDt({
             <option key={p} value={p}>{p}</option>
           ))}
         </select>
-        <span className="text-xs text-muted">{filtrados.length} logros</span>
+        <span className="text-xs text-muted">{contar(filtrados.length, "logro", "logros")}</span>
         <div className="ml-auto">
           <Button onClick={() => setModal({ tipo: "crear" })}>+ Logro propio</Button>
         </div>
@@ -81,7 +83,8 @@ export function LogrosDt({
                 <p className="text-xs text-muted">{l.descripcion}</p>
                 {(l.desde || l.hasta) && (
                   <p className="mt-0.5 text-xs text-info">
-                    Ventana: {l.desde ? l.desde.slice(0, 10) : "…"} → {l.hasta ? l.hasta.slice(0, 10) : "…"}
+                    Ventana: {l.desde ? <FechaCalendario iso={l.desde} /> : "…"} →{" "}
+                    {l.hasta ? <FechaCalendario iso={l.hasta} /> : "…"}
                   </p>
                 )}
               </div>

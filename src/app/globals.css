@@ -148,18 +148,20 @@ html[data-tema="light"] {
   }
 }
 
-/* Nombres de nivel sobre fondo claro: los colores de las cartas no alcanzan el
-   contraste como texto (la plata es casi invisible). Solo para etiquetas. */
-html[data-tema="light"] .etiqueta-nivel.text-bronce {
+/* Colores de nivel como TEXTO sobre fondo claro: los de las cartas no alcanzan
+   el contraste (la plata es casi invisible). Vale para todo `text-<nivel>`; los
+   rellenos, bordes y las cartas conservan su color. Sobre un fondo oscuro fijo
+   usa `text-[color:var(--color-oro)]`. */
+html[data-tema="light"] .text-bronce {
   color: #7a5c2b;
 }
-html[data-tema="light"] .etiqueta-nivel.text-plata {
+html[data-tema="light"] .text-plata {
   color: #4b5a70;
 }
-html[data-tema="light"] .etiqueta-nivel.text-oro {
+html[data-tema="light"] .text-oro {
   color: #7d5a00;
 }
-html[data-tema="light"] .etiqueta-nivel.text-heroe {
+html[data-tema="light"] .text-heroe {
   color: #6d28d9;
 }
 

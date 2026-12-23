@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { requireAuthContext } from "@/lib/auth/session";
 import { obtenerSesionDt } from "@/services/sesion.service";
-import { DomainError } from "@/lib/errors";
+import { DomainError, EventoCanceladoError } from "@/lib/errors";
 import { ModoSesion } from "@/components/dt/sesion/ModoSesion";
 
 export const metadata = { title: "Sesión — Academia Élite" };
@@ -28,6 +28,8 @@ export default async function SesionPage({
   try {
     sesion = await obtenerSesionDt(ctx, id);
   } catch (e) {
+    // El detalle ya muestra que se canceló; "no encontrado" confundiría.
+    if (e instanceof EventoCanceladoError) redirect(`/dt/eventos/${id}`);
     if (e instanceof DomainError) notFound();
     throw e;
   }

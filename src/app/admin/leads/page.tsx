@@ -9,7 +9,8 @@ import {
   EstadoLeadBadge,
   LABEL_ESTADO_LEAD,
 } from "@/components/admin/EstadoLeadBadge";
-import { ESTADOS_LEAD, type EstadoLead } from "@/types";
+import { ESTADOS_LEAD } from "@/types";
+import { enteroPositivo, opcionValida } from "@/lib/parametros-url";
 
 export default async function LeadsPage({
   searchParams,
@@ -18,10 +19,8 @@ export default async function LeadsPage({
 }) {
   const ctx = await requireAuthContext();
   const { estado, page: pageStr, q } = await searchParams;
-  const page = pageStr ? Math.max(1, parseInt(pageStr, 10)) : 1;
-  const filtro = ESTADOS_LEAD.includes(estado as EstadoLead)
-    ? (estado as EstadoLead)
-    : undefined;
+  const page = enteroPositivo(pageStr);
+  const filtro = opcionValida(estado, ESTADOS_LEAD);
 
   const res = await listarLeads(ctx, { page, limit: 10, search: q, estado: filtro });
 
@@ -31,7 +30,7 @@ export default async function LeadsPage({
 
   return (
     <div className="space-y-4">
-      <h1 className="text-3xl font-black italic uppercase">Leads</h1>
+      <h1 className="text-3xl font-display italic uppercase">Leads</h1>
 
       <div className="flex flex-wrap items-center justify-between gap-3 bg-surface-2 p-3 rounded-xl border border-subtle">
         <form method="GET" action="/admin/leads" className="flex items-center gap-2 max-w-sm w-full">
@@ -76,7 +75,7 @@ export default async function LeadsPage({
       <Card className="overflow-x-auto p-0">
         {res.items.length === 0 ? (
           <p className="p-6 text-sm text-muted">
-            {q 
+            {q
               ? "No se encontraron leads con ese criterio de búsqueda."
               : `No hay leads${filtro ? " en este estado" : " todavía"}.`}
           </p>

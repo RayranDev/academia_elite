@@ -11,6 +11,7 @@ import { ResetPasswordButton } from "@/components/gestion/ResetPasswordButton";
 import { resetPasswordUsuarioAction } from "@/actions/gestion.actions";
 import { Paginacion } from "@/components/ui/Paginacion";
 import { ROLES } from "@/types";
+import { TAMANOS_PAGINA } from "@/lib/parametros-url";
 import type { UsuarioAdminDTO } from "@/services/admin-usuarios.service";
 
 const input =
@@ -18,7 +19,7 @@ const input =
 
 interface UsuariosGestionProps {
   usuarios: UsuarioAdminDTO[];
-  schools: { id: string; nombre: string }[];
+  escuelas: { id: string; nombre: string }[];
   page: number;
   totalPages: number;
   totalItems: number;
@@ -27,7 +28,7 @@ interface UsuariosGestionProps {
 
 export function UsuariosGestion({
   usuarios,
-  schools,
+  escuelas,
   page,
   totalPages,
   totalItems,
@@ -40,21 +41,21 @@ export function UsuariosGestion({
   const [q, setQ] = useState(searchParams.get("q") ?? "");
   const [rol, setRol] = useState(searchParams.get("rol") ?? "");
   const [escuelaId, setEscuelaId] = useState(searchParams.get("escuelaId") ?? "");
-  const [limitVal, setLimitVal] = useState(searchParams.get("limit") ?? String(limit));
+  const [limitVal, setLimitVal] = useState(String(limit));
   const [editando, setEditando] = useState<UsuarioAdminDTO | null>(null);
 
   const SIN_ESCUELA = "__sin__";
 
-  // Sync state with URL search parameters
+  // Sincroniza los filtros con los parámetros de la URL.
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setQ(searchParams.get("q") ?? "");
     setRol(searchParams.get("rol") ?? "");
     setEscuelaId(searchParams.get("escuelaId") ?? "");
-    setLimitVal(searchParams.get("limit") ?? String(limit));
+    setLimitVal(String(limit));
   }, [searchParams, limit]);
 
-  // Debounce for query search. Depende de `searchParams` para leer el resto de
+  // Espera a que termine de escribir antes de buscar. Depende de `searchParams` para leer el resto de
   // los filtros vigentes, pero SOLO debe navegar cuando `q` cambió de verdad:
   // si no, cualquier otro cambio de searchParams (ej. click en "página 2" de
   // Paginacion) reprograma este timer y, a los 350ms, pisa la página con "1".
@@ -83,7 +84,7 @@ export function UsuariosGestion({
     } else {
       params.delete(key);
     }
-    params.set("page", "1"); // reset page to 1
+    params.set("page", "1"); // vuelve a la primera página
     router.push(`${pathname}?${params.toString()}`);
 
     if (key === "rol") setRol(value);
@@ -129,7 +130,7 @@ export function UsuariosGestion({
           aria-label="Filtrar por escuela"
         >
           <option value="">Todas las escuelas</option>
-          {schools.map((s) => (
+          {escuelas.map((s) => (
             <option key={s.id} value={s.id}>{s.nombre}</option>
           ))}
           <option value={SIN_ESCUELA}>Sin escuela</option>
@@ -144,9 +145,9 @@ export function UsuariosGestion({
             className={input}
             aria-label="Cantidad de elementos por página"
           >
-            <option value="10">10</option>
-            <option value="50">50</option>
-            <option value="100">100</option>
+            {TAMANOS_PAGINA.map((n) => (
+              <option key={n} value={n}>{n}</option>
+            ))}
           </select>
         </div>
       </div>

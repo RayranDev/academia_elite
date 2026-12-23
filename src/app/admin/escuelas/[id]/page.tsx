@@ -12,6 +12,7 @@ import { AltaJugadorDialog } from "@/components/jugadores/AltaJugadorDialog";
 import { ImportarEvaluacionesDialog } from "@/components/dt/ImportarEvaluacionesDialog";
 import { EntrarSoporteDialog } from "@/components/admin/EntrarSoporteDialog";
 import { Card } from "@/components/ui/Card";
+import { enteroPositivo } from "@/lib/parametros-url";
 
 export default async function EscuelaDetalleAdminPage({
   params,
@@ -22,7 +23,7 @@ export default async function EscuelaDetalleAdminPage({
 }) {
   const { id } = await params;
   const { page: pageStr, q, categoriaId, estado } = await searchParams;
-  const page = pageStr ? Math.max(1, parseInt(pageStr, 10)) : 1;
+  const page = enteroPositivo(pageStr);
   const ctx = await requireAuthContext();
   // El detalle de un tenant (roster de menores) solo se ve con una sesión de
   // soporte activa para esta escuela. La ficha institucional sí es accesible

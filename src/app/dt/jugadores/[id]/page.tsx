@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { FechaLocal } from "@/components/ui/FechaLocal";
 import { FechaCalendario } from "@/components/ui/FechaCalendario";
+import { etiquetaNivel } from "@/lib/nivel";
 import { aptoVencido } from "@/lib/fecha-calendario";
 import { ETIQUETA_TIPO } from "@/components/calendar/tipos";
 import { ObjetivoForm } from "@/components/dt/ObjetivoForm";
@@ -59,7 +60,7 @@ export default async function JugadorDetallePage({
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-black italic uppercase">
+          <h1 className="text-3xl font-display italic uppercase">
             {detalle.nombre} {detalle.apellido}
           </h1>
           <p className="text-sm text-muted">
@@ -122,16 +123,16 @@ export default async function JugadorDetallePage({
               {detalle.historial
                 .slice()
                 .reverse()
-                .map((h, i) => (
+                .map((h) => (
                   <li
-                    key={i}
+                    key={h.fecha}
                     className="flex items-center justify-between border-b border-subtle pb-2"
                   >
                     <span className="text-muted">
                       <FechaLocal iso={h.fecha} />
                     </span>
                     <span className="flex items-center gap-2">
-                      <Badge tono="info">{h.nivel}</Badge>
+                      <Badge tono="info">{etiquetaNivel(h.nivel)}</Badge>
                       <span className="font-black tabular">OVR {h.ovr}</span>
                     </span>
                   </li>
@@ -176,8 +177,8 @@ export default async function JugadorDetallePage({
           </p>
         ) : (
           <ul className="space-y-3">
-            {observaciones.map((o, i) => (
-              <li key={i} className="rounded-lg border border-subtle bg-surface-2 p-3">
+            {observaciones.map((o) => (
+              <li key={o.fecha} className="rounded-lg border border-subtle bg-surface-2 p-3">
                 <p className="whitespace-pre-wrap text-sm">{o.texto}</p>
                 <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted">
                   {o.visiblePadre ? (

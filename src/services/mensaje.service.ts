@@ -262,6 +262,8 @@ export interface AnuncioDTO {
   fijado: boolean;
   /** Vencimiento (ISO) o null si no vence. */
   caducaEn: string | null;
+  /** Ya venció. Se decide en el servidor: con el reloj del navegador podría diferir al hidratar. */
+  caducado: boolean;
   createdAt: string;
 }
 
@@ -313,6 +315,7 @@ export async function listarAnuncios(ctx: AuthContext): Promise<AnuncioDTO[]> {
   const nombres = new Map(
     (autorIds.length ? await nombresDeUsuarios(autorIds) : []).map((u) => [u.id, u.nombre]),
   );
+  const ahora = new Date();
   return rows.map((a) => ({
     id: a.id,
     categoriaId: a.categoriaId,
@@ -323,6 +326,7 @@ export async function listarAnuncios(ctx: AuthContext): Promise<AnuncioDTO[]> {
     visibleJugador: a.visibleJugador,
     fijado: a.fijado,
     caducaEn: a.caducaEn?.toISOString() ?? null,
+    caducado: a.caducaEn != null && a.caducaEn <= ahora,
     createdAt: a.createdAt.toISOString(),
   }));
 }

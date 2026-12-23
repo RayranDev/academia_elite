@@ -1,4 +1,6 @@
 import { db } from "@/lib/db";
+import type { Periodo } from "@/lib/partido/periodos";
+import type { Confirmacion, TipoEvento } from "@/types";
 
 // Repositorio de eventos (Capa 4). Firma con escuelaId (multi-tenant).
 
@@ -6,7 +8,7 @@ export function crearEvento(
   escuelaId: string,
   data: {
     categoriaId: string;
-    tipo: string;
+    tipo: TipoEvento;
     titulo: string;
     canchaId?: string | null;
     rival?: string | null;
@@ -69,9 +71,22 @@ export function editarEvento(
   return db.evento.updateMany({ where: { id, escuelaId }, data });
 }
 
+/**
+ * Cancela solo si el evento no tiene nada registrado: la condición viaja en el
+ * mismo update, así no se cancela con datos cargados entre la lectura y la
+ * escritura. `count: 0` = no se canceló.
+ */
 export function cancelarEvento(escuelaId: string, id: string) {
   return db.evento.updateMany({
-    where: { id, escuelaId },
+    where: {
+      id,
+      escuelaId,
+      cancelado: false,
+      resultadoLocal: null,
+      resultadoVisitante: null,
+      asistencias: { none: {} },
+      estadisticas: { none: {} },
+    },
     data: { cancelado: true },
   });
 }
@@ -82,7 +97,8 @@ export async function registrarEstadisticas(
   eventoId: string,
   registros: {
     jugadorId: string;
-    titular: boolean;
+    /** `undefined` conserva lo guardado (y es `false` en una fila nueva). */
+    titular?: boolean;
     goles: number;
     asistencias: number;
     amarillas: number;
@@ -90,15 +106,17 @@ export async function registrarEstadisticas(
     azul: boolean;
   }[],
 ) {
-  for (const r of registros) {
-    const { jugadorId, ...stats } = r;
-    // tenant-global: upsert por clave única evento+jugador; evento ya tenant-scoped en el service
-    await db.estadisticaPartido.upsert({
-      where: { eventoId_jugadorId: { eventoId, jugadorId } },
-      update: stats,
-      create: { escuelaId, eventoId, jugadorId, ...stats },
-    });
-  }
+  // En una transacción: o entra la tabla completa o no entra nada.
+  await db.$transaction(
+    registros.map(({ jugadorId, ...stats }) =>
+      // tenant-global: upsert por clave única evento+jugador; evento ya tenant-scoped en el service
+      db.estadisticaPartido.upsert({
+        where: { eventoId_jugadorId: { eventoId, jugadorId } },
+        update: stats,
+        create: { escuelaId, eventoId, jugadorId, ...stats },
+      }),
+    ),
+  );
 }
 
 export function listarEventosCategorias(
@@ -235,7 +253,7 @@ export function listarEventosPaginado(
 export function actualizarConfirmacion(
   eventoId: string,
   jugadorId: string,
-  confirmacion: string,
+  confirmacion: Confirmacion,
 ) {
   return db.jugadorConvocado.update({
     where: { eventoId_jugadorId: { eventoId, jugadorId } },
@@ -254,23 +272,25 @@ export async function registrarAsistencias(
   eventoId: string,
   registros: { jugadorId: string; presente: boolean }[],
 ) {
-  // upsert por (eventoId, jugadorId)
-  for (const r of registros) {
-    // tenant-global: upsert por clave única evento+jugador; evento ya tenant-scoped en el service
-    await db.asistencia.upsert({
-      where: { eventoId_jugadorId: { eventoId, jugadorId: r.jugadorId } },
-      // `marcadoAt` permite descartar después una marca vieja que llegue tarde
-      // desde un teléfono sin señal.
-      update: { presente: r.presente, marcadoAt: new Date() },
-      create: {
-        escuelaId,
-        eventoId,
-        jugadorId: r.jugadorId,
-        presente: r.presente,
-        marcadoAt: new Date(),
-      },
-    });
-  }
+  // upsert por (eventoId, jugadorId), todo o nada
+  await db.$transaction(
+    registros.map((r) =>
+      // tenant-global: upsert por clave única evento+jugador; evento ya tenant-scoped en el service
+      db.asistencia.upsert({
+        where: { eventoId_jugadorId: { eventoId, jugadorId: r.jugadorId } },
+        // `marcadoAt` permite descartar después una marca vieja que llegue tarde
+        // desde un teléfono sin señal.
+        update: { presente: r.presente, marcadoAt: new Date() },
+        create: {
+          escuelaId,
+          eventoId,
+          jugadorId: r.jugadorId,
+          presente: r.presente,
+          marcadoAt: new Date(),
+        },
+      }),
+    ),
+  );
 }
 
 export function cargarResultado(
@@ -356,14 +376,17 @@ export async function reprogramarEventoAAhora(
   });
 }
 
-/** Cierra la sesión y guarda la nota general del paso de cierre. */
+/**
+ * Cierra la sesión y guarda la nota general del paso de cierre, SOLO si seguía
+ * abierta. Devuelve las filas tocadas (0 = ya estaba cerrada).
+ */
 export async function cerrarSesionEvento(
   escuelaId: string,
   eventoId: string,
   notaSesion: string | null,
 ) {
   return db.evento.updateMany({
-    where: { id: eventoId, escuelaId },
+    where: { id: eventoId, escuelaId, sesionCerradaAt: null },
     data: { sesionCerradaAt: new Date(), notaSesion },
   });
 }
@@ -456,7 +479,7 @@ async function sumarStat(
 export async function avanzarPeriodoEvento(
   escuelaId: string,
   eventoId: string,
-  datos: { periodo: string; periodoIniciadoAt: Date | null },
+  datos: { periodo: Periodo; periodoIniciadoAt: Date | null },
 ): Promise<void> {
   await db.evento.updateMany({
     where: { id: eventoId, escuelaId },
@@ -528,7 +551,9 @@ export function proximosEventosDeCategoria(
   limite = 5,
 ) {
   return db.evento.findMany({
-    where: { escuelaId, categoriaId, inicio: { gte: new Date() } },
+    // Un cancelado no es "lo próximo": la familia lo ve marcado en el calendario,
+    // el listado y el detalle.
+    where: { escuelaId, categoriaId, cancelado: false, inicio: { gte: new Date() } },
     include: {
       convocados: { where: { jugadorId } },
       cancha: { select: { nombre: true } },
@@ -547,6 +572,7 @@ export function ultimoPartidoDeCategoria(
       escuelaId,
       categoriaId,
       tipo: "PARTIDO",
+      cancelado: false,
       inicio: { lt: new Date() },
       resultadoLocal: { not: null },
     },

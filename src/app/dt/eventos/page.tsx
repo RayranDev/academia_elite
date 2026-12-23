@@ -1,7 +1,9 @@
 import { requireAuthContext } from "@/lib/auth/session";
 import { listarEventosDt } from "@/services/evento.service";
 import { EventosListado } from "@/components/eventos/EventosListado";
-import type { EstadoEvento, TipoEvento } from "@/types";
+import { ESTADOS_EVENTO, TIPOS_EVENTO } from "@/types";
+import { enteroPositivo, opcionValida } from "@/lib/parametros-url";
+import { rangoDeFiltro } from "@/lib/fecha-calendario";
 
 interface PageProps {
   searchParams: Promise<{
@@ -18,11 +20,10 @@ export default async function EventosDtPage({ searchParams }: PageProps) {
   const params = await searchParams;
 
   const res = await listarEventosDt(ctx, {
-    tipo: (params.tipo as TipoEvento) || undefined,
-    estado: (params.estado as EstadoEvento) || undefined,
-    desde: params.desde ? new Date(params.desde) : undefined,
-    hasta: params.hasta ? new Date(`${params.hasta}T23:59:59`) : undefined,
-    page: Math.max(1, parseInt(params.page || "1", 10)),
+    tipo: opcionValida(params.tipo, TIPOS_EVENTO),
+    estado: opcionValida(params.estado, ESTADOS_EVENTO),
+    ...rangoDeFiltro(params.desde, params.hasta),
+    page: enteroPositivo(params.page),
   });
 
   return (

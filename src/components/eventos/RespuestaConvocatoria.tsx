@@ -89,7 +89,7 @@ export function RespuestaConvocatoria({
       ? variante === "grande"
         ? "Cambiar: confirmar asistencia"
         : "Cambiar: confirmar"
-      : "Cambiar: no asistiré";
+      : "Cambiar: no asistirá";
   const claseCambiar =
     "text-xs font-medium text-muted underline hover:text-foreground";
 

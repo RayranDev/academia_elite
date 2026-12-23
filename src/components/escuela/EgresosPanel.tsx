@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   registrarEgresoAction,
@@ -13,9 +13,10 @@ import {
 import { MEDIOS_PAGO, etiquetaMedioPago } from "@/lib/validators/membresia";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
-import { FechaLocal } from "@/components/ui/FechaLocal";
+import { FechaCalendario } from "@/components/ui/FechaCalendario";
+import { MensajeAccion } from "@/components/ui/MensajeAccion";
+import { useEnvioAccion } from "@/components/ui/useEnvioAccion";
 import { formatearMonto } from "@/lib/cobranza";
-import type { ActionResult } from "@/lib/action-result";
 import type { EgresoDTO, ResumenCajaDTO } from "@/services/egreso.service";
 
 const input =
@@ -29,13 +30,17 @@ export function EgresosPanel({
   resumen: ResumenCajaDTO;
 }) {
   const router = useRouter();
-  const [state, formAction, pending] = useActionState<ActionResult | undefined, FormData>(
-    async (_prev, fd) => {
-      const res = await registrarEgresoAction(undefined, fd);
-      if (res.ok) router.refresh();
-      return res;
+  // El resultado de borrar vive aquí: la fila que lo pidió desaparece.
+  const [borrado, setBorrado] = useState<ResultadoBorrado | null>(null);
+  const { enviar, pendiente, exito, error, limpiar } = useEnvioAccion(
+    (fd) => registrarEgresoAction(undefined, fd),
+    {
+      alExito: (_data, form) => {
+        setBorrado(null);
+        form.reset();
+        router.refresh();
+      },
     },
-    undefined,
   );
 
   return (
@@ -65,7 +70,7 @@ export function EgresosPanel({
 
       <Card>
         <h2 className="mb-3 text-lg font-bold">Registrar egreso</h2>
-        <form action={formAction} className="grid gap-3 sm:grid-cols-4">
+        <form onSubmit={enviar} onChange={limpiar} className="grid gap-3 sm:grid-cols-4">
           <div>
             <label className="mb-1 block text-xs text-muted" htmlFor="concepto-egreso">
               Concepto
@@ -142,50 +147,70 @@ export function EgresosPanel({
             />
           </div>
           <div className="flex items-end">
-            <Button type="submit" disabled={pending} className="w-full">
-              {pending ? "Guardando…" : "Guardar egreso"}
+            <Button type="submit" disabled={pendiente} className="w-full">
+              {pendiente ? "Guardando…" : "Guardar egreso"}
             </Button>
           </div>
         </form>
-        {state && !state.ok && (
-          <p className="mt-2 text-sm text-alerta" role="alert">{state.error}</p>
-        )}
+        <MensajeAccion exito={exito ? "Egreso guardado." : null} error={error} className="mt-2" />
       </Card>
 
-      <Card className="overflow-x-auto p-0">
+      <Card className="p-0">
         <div className="flex items-center justify-between p-4">
           <h2 className="text-lg font-bold">Egresos</h2>
         </div>
+        <MensajeAccion
+          exito={borrado?.exito}
+          error={borrado?.error}
+          reservarAltura={false}
+          className="px-4 pb-2"
+        />
         {egresos.length === 0 ? (
           <p className="p-4 pt-0 text-sm text-muted">Sin egresos registrados.</p>
         ) : (
+          <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-subtle text-xs uppercase text-muted">
               <tr>
-                <th className="px-4 py-2">Fecha</th>
-                <th className="px-4 py-2">Concepto</th>
-                <th className="px-4 py-2">Monto</th>
-                <th className="px-4 py-2">Descripción</th>
-                <th className="px-4 py-2">Pago</th>
-                <th className="px-4 py-2" />
+                <th className="px-2 py-2 sm:px-4">Fecha</th>
+                <th className="px-2 py-2 sm:px-4">Concepto</th>
+                <th className="px-2 py-2 sm:px-4">Monto</th>
+                <th className="hidden px-4 py-2 sm:table-cell">Descripción</th>
+                <th className="hidden px-4 py-2 sm:table-cell">Pago</th>
+                <th className="px-2 py-2 sm:px-4" />
               </tr>
             </thead>
             <tbody>
               {egresos.map((e) => (
-                <FilaEgreso key={e.id} egreso={e} />
+                <FilaEgreso
+                  key={e.id}
+                  egreso={e}
+                  alBorrar={(resultado) => {
+                    limpiar();
+                    setBorrado(resultado);
+                  }}
+                />
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </Card>
     </div>
   );
 }
 
-function FilaEgreso({ egreso }: { egreso: EgresoDTO }) {
+type ResultadoBorrado = { exito?: string; error?: string };
+
+function FilaEgreso({
+  egreso,
+  alBorrar,
+}: {
+  egreso: EgresoDTO;
+  alBorrar: (resultado: ResultadoBorrado | null) => void;
+}) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const [error, setError] = useState<string | null>(null);
 
   function eliminar() {
     if (!window.confirm("¿Eliminar este egreso? Esta acción no se puede deshacer.")) {
@@ -193,25 +218,38 @@ function FilaEgreso({ egreso }: { egreso: EgresoDTO }) {
     }
     const fd = new FormData();
     fd.set("id", egreso.id);
+    alBorrar(null);
     startTransition(async () => {
       const res = await eliminarEgresoAction(undefined, fd);
       if (res.ok) {
+        alBorrar({ exito: "Egreso eliminado." });
         router.refresh();
       } else {
-        setError(res.error);
+        alBorrar({ error: res.error });
       }
     });
   }
 
   return (
     <tr className="border-b border-subtle/50">
-      <td className="px-4 py-2 tabular">
-        <FechaLocal iso={egreso.fecha} formato="d MMM yyyy" />
+      <td className="whitespace-nowrap px-2 py-2 tabular sm:px-4">
+        <FechaCalendario iso={egreso.fecha} formato="d MMM yyyy" />
       </td>
-      <td className="px-4 py-2 text-muted">{etiquetaConceptoEgreso(egreso.concepto)}</td>
-      <td className="px-4 py-2 tabular">{formatearMonto(egreso.monto)}</td>
-      <td className="px-4 py-2 text-muted">{egreso.descripcion ?? "—"}</td>
-      <td className="px-4 py-2 text-xs text-muted">
+      <td className="px-2 py-2 text-muted sm:px-4">
+        {etiquetaConceptoEgreso(egreso.concepto)}
+        {egreso.descripcion && (
+          <span className="block text-xs sm:hidden">{egreso.descripcion}</span>
+        )}
+        {egreso.medioPago && (
+          <span className="block text-xs sm:hidden">
+            {etiquetaMedioPago(egreso.medioPago)}
+            {egreso.referenciaPago && ` #${egreso.referenciaPago}`}
+          </span>
+        )}
+      </td>
+      <td className="px-2 py-2 tabular sm:px-4">{formatearMonto(egreso.monto)}</td>
+      <td className="hidden px-4 py-2 text-muted sm:table-cell">{egreso.descripcion ?? "—"}</td>
+      <td className="hidden px-4 py-2 text-xs text-muted sm:table-cell">
         {egreso.medioPago ? (
           <>
             {etiquetaMedioPago(egreso.medioPago)}
@@ -223,7 +261,7 @@ function FilaEgreso({ egreso }: { egreso: EgresoDTO }) {
           "—"
         )}
       </td>
-      <td className="px-4 py-2 text-right">
+      <td className="px-2 py-2 text-right sm:px-4">
         <Button
           type="button"
           variant="danger"
@@ -233,7 +271,6 @@ function FilaEgreso({ egreso }: { egreso: EgresoDTO }) {
         >
           {pending ? "…" : "Eliminar"}
         </Button>
-        {error && <p className="mt-1 text-xs text-alerta" role="alert">{error}</p>}
       </td>
     </tr>
   );

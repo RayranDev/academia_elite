@@ -13,7 +13,7 @@ Las variables deben configurarse en el archivo `.env` local y en el panel de var
 | `DATABASE_URL` | Secreto | Cadena de conexión PostgreSQL con pooler transaccional (ej. Supabase PgBouncer en puerto `6543` con `?pgbouncer=true`). Utilizada por la aplicación en tiempo de ejecución. |
 | `DIRECT_URL` | Secreto | Cadena de conexión directa a PostgreSQL (puerto `5432`). Requerida obligatoriamente por Prisma para ejecutar migraciones DDL (`migrate deploy`) y scripts de seed (`prisma db seed`). |
 | `AUTH_SECRET` | Secreto | Clave criptográfica aleatoria de 32+ bytes para el cifrado y firma de tokens JWT de sesión en NextAuth v5. |
-| `AUTH_URL` / `NEXTAUTH_URL` | Config | URL canónica pública de la aplicación (ej. `http://localhost:3000` en local o `https://academiaelite.app` en producción). |
+| `AUTH_URL` / `NEXTAUTH_URL` | Config | URL canónica pública de la aplicación (ej. `http://localhost:3000` en local o `https://www.academiaelite.co` en producción). |
 | `CRON_SECRET` | Secreto | Token Bearer estático utilizado por Vercel Cron para autenticar la ejecución de endpoints programados en `/api/cron/*`. |
 | `SUPABASE_URL` | Config | Endpoint REST del proyecto Supabase (ej. `https://xxxx.supabase.co`). |
 | `SUPABASE_SERVICE_ROLE_KEY`| Secreto | Credencial administrativa de Supabase con permisos de Service Role para gestionar la subida y lectura de fotografías privadas de menores y comprobantes de pago en Storage. |

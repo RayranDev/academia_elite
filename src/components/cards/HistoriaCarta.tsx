@@ -3,14 +3,7 @@ import { FechaLocal } from "@/components/ui/FechaLocal";
 import { Badge } from "@/components/ui/Badge";
 import { cn } from "@/lib/cn";
 import type { HistoriaCartaItemDTO } from "@/lib/mappers/historia-carta";
-import type { Nivel } from "@/types";
-
-const ETIQUETA_NIVEL: Record<Nivel, string> = {
-  BRONCE: "Bronce",
-  PLATA: "Plata",
-  ORO: "Oro",
-  HEROE: "Héroe",
-};
+import { etiquetaNivel } from "@/lib/nivel";
 
 /**
  * Tira horizontal de mini-cartas, una por evaluación (más vieja → más
@@ -42,9 +35,9 @@ export function HistoriaCarta({ historia }: { historia: HistoriaCartaItemDTO[] }
 
   return (
     <div className="-mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-2">
-      {historia.map((item, i) => (
+      {historia.map((item) => (
         <div
-          key={i}
+          key={item.fecha}
           className="flex shrink-0 snap-start flex-col items-center gap-2"
         >
           <PlayerCard data={item.card} size="sm" />
@@ -68,10 +61,10 @@ export function HistoriaCarta({ historia }: { historia: HistoriaCartaItemDTO[] }
               )}
             </span>
             {item.subioNivel && (
-              <Badge tono="pitch">¡Subió a {ETIQUETA_NIVEL[item.nivel]}!</Badge>
+              <Badge tono="pitch">¡Subió a {etiquetaNivel(item.nivel)}!</Badge>
             )}
             {item.bajoNivel && (
-              <Badge tono="alerta">Bajó a {ETIQUETA_NIVEL[item.nivel]}</Badge>
+              <Badge tono="alerta">Bajó a {etiquetaNivel(item.nivel)}</Badge>
             )}
           </div>
         </div>

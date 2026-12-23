@@ -12,6 +12,7 @@ import {
   editarEventoSchema,
   estadisticaSchema,
   pasarListaSchema,
+  eventoIdSchema,
 } from "@/lib/validators/evento";
 import {
   leerRegistrosAsistencia,
@@ -157,17 +158,23 @@ export async function cargarResultadoAction(
   }
 }
 
+function leerEventoId(formData: FormData): string {
+  const parsed = eventoIdSchema.safeParse({ eventoId: formData.get("eventoId") });
+  if (!parsed.success) throw new ValidationError(primerError(parsed.error.issues));
+  return parsed.data.eventoId;
+}
+
 /** Lee la tabla de estadística del FormData (o lanza ValidationError). Compartido
  *  por la tabla del detalle del evento y la del cierre de sesión. */
 function parsearEstadisticas(formData: FormData) {
-  const eventoId = formData.get("eventoId");
-  if (typeof eventoId !== "string" || !eventoId) {
-    throw new ValidationError("Evento inválido.");
-  }
+  const eventoId = leerEventoId(formData);
   const jugadorIds = formData.getAll("jugadores").map(String);
   const registros = jugadorIds.map((jugadorId) => {
+    // La casilla desmarcada no viaja: la tabla que muestra la titularidad manda
+    // además un oculto, para distinguir "desmarcada" de "no enviada".
+    const titular = formData.getAll(`titular_${jugadorId}`);
     const parsed = estadisticaSchema.safeParse({
-      titular: formData.get(`titular_${jugadorId}`) === "on",
+      titular: titular.length > 0 ? titular.includes("on") : undefined,
       goles: formData.get(`goles_${jugadorId}`) || 0,
       asistencias: formData.get(`asistencias_${jugadorId}`) || 0,
       amarillas: formData.get(`amarillas_${jugadorId}`) || 0,
@@ -230,10 +237,7 @@ export async function cancelarEventoAction(
 ): Promise<ActionResult> {
   try {
     const ctx = await requireAuthContext();
-    const eventoId = formData.get("eventoId");
-    if (typeof eventoId !== "string" || !eventoId) {
-      throw new ValidationError("Evento inválido.");
-    }
+    const eventoId = leerEventoId(formData);
     await cancelarEventoDt(ctx, eventoId);
     revalidatePath(`/dt/eventos/${eventoId}`);
     revalidatePath("/dt/calendario");

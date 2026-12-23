@@ -17,3 +17,15 @@ export function colorNivel(nivel: string): string {
       return "text-muted";
   }
 }
+
+const ETIQUETA_NIVEL: Record<string, string> = {
+  BRONCE: "Bronce",
+  PLATA: "Plata",
+  ORO: "Oro",
+  HEROE: "Héroe",
+};
+
+/** Nombre visible del nivel de carta: la clave interna (`HEROE`) nunca se pinta. */
+export function etiquetaNivel(nivel: string): string {
+  return ETIQUETA_NIVEL[nivel?.toUpperCase()] ?? nivel;
+}

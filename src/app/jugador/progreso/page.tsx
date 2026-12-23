@@ -130,7 +130,7 @@ export default async function ProgresoPage() {
                   className="rounded-lg bg-surface-2 p-3 text-sm"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="font-semibold capitalize">
+                    <span className="font-semibold">
                       Semana del{" "}
                       <FechaCalendario iso={s.semana} formato="d 'de' MMMM" />
                     </span>

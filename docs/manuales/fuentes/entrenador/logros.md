@@ -86,7 +86,7 @@ rutas: ["/dt/logros"]
 4. En **Desde (opcional)**, selecciona el día en que iniciará la campaña (p. ej. `2026-01-01`).
 5. En **Hasta (opcional)**, selecciona el día de finalización (p. ej. `2026-12-31`).
 6. Pulsa en **Guardar**.
-7. **Resultado:** El cuadro se cierra y en la tarjeta del logro se visualiza la leyenda: `Ventana: 2026-01-01 → 2026-12-31` junto a la etiqueta verde **Disponible**. Fuera de esas fechas, el sistema bloqueará automáticamente el botón de otorgar.
+7. **Resultado:** El cuadro se cierra y en la tarjeta del logro se visualiza la leyenda: `Ventana: 1 de ene, 2026 → 31 de dic, 2026` junto a la etiqueta verde **Disponible**. Fuera de esas fechas, el sistema bloqueará automáticamente el botón de otorgar.
 
 ---
 

@@ -6,6 +6,8 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { NuevaEscuelaDialog } from "@/components/admin/NuevaEscuelaDialog";
 import { Paginacion } from "@/components/ui/Paginacion";
+import { contar } from "@/lib/plural";
+import { enteroPositivo } from "@/lib/parametros-url";
 
 export default async function EscuelasPage({
   searchParams,
@@ -14,13 +16,13 @@ export default async function EscuelasPage({
 }) {
   const ctx = await requireAuthContext();
   const { page: pageStr, q } = await searchParams;
-  const page = pageStr ? Math.max(1, parseInt(pageStr, 10)) : 1;
+  const page = enteroPositivo(pageStr);
   const res = await listarEscuelasPaginado(ctx, { page, limit: 9, search: q });
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-3xl font-black italic uppercase">Escuelas</h1>
+        <h1 className="text-3xl font-display italic uppercase">Escuelas</h1>
         <NuevaEscuelaDialog />
       </div>
 
@@ -68,8 +70,8 @@ export default async function EscuelasPage({
                 </div>
                 <p className="text-xs text-muted">/{e.slug}</p>
                 <div className="mt-3 flex gap-2 text-xs">
-                  <Badge>{e.categorias} categorías</Badge>
-                  <Badge>{e.jugadores} jugadores</Badge>
+                  <Badge>{contar(e.categorias, "categoría", "categorías")}</Badge>
+                  <Badge>{contar(e.jugadores, "jugador", "jugadores")}</Badge>
                   <Badge>{e.usuarios} usuarios</Badge>
                 </div>
                 <div className="mt-3 flex items-center justify-between">

@@ -4,6 +4,14 @@ import { useSyncExternalStore } from "react";
 
 const CONSULTA = "(prefers-reduced-motion: reduce)";
 
+/**
+ * La preferencia leída en el momento. SOLO para efectos y manejadores de eventos:
+ * en el render rompe la hidratación.
+ */
+export function prefiereMovimientoReducido(): boolean {
+  return window.matchMedia(CONSULTA).matches;
+}
+
 function suscribir(cb: () => void) {
   const medio = window.matchMedia(CONSULTA);
   medio.addEventListener("change", cb);
@@ -23,7 +31,7 @@ function suscribir(cb: () => void) {
 export function useMovimientoReducido(): boolean {
   return useSyncExternalStore(
     suscribir,
-    () => window.matchMedia(CONSULTA).matches,
+    prefiereMovimientoReducido,
     () => false,
   );
 }

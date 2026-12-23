@@ -1,15 +1,17 @@
 import Link from "next/link";
-import { ClipboardList, TrendingUp, Trophy, Users } from "lucide-react";
+import { CheckCircle2, ClipboardList, TrendingUp, Trophy, Users } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FechaLocal } from "@/components/ui/FechaLocal";
 import { cn } from "@/lib/cn";
+import { porcentajeDeTope } from "@/lib/dt-perfil";
 import type {
   PerfilDtDTO,
   PeriodoPerfilDt,
   ProgresoMenDTO,
 } from "@/services/dt-perfil.service";
+import { contar } from "@/lib/plural";
 
 /** Perfil del DT: resumen del período elegido + partidos + evaluaciones + plantilla pendiente. */
 export function PerfilDt({
@@ -19,6 +21,9 @@ export function PerfilDt({
   perfil: PerfilDtDTO;
   periodo: PeriodoPerfilDt;
 }) {
+  const conActividad = progresoConActividad(perfil.progresoMen).sort(
+    (a, b) => b.bonusTotal - a.bonusTotal,
+  );
   return (
     <div className="space-y-8">
       <SelectorPeriodo periodo={periodo} />
@@ -111,29 +116,24 @@ export function PerfilDt({
             Últimos 30 días · independiente del selector de período de arriba
           </p>
         </div>
-        {(() => {
-          const conActividad = progresoConActividad(perfil.progresoMen).sort(
-            (a, b) => b.bonusTotal - a.bonusTotal,
-          );
-          return conActividad.length === 0 ? (
-            <EmptyState
-              icon={TrendingUp}
-              titulo="Sin actividad reciente en la plantilla"
-              texto="La asistencia y el rendimiento en cancha de los últimos 30 días van a aparecer aquí."
-            />
-          ) : (
-            <Card className="divide-y divide-subtle p-0">
-              {conActividad.map((j) => (
-                <FilaProgresoMen
-                  key={j.jugadorId}
-                  jugador={j}
-                  topeAsistencia={perfil.topeAsistencia}
-                  topeRendimiento={perfil.topeRendimiento}
-                />
-              ))}
-            </Card>
-          );
-        })()}
+        {conActividad.length === 0 ? (
+          <EmptyState
+            icon={TrendingUp}
+            titulo="Sin actividad reciente en la plantilla"
+            texto="La asistencia y el rendimiento en cancha de los últimos 30 días van a aparecer aquí."
+          />
+        ) : (
+          <Card className="divide-y divide-subtle p-0">
+            {conActividad.map((j) => (
+              <FilaProgresoMen
+                key={j.jugadorId}
+                jugador={j}
+                topeAsistencia={perfil.topeAsistencia}
+                topeRendimiento={perfil.topeRendimiento}
+              />
+            ))}
+          </Card>
+        )}
       </section>
 
       <section className="space-y-3">
@@ -145,7 +145,10 @@ export function PerfilDt({
         </div>
         {perfil.pendientes.length === 0 ? (
           <Card>
-            <p className="text-muted">Toda la plantilla está evaluada. 👏</p>
+            <p className="flex items-center gap-2 text-muted">
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-pitch" aria-hidden />
+              Toda la plantilla está evaluada.
+            </p>
           </Card>
         ) : (
           <Card className="divide-y divide-subtle p-0">
@@ -226,7 +229,7 @@ function progresoConActividad(progresoMen: ProgresoMenDTO[]): ProgresoMenDTO[] {
   );
 }
 
-function FilaProgresoMen({
+export function FilaProgresoMen({
   jugador,
   topeAsistencia,
   topeRendimiento,
@@ -235,16 +238,13 @@ function FilaProgresoMen({
   topeAsistencia: number;
   topeRendimiento: number;
 }) {
-  const pctAsistencia = Math.min(100, (jugador.bonusAsistencia / topeAsistencia) * 100);
-  const pctRendimiento = Math.min(100, (jugador.bonusRendimiento / topeRendimiento) * 100);
-
   const detalle = [
-    jugador.entrenos > 0 && `${jugador.entrenos} entrenos`,
-    jugador.partidos > 0 && `${jugador.partidos} partidos`,
-    jugador.ausencias > 0 && `${jugador.ausencias} faltas`,
-    jugador.goles > 0 && `${jugador.goles} goles`,
-    jugador.asistenciasGol > 0 && `${jugador.asistenciasGol} asistencias`,
-    jugador.rojas > 0 && `${jugador.rojas} rojas`,
+    jugador.entrenos > 0 && contar(jugador.entrenos, "entreno", "entrenos"),
+    jugador.partidos > 0 && contar(jugador.partidos, "partido", "partidos"),
+    jugador.ausencias > 0 && contar(jugador.ausencias, "falta", "faltas"),
+    jugador.goles > 0 && contar(jugador.goles, "gol", "goles"),
+    jugador.asistenciasGol > 0 && contar(jugador.asistenciasGol, "asistencia", "asistencias"),
+    jugador.rojas > 0 && contar(jugador.rojas, "roja", "rojas"),
   ].filter(Boolean);
 
   return (
@@ -261,8 +261,8 @@ function FilaProgresoMen({
         </p>
       </div>
       <div className="space-y-1">
-        <BarraProgreso pct={pctAsistencia} />
-        <BarraProgreso pct={pctRendimiento} />
+        <BarraProgreso etiqueta="Asistencia" bonus={jugador.bonusAsistencia} tope={topeAsistencia} />
+        <BarraProgreso etiqueta="Rendimiento" bonus={jugador.bonusRendimiento} tope={topeRendimiento} />
       </div>
       {detalle.length > 0 && (
         <p className="text-xs text-muted">{detalle.join(" · ")}</p>
@@ -271,10 +271,31 @@ function FilaProgresoMen({
   );
 }
 
-function BarraProgreso({ pct }: { pct: number }) {
+function BarraProgreso({
+  etiqueta,
+  bonus,
+  tope,
+}: {
+  etiqueta: string;
+  bonus: number;
+  tope: number;
+}) {
   return (
-    <div className="h-1.5 w-full rounded-full bg-surface-2">
-      <div className="h-1.5 rounded-full bg-pitch" style={{ width: `${pct}%` }} />
+    <div className="flex items-center gap-2">
+      <span className="w-20 shrink-0 text-[11px] text-muted">{etiqueta}</span>
+      <div
+        role="progressbar"
+        aria-label={`Bonus por ${etiqueta.toLowerCase()}`}
+        aria-valuemin={0}
+        aria-valuemax={tope}
+        aria-valuenow={bonus}
+        className="h-1.5 flex-1 rounded-full bg-surface-2"
+      >
+        <div
+          className="h-1.5 rounded-full bg-pitch"
+          style={{ width: `${porcentajeDeTope(bonus, tope)}%` }}
+        />
+      </div>
     </div>
   );
 }

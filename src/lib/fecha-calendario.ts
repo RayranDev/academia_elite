@@ -105,9 +105,29 @@ export function offsetEscuelaMs(
   instante: Date,
   zona: string = ZONA_ESCUELA,
 ): number {
-  const enZona = new Date(instante.toLocaleString("en-US", { timeZone: zona }));
-  const enUtc = new Date(instante.toLocaleString("en-US", { timeZone: "UTC" }));
-  return enZona.getTime() - enUtc.getTime();
+  if (Number.isNaN(instante.getTime())) return Number.NaN;
+  const partes = new Intl.DateTimeFormat("en-US", {
+    timeZone: zona,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+    hour: "numeric",
+    minute: "numeric",
+    second: "numeric",
+  }).formatToParts(instante);
+  const parte = (tipo: Intl.DateTimeFormatPartTypes) =>
+    Number(partes.find((p) => p.type === tipo)?.value);
+  const relojDeLaZona = Date.UTC(
+    parte("year"),
+    parte("month") - 1,
+    parte("day"),
+    parte("hour"),
+    parte("minute"),
+    parte("second"),
+  );
+  // El reloj llega sin milisegundos: se le restan también al instante.
+  return relojDeLaZona - (instante.getTime() - instante.getUTCMilliseconds());
 }
 
 /**
@@ -169,6 +189,41 @@ export function diaSiguienteISO(diaISO: string): string {
   const d = new Date(`${diaISO}T00:00:00.000Z`);
   d.setUTCDate(d.getUTCDate() + 1);
   return d.toISOString().slice(0, 10);
+}
+
+/**
+ * Último milisegundo de un día `YYYY-MM-DD` en la escuela. Para límites que el
+ * usuario carga con un `<input type="date">` e incluyen ese día completo.
+ * Un texto que no es una fecha da `Invalid Date`, para que la validación lo
+ * rechace en vez de lanzar un `RangeError`.
+ */
+export function finDeDiaEscuela(diaISO: string, zona: string = ZONA_ESCUELA): Date {
+  const valido =
+    /^\d{4}-\d{2}-\d{2}$/.test(diaISO) && !Number.isNaN(Date.parse(`${diaISO}T00:00:00Z`));
+  if (!valido) return new Date(Number.NaN);
+  return new Date(inicioDeDiaEscuela(diaSiguienteISO(diaISO), zona).getTime() - 1);
+}
+
+/**
+ * Límites de un filtro «desde/hasta» (dos `<input type="date">` que viajan en la
+ * URL) como instantes: desde el primer al último milisegundo de esos días en la
+ * escuela. Un valor vacío o que no es una fecha no filtra, en vez de llegar a la
+ * base como `Invalid Date` y romper la página.
+ */
+export function rangoDeFiltro(
+  desde: string | undefined,
+  hasta: string | undefined,
+): { desde?: Date; hasta?: Date } {
+  const limite = (dia: string | undefined, calcular: (d: string) => Date) => {
+    if (!dia || Number.isNaN(finDeDiaEscuela(dia).getTime())) return undefined;
+    const instante = calcular(dia);
+    // El fin del 9999-12-31 ya es el año 10000, que la base no acepta.
+    return instante.getUTCFullYear() > 9999 ? undefined : instante;
+  };
+  return {
+    desde: limite(desde, inicioDeDiaEscuela),
+    hasta: limite(hasta, finDeDiaEscuela),
+  };
 }
 
 /**

@@ -3,6 +3,7 @@ import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FechaCalendario } from "@/components/ui/FechaCalendario";
 import type { ProgresoEscuelaDTO } from "@/services/gestion-deportiva.service";
+import { contar } from "@/lib/plural";
 
 /** «Quienes más progresan» del ranking interno de la escuela. */
 export function ProgresoOvrSeccion({
@@ -46,14 +47,15 @@ export function ProgresoOvrSeccion({
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-subtle text-left text-muted">
-                <th className="w-10 px-4 py-3 font-medium">#</th>
-                <th className="px-4 py-3 font-medium">Jugador</th>
-                <th className="px-4 py-3 font-medium">Categoría</th>
-                <th className="px-4 py-3 text-right font-medium">
-                  OVR antes → ahora
+                <th className="w-8 px-2 py-3 font-medium sm:w-10 sm:px-4">#</th>
+                <th className="px-2 py-3 font-medium sm:px-4">Jugador</th>
+                <th className="hidden px-4 py-3 font-medium sm:table-cell">Categoría</th>
+                <th className="px-2 py-3 text-right font-medium sm:px-4">
+                  <span className="sm:hidden">OVR</span>
+                  <span className="hidden sm:inline">OVR antes → ahora</span>
                 </th>
-                <th className="px-4 py-3 text-right font-medium">Cambio</th>
-                <th className="px-4 py-3 text-right font-medium">
+                <th className="px-2 py-3 text-right font-medium sm:px-4">Cambio</th>
+                <th className="hidden px-4 py-3 text-right font-medium sm:table-cell">
                   Evaluaciones
                 </th>
               </tr>
@@ -64,19 +66,22 @@ export function ProgresoOvrSeccion({
                   key={f.jugadorId}
                   className="border-b border-subtle last:border-0 hover:bg-surface-2"
                 >
-                  <td className="tabular px-4 py-3 text-muted">{idx + 1}</td>
-                  <td className="px-4 py-3 font-medium">
+                  <td className="tabular px-2 py-3 text-muted sm:px-4">{idx + 1}</td>
+                  <td className="px-2 py-3 font-medium sm:px-4">
                     {f.apellido}, {f.nombre}
+                    <span className="block text-xs font-normal text-muted sm:hidden">
+                      {f.categoriaNombre} · {contar(f.evaluaciones, "evaluación", "evaluaciones")}
+                    </span>
                   </td>
-                  <td className="px-4 py-3 text-muted">{f.categoriaNombre}</td>
-                  <td className="tabular whitespace-nowrap px-4 py-3 text-right">
+                  <td className="hidden px-4 py-3 text-muted sm:table-cell">{f.categoriaNombre}</td>
+                  <td className="tabular whitespace-nowrap px-2 py-3 text-right sm:px-4">
                     <span className="text-muted">{f.ovrAntes} → </span>
                     <span className="font-semibold">{f.ovrAhora}</span>
                   </td>
-                  <td className="tabular px-4 py-3 text-right font-semibold text-pitch">
+                  <td className="tabular px-2 py-3 text-right font-semibold text-pitch sm:px-4">
                     +{f.cambio}
                   </td>
-                  <td className="tabular px-4 py-3 text-right text-muted">
+                  <td className="tabular hidden px-4 py-3 text-right text-muted sm:table-cell">
                     {f.evaluaciones}
                   </td>
                 </tr>
@@ -88,9 +93,8 @@ export function ProgresoOvrSeccion({
 
       {sinComparacion > 0 && (
         <p className="text-xs text-muted">
-          {sinComparacion === 1
-            ? "1 jugador activo queda fuera por tener menos de 2 evaluaciones en el periodo."
-            : `${sinComparacion} jugadores activos quedan fuera por tener menos de 2 evaluaciones en el periodo.`}
+          {contar(sinComparacion, "jugador activo queda", "jugadores activos quedan")} fuera por
+          tener menos de 2 evaluaciones en el periodo.
         </p>
       )}
     </section>

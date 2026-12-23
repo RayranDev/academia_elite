@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { marcarAsistenciaAction } from "@/actions/sesion.actions";
 import { vaciarCola } from "@/lib/cola-sincronizacion";
+import { AVISO_MARCAS_DESCARTADAS, claveColaAsistencia } from "@/lib/eventos/cola-asistencia";
+import { MENSAJE_EVENTO_CANCELADO } from "@/lib/eventos/estado";
 
 export type EstadoAsistencia = "PRESENTE" | "AUSENTE" | "JUSTIFICADO";
 
@@ -49,7 +51,7 @@ export function useAsistenciaOptimista(
   const rechazadas = useRef(new Set<MarcaEnCola>());
   const procesando = useRef(false);
   const activo = useRef(true);
-  const claveStorage = `sesion:${eventoId}:cola`;
+  const claveStorage = claveColaAsistencia(eventoId);
 
   // Al salir de la pantalla el envío se detiene: otra instancia toma la cola
   // guardada, y esta no debe reintentar valores viejos ni reescribirla.
@@ -84,6 +86,16 @@ export function useAsistenciaOptimista(
             ...datos,
             antiguedadMs: Math.max(0, Date.now() - marcadaEn),
           });
+          if (!res.ok && res.error === MENSAJE_EVENTO_CANCELADO) {
+            // Ninguna marca de este evento va a entrar: se descartan todas.
+            cola.current = [];
+            rechazadas.current.clear();
+            setRechazo(null);
+            setMarcas(inicial);
+            setAviso(AVISO_MARCAS_DESCARTADAS);
+            guardar();
+            return "ENVIADO";
+          }
           if (!res.ok) {
             rechazadas.current.add(marca);
             setRechazo({ jugadorId: marca.jugadorId, error: res.error });
@@ -118,7 +130,7 @@ export function useAsistenciaOptimista(
     }).finally(() => {
       procesando.current = false;
     });
-  }, [eventoId, guardar]);
+  }, [eventoId, guardar, inicial]);
 
   // Rehidrata lo que quedó sin sincronizar de una visita anterior. La pantalla
   // lo muestra hasta que el servidor confirme o indique algo más reciente.

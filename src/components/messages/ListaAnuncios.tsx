@@ -5,7 +5,10 @@ import { Trash2 } from "lucide-react";
 import { eliminarAnuncioAction } from "@/actions/mensaje.actions";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
+import { MensajeAccion } from "@/components/ui/MensajeAccion";
 import { FechaLocal } from "@/components/ui/FechaLocal";
+import { FechaCalendario } from "@/components/ui/FechaCalendario";
+import { diaEscuelaDe } from "@/lib/fecha-calendario";
 import type { AnuncioDTO } from "@/services/mensaje.service";
 
 /**
@@ -22,45 +25,39 @@ export function ListaAnuncios({
 }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [exito, setExito] = useState<string | null>(null);
 
   function borrar(id: string, titulo: string) {
     if (!window.confirm(`¿Borrar el anuncio "${titulo}"? No se puede deshacer.`)) {
       return;
     }
     setError(null);
+    setExito(null);
     const fd = new FormData();
     fd.set("anuncioId", id);
     startTransition(async () => {
       const res = await eliminarAnuncioAction(undefined, fd);
-      if (!res.ok) setError(res.error);
+      if (res.ok) setExito(`Anuncio "${titulo}" eliminado.`);
+      else setError(res.error);
     });
-  }
-
-  if (anuncios.length === 0) {
-    return (
-      <Card>
-        <p className="text-muted">Todavía no publicaste anuncios.</p>
-      </Card>
-    );
   }
 
   return (
     <div className="space-y-3">
-      {error && (
-        <p className="rounded-lg border border-alerta/40 bg-alerta/10 px-3 py-2 text-sm text-alerta" role="alert">
-          {error}
-        </p>
+      <MensajeAccion exito={exito} error={error} reservarAltura={false} />
+      {anuncios.length === 0 && (
+        <Card>
+          <p className="text-muted">Todavía no publicaste anuncios.</p>
+        </Card>
       )}
-      {anuncios.map((a) => {
-        const caducado = a.caducaEn != null && new Date(a.caducaEn) < new Date();
-        return (
-        <Card key={a.id} className={caducado ? "opacity-70" : undefined}>
+      {anuncios.map((a) => (
+        <Card key={a.id} className={a.caducado ? "opacity-70" : undefined}>
           <div className="flex items-start justify-between gap-2">
             <h3 className="font-bold">{a.titulo}</h3>
             <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">
               {a.fijado && <Badge tono="oro">Fijado</Badge>}
               {a.visibleJugador && <Badge tono="pitch">Visible al jugador</Badge>}
-              {caducado && <Badge tono="alerta">Caducado</Badge>}
+              {a.caducado && <Badge tono="alerta">Caducado</Badge>}
             </div>
           </div>
           <p className="mt-1 whitespace-pre-wrap text-sm text-muted">{a.cuerpo}</p>
@@ -69,10 +66,10 @@ export function ListaAnuncios({
               {a.categoriaId ? nombreCat[a.categoriaId] ?? "Categoría" : "Global"}
               {a.autorNombre ? ` · por ${a.autorNombre}` : ""} ·{" "}
               <FechaLocal iso={a.createdAt} />
-              {a.caducaEn && !caducado && (
+              {a.caducaEn && !a.caducado && (
                 <>
                   {" "}
-                  · vence <FechaLocal iso={a.caducaEn} />
+                  · vence <FechaCalendario iso={diaEscuelaDe(new Date(a.caducaEn))} />
                 </>
               )}
             </p>
@@ -86,8 +83,7 @@ export function ListaAnuncios({
             </button>
           </div>
         </Card>
-        );
-      })}
+      ))}
     </div>
   );
 }

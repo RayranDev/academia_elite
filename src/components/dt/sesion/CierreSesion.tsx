@@ -96,7 +96,7 @@ export function CierreSesion({
       try {
         // En partido se persiste la tabla revisada ANTES de cerrar: el cierre
         // difunde el resultado y ya debe reflejar lo corregido.
-        if (esPartido) {
+        if (esPartido && filas.length > 0) {
           const fd = new FormData();
           fd.set("eventoId", eventoId);
           for (const f of filas) {
@@ -313,9 +313,9 @@ function Dato({
   tono: string;
 }) {
   return (
-    <div className="rounded-lg border border-subtle p-3">
-      <dd className={`text-2xl font-black tabular ${tono}`}>{valor}</dd>
+    <div className="flex flex-col-reverse rounded-lg border border-subtle p-3">
       <dt className="text-xs text-muted">{etiqueta}</dt>
+      <dd className={`text-2xl font-black tabular ${tono}`}>{valor}</dd>
     </div>
   );
 }

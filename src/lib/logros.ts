@@ -1,3 +1,5 @@
+import { diaDeISO, hoyISO } from "@/lib/fecha-calendario";
+
 // Reglas puras de disponibilidad de logros (G6). Testeadas en unit.
 
 export interface VentanaLogro {
@@ -16,8 +18,11 @@ export function ventanaActiva(
 ): boolean {
   if (!config) return true;
   if (!config.activo) return false;
-  if (config.desde && ahora < config.desde) return false;
-  if (config.hasta && ahora > config.hasta) return false;
+  // `desde` y `hasta` son días de almanaque (medianoche UTC): se comparan como
+  // días de la escuela. Como instantes, el último día quedaba fuera de la ventana.
+  const hoy = hoyISO(ahora);
+  if (config.desde && hoy < diaDeISO(config.desde.toISOString())) return false;
+  if (config.hasta && hoy > diaDeISO(config.hasta.toISOString())) return false;
   return true;
 }
 

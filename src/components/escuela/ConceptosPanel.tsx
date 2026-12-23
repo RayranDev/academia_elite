@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import type { ActionResult } from "@/lib/action-result";
 import type { ConceptoCobroConUsoDTO } from "@/services/concepto-cobro.service";
+import { contar } from "@/lib/plural";
 
 const input =
   "w-full rounded-lg border border-subtle bg-surface-2 px-3 py-2 text-sm outline-none focus:border-brand";
@@ -148,7 +149,7 @@ export function ConceptosPanel({
                     {c.esSistema ? "Plataforma" : "Propio"}
                   </td>
                   <td className="px-4 py-2 text-muted tabular">
-                    {enUso ? `${c.cuotas} cuotas · ${c.aranceles} precios` : "—"}
+                    {enUso ? `${contar(c.cuotas, "cuota", "cuotas")} · ${contar(c.aranceles, "precio", "precios")}` : "—"}
                   </td>
                   <td className="px-4 py-2">
                     <Badge tono={c.activo ? "pitch" : "alerta"}>

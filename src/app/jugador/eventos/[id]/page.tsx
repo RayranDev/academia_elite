@@ -106,8 +106,8 @@ export default async function EventoJugadorPage({
           {h.observaciones.length > 0 && (
             <div className="space-y-2 border-t border-subtle pt-3">
               <h3 className="text-sm font-bold">Notas del entrenador</h3>
-              {h.observaciones.map((o, i) => (
-                <p key={i} className="rounded-lg bg-surface-2 p-2 text-sm">
+              {h.observaciones.map((o) => (
+                <p key={o.fecha} className="rounded-lg bg-surface-2 p-2 text-sm">
                   {o.texto}
                   <span className="ml-2 text-xs text-muted">
                     <FechaLocal iso={o.fecha} />
@@ -124,9 +124,9 @@ export default async function EventoJugadorPage({
 
 function Stat({ label, value }: { label: string; value: string | number }) {
   return (
-    <div className="rounded-lg bg-surface-2 py-2">
-      <dd className="text-lg font-bold tabular">{value}</dd>
+    <div className="flex flex-col-reverse rounded-lg bg-surface-2 py-2">
       <dt className="text-[10px] uppercase tracking-wide text-muted">{label}</dt>
+      <dd className="text-lg font-bold tabular">{value}</dd>
     </div>
   );
 }

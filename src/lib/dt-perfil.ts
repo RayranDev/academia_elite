@@ -28,3 +28,8 @@ export function inicioDeMes(fecha: Date): Date {
   );
   return new Date(inicioEnZonaEscuela - offset);
 }
+
+/** Ancho de una barra de bonus. Un tope de 0 (configurable) no divide por cero. */
+export function porcentajeDeTope(bonus: number, tope: number): number {
+  return tope > 0 ? Math.min(100, Math.max(0, (bonus / tope) * 100)) : 0;
+}

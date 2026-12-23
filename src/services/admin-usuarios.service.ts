@@ -105,7 +105,7 @@ export async function listarUsuariosAdmin(
   };
 }
 
-export async function listarEscuelasDropdown(
+export async function listarEscuelasParaSelector(
   ctx: AuthContext,
 ): Promise<{ id: string; nombre: string }[]> {
   requirePermiso(ctx, "GESTIONAR_ESCUELAS");

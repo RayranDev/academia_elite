@@ -2,7 +2,7 @@ import { addWeeks } from "date-fns";
 import type { AuthContext } from "@/lib/auth/context";
 import { cuentasDelJugador } from "@/lib/vinculo";
 import { requireRole, requireEscuela, assertTenant, assertOwnPlayer } from "@/lib/auth/guards";
-import { NotFoundError, ValidationError } from "@/lib/errors";
+import { EventoCanceladoError, NotFoundError, ValidationError } from "@/lib/errors";
 import { categoriasDelDt } from "@/services/dt-scope";
 import { listarHijos, listarPlantilla } from "@/repositories/jugador.repository";
 import { notificar } from "@/services/notificacion.service";
@@ -34,14 +34,20 @@ import {
 } from "@/repositories/observacion.repository";
 import { listarSedes, obtenerCancha } from "@/repositories/sede.repository";
 import type { EventoInput, EditarEventoInput, EstadisticaInput } from "@/lib/validators/evento";
-import { estadoDeEvento, permiteVerEstadisticas } from "@/lib/eventos/estado";
+import {
+  estadoDeEvento,
+  permiteVerEstadisticas,
+  tieneDatosRegistrados,
+  MENSAJE_CANCELACION_CON_DATOS,
+} from "@/lib/eventos/estado";
+import { periodoDe } from "@/lib/partido/periodos";
 import { faseSesionHoy, type FaseSesionHoy } from "@/lib/eventos/hoy";
 import {
   resumirAsistencia,
   type RegistroAsistencia,
   type ResultadoAsistencia,
 } from "@/lib/eventos/asistencia";
-import { rangoDelDiaEscuela } from "@/lib/fecha-calendario";
+import { diaDeISO, finDeDiaEscuela, rangoDelDiaEscuela } from "@/lib/fecha-calendario";
 import type { TipoEvento, Confirmacion, EstadoEvento } from "@/types";
 
 export interface EstadisticaJugadorDTO {
@@ -64,6 +70,7 @@ export interface EventoCalendarioDTO {
   esLocal: boolean | null;
   resultadoLocal: number | null;
   resultadoVisitante: number | null;
+  cancelado: boolean;
 }
 
 async function userIdsDePadres(jugadorIds: string[]): Promise<string[]> {
@@ -86,6 +93,9 @@ async function validarCancha(
   return cancha.id;
 }
 
+/** Un año de semanas: sin tope, una fecha final lejana crea miles de eventos. */
+const MAXIMO_REPETICIONES = 53;
+
 /**
  * Crea un evento (o serie semanal). PARTIDO convoca a quien elija el DT;
  * ENTRENAMIENTO convoca automáticamente a todo el plantel activo. En ambos
@@ -106,10 +116,21 @@ export async function crearEventoDt(
   let inicio = input.inicio;
   let fin = input.fin;
   if (input.repetirSemanal && input.repetirHasta) {
-    while (inicio <= input.repetirHasta) {
+    // El último día es de almanaque (medianoche UTC): entra completo, hasta que
+    // termina en la escuela.
+    const hasta = finDeDiaEscuela(diaDeISO(input.repetirHasta.toISOString()));
+    while (inicio <= hasta) {
+      if (fechas.length === MAXIMO_REPETICIONES) {
+        throw new ValidationError(
+          `La repetición no puede superar ${MAXIMO_REPETICIONES} semanas. Elige una fecha final más cercana.`,
+        );
+      }
       fechas.push({ inicio, fin });
       inicio = addWeeks(inicio, 1);
       fin = addWeeks(fin, 1);
+    }
+    if (fechas.length === 0) {
+      throw new ValidationError("La fecha final de la repetición no puede ser anterior al evento.");
     }
   } else {
     fechas.push({ inicio, fin });
@@ -195,6 +216,7 @@ export async function listarCalendarioDt(
     esLocal: e.esLocal,
     resultadoLocal: e.resultadoLocal,
     resultadoVisitante: e.resultadoVisitante,
+    cancelado: e.cancelado,
   }));
 }
 
@@ -337,6 +359,7 @@ export async function listarCalendarioJugador(
     esLocal: e.esLocal,
     resultadoLocal: e.resultadoLocal,
     resultadoVisitante: e.resultadoVisitante,
+    cancelado: e.cancelado,
   }));
 }
 
@@ -403,7 +426,7 @@ function aEventoListadoDTO(e: {
     estado: estadoDeEvento({
       tipo: e.tipo as TipoEvento,
       cancelado: e.cancelado,
-      periodo: e.periodo,
+      periodo: periodoDe(e.periodo),
       sesionCerradaAt: e.sesionCerradaAt,
       inicio: e.inicio,
       fin: e.fin,
@@ -484,6 +507,8 @@ export interface EventoDetalleDTO {
   cancelado: boolean;
   /** Estado unificado (ver estadoDeEvento en src/lib/eventos/estado.ts). */
   estado: EstadoEvento;
+  /** Con resultado, estadísticas o lista cargada ya no se puede cancelar. */
+  conDatos: boolean;
   /** Si ya se cerró, el Modo Sesión no se reabre (se corrige desde el detalle). */
   sesionCerradaAt: string | null;
   resultadoLocal: number | null;
@@ -524,7 +549,7 @@ export async function obtenerDetalleEventoDt(
   const estado = estadoDeEvento({
     tipo: e.tipo as TipoEvento,
     cancelado: e.cancelado,
-    periodo: e.periodo,
+    periodo: periodoDe(e.periodo),
     sesionCerradaAt: e.sesionCerradaAt,
     inicio: e.inicio,
     fin: e.fin,
@@ -549,6 +574,7 @@ export async function obtenerDetalleEventoDt(
     notas: e.notas,
     cancelado: e.cancelado,
     estado,
+    conDatos: tieneDatosRegistrados(e),
     sesionCerradaAt: e.sesionCerradaAt?.toISOString() ?? null,
     resultadoLocal: e.resultadoLocal,
     resultadoVisitante: e.resultadoVisitante,
@@ -590,6 +616,10 @@ export async function obtenerDetalleEventoDt(
   };
 }
 
+function exigirNoCancelado(e: { cancelado: boolean }): void {
+  if (e.cancelado) throw new EventoCanceladoError();
+}
+
 /** El padre confirma o rechaza una convocatoria de su hijo. */
 export async function confirmarConvocatoria(
   ctx: AuthContext,
@@ -608,6 +638,10 @@ export async function confirmarConvocatoria(
   );
   const conv = await obtenerConvocatoria(eventoId, jugadorId);
   if (!conv) throw new NotFoundError("Convocatoria no encontrada.");
+  // La pantalla abierta antes de la cancelación todavía ofrece los botones.
+  const evento = await obtenerEvento(hijos[0].escuelaId, eventoId);
+  if (!evento) throw new NotFoundError("Convocatoria no encontrada.");
+  exigirNoCancelado(evento);
   await actualizarConfirmacion(eventoId, jugadorId, confirmacion);
 }
 
@@ -621,6 +655,7 @@ export async function pasarListaDt(
   if (!e || !categoriaIds.includes(e.categoriaId)) {
     throw new NotFoundError("Evento no encontrado.");
   }
+  exigirNoCancelado(e);
   // Solo se acepta lista de jugadores del plantel de la categoría del evento:
   // sin esto, un form armado a mano podía crear una Asistencia para un jugador
   // ajeno bajo esta escuela (mismo criterio que cargarEstadisticasDt).
@@ -653,6 +688,9 @@ export interface EventoParaDifusion {
  * Vive extraído a propósito: lo usan `cargarResultadoDt` y el CIERRE de una
  * sesión de partido (`sesion.service`). La notificación masiva sale UNA sola
  * vez, al cierre — nunca por cada gol registrado en caliente.
+ *
+ * Interna entre servicios: no comprueba permisos. Quien la llama ya aplicó los
+ * guards y pasa la escuela de su sesión; no exponerla en una action.
  */
 export async function publicarResultadoYNotificar(
   escuelaId: string,
@@ -696,6 +734,8 @@ export async function cargarResultadoDt(
   if (e.tipo !== "PARTIDO") {
     throw new ValidationError("Solo los partidos tienen resultado.");
   }
+  // Publicaría la noticia y avisaría a las familias de un partido que no se jugó.
+  exigirNoCancelado(e);
   await cargarResultadoRepo(escuelaId, eventoId, local, visitante);
   await publicarResultadoYNotificar(escuelaId, e, local, visitante);
 }
@@ -714,10 +754,34 @@ export async function cargarEstadisticasDt(
   if (e.tipo !== "PARTIDO") {
     throw new ValidationError("Solo los partidos tienen estadística individual.");
   }
-  // Solo se aceptan estadísticas de jugadores convocados al partido.
-  const convocados = new Set(e.convocados.map((c) => c.jugadorId));
-  const validos = registros.filter((r) => convocados.has(r.jugadorId));
-  if (validos.length === 0) return;
+  exigirNoCancelado(e);
+  // Solo se aceptan estadísticas de quienes participan: los convocados o, en un
+  // partido sin convocatoria (Modo Sesión), el plantel de la categoría.
+  const sinConvocatoria = e.convocados.length === 0;
+  const participantes = new Set(
+    sinConvocatoria
+      ? (await listarPlantilla(escuelaId, [e.categoriaId])).map((j) => j.id)
+      : e.convocados.map((c) => c.jugadorId),
+  );
+  let validos = registros.filter((r) => participantes.has(r.jugadorId));
+  // Antes esto salía en silencio y la pantalla decía que se había guardado.
+  if (validos.length === 0) {
+    throw new ValidationError("No hay jugadores del partido para guardar la estadística.");
+  }
+  // Sin convocatoria no se sabe quién jugó: una línea vacía no suma un partido,
+  // salvo que corrija una ya guardada.
+  if (sinConvocatoria) {
+    const conFila = new Set(e.estadisticas.map((s) => s.jugadorId));
+    validos = validos.filter(
+      (r) =>
+        conFila.has(r.jugadorId) ||
+        r.titular ||
+        r.roja ||
+        r.azul ||
+        r.goles + r.asistencias + r.amarillas > 0,
+    );
+    if (validos.length === 0) return;
+  }
   await registrarEstadisticas(escuelaId, eventoId, validos);
 }
 
@@ -737,7 +801,7 @@ export async function editarEventoDt(
   const estado = estadoDeEvento({
     tipo: e.tipo as TipoEvento,
     cancelado: e.cancelado,
-    periodo: e.periodo,
+    periodo: periodoDe(e.periodo),
     sesionCerradaAt: e.sesionCerradaAt,
     inicio: e.inicio,
     fin: e.fin,
@@ -773,7 +837,7 @@ export async function cancelarEventoDt(
   const estado = estadoDeEvento({
     tipo: e.tipo as TipoEvento,
     cancelado: e.cancelado,
-    periodo: e.periodo,
+    periodo: periodoDe(e.periodo),
     sesionCerradaAt: e.sesionCerradaAt,
     inicio: e.inicio,
     fin: e.fin,
@@ -781,7 +845,8 @@ export async function cancelarEventoDt(
   if (estado === "FINALIZADO") {
     throw new ValidationError("No se puede cancelar un evento que ya finalizó.");
   }
-  await cancelarEvento(escuelaId, eventoId);
+  const { count } = await cancelarEvento(escuelaId, eventoId);
+  if (count === 0) throw new ValidationError(MENSAJE_CANCELACION_CON_DATOS);
   const padres = await userIdsDePadres(e.convocados.map((c) => c.jugadorId));
   if (padres.length > 0) {
     await notificar(padres, {
@@ -851,7 +916,7 @@ export async function obtenerDetalleEventoJugador(
   const estado = estadoDeEvento({
     tipo: e.tipo as TipoEvento,
     cancelado: e.cancelado,
-    periodo: e.periodo,
+    periodo: periodoDe(e.periodo),
     sesionCerradaAt: e.sesionCerradaAt,
     inicio: e.inicio,
     fin: e.fin,
@@ -923,6 +988,10 @@ export interface ResumenPartidosDTO {
   }[];
 }
 
+/**
+ * Interna entre servicios: no comprueba permisos. Quien la llama ya aplicó los
+ * guards y pasa la escuela de su sesión; no exponerla en una action.
+ */
 export async function resumenPartidosJugador(
   escuelaId: string,
   jugadorId: string,
@@ -957,6 +1026,10 @@ export interface ProximoEventoDTO {
   confirmacion: Confirmacion | null;
 }
 
+/**
+ * Interna entre servicios: no comprueba permisos. Quien la llama ya aplicó los
+ * guards y pasa la escuela de su sesión; no exponerla en una action.
+ */
 export async function proximosEventosJugador(
   escuelaId: string,
   categoriaId: string,
@@ -988,6 +1061,10 @@ export interface UltimoPartidoDTO {
   inicio: string;
 }
 
+/**
+ * Interna entre servicios: no comprueba permisos. Quien la llama ya aplicó los
+ * guards y pasa la escuela de su sesión; no exponerla en una action.
+ */
 export async function ultimoPartidoJugador(
   escuelaId: string,
   categoriaId: string,

@@ -6,6 +6,7 @@ import { Medal } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { MensajeAccion } from "@/components/ui/MensajeAccion";
 import { LogroFormModal } from "@/components/logros/LogroFormModal";
 import {
   crearLogroAdminAction,
@@ -13,6 +14,7 @@ import {
 } from "@/actions/logro.actions";
 import { POSICIONES } from "@/types";
 import type { LogroCatalogoDTO } from "@/services/logro.service";
+import { contar } from "@/lib/plural";
 
 const input =
   "rounded-lg border border-subtle bg-surface-2 px-3 py-2 text-sm outline-none focus:border-brand";
@@ -23,6 +25,7 @@ export function LogrosAdmin({ logros }: { logros: LogroCatalogoDTO[] }) {
   const [tipo, setTipo] = useState("");
   const [crear, setCrear] = useState(false);
   const [pending, startTransition] = useTransition();
+  const [aviso, setAviso] = useState<{ logroId: string; exito?: string; error?: string } | null>(null);
 
   const filtrados = useMemo(
     () =>
@@ -39,9 +42,15 @@ export function LogrosAdmin({ logros }: { logros: LogroCatalogoDTO[] }) {
     const fd = new FormData();
     fd.set("logroId", l.id);
     fd.set("activo", String(!l.activo));
+    setAviso(null);
     startTransition(async () => {
       const res = await activarLogroAdminAction(undefined, fd);
-      if (res.ok) router.refresh();
+      if (!res.ok) {
+        setAviso({ logroId: l.id, error: res.error });
+        return;
+      }
+      setAviso({ logroId: l.id, exito: l.activo ? "Logro desactivado." : "Logro activado." });
+      router.refresh();
     });
   }
 
@@ -60,7 +69,7 @@ export function LogrosAdmin({ logros }: { logros: LogroCatalogoDTO[] }) {
           <option value="INSIGNIA">Insignias</option>
           <option value="BONUS">Bonus</option>
         </select>
-        <span className="text-xs text-muted">{filtrados.length} logros</span>
+        <span className="text-xs text-muted">{contar(filtrados.length, "logro", "logros")}</span>
         <div className="ml-auto">
           <Button onClick={() => setCrear(true)}>+ Nuevo logro</Button>
         </div>
@@ -75,6 +84,11 @@ export function LogrosAdmin({ logros }: { logros: LogroCatalogoDTO[] }) {
               <div className="min-w-48 flex-1">
                 <p className="font-semibold">{l.nombre}</p>
                 <p className="text-xs text-muted">{l.descripcion}</p>
+                <MensajeAccion
+                  reservarAltura={false}
+                  exito={aviso?.logroId === l.id ? aviso.exito : null}
+                  error={aviso?.logroId === l.id ? aviso.error : null}
+                />
               </div>
               <div className="flex items-center gap-1.5">
                 <Badge tono={l.posicion ? "info" : "neutral"}>{l.posicion ?? "GEN"}</Badge>

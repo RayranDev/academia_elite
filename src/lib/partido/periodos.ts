@@ -68,6 +68,11 @@ export function esPeriodo(valor: string): valor is Periodo {
   return (PERIODOS as readonly string[]).includes(valor);
 }
 
+/** El período guardado como texto; uno desconocido cuenta como no iniciado. */
+export function periodoDe(valor: string): Periodo {
+  return esPeriodo(valor) ? valor : "NO_INICIADO";
+}
+
 export function etiquetaPeriodo(p: Periodo): string {
   return ETIQUETAS[p];
 }

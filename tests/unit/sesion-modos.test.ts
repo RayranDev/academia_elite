@@ -48,7 +48,10 @@ const { db, evento, jugador, statActual, publicarResultadoYNotificar } =
         upsert: vi.fn(async () => ({})),
       },
       observacionJugador: { create: vi.fn(async (_args: unknown) => ({})) },
-      $transaction: vi.fn(async (fn: (tx: unknown) => unknown) => fn(db)),
+      // Interactiva (función) o por lote (lista de escrituras).
+      $transaction: vi.fn(async (op: ((tx: unknown) => unknown) | Promise<unknown>[]) =>
+        typeof op === "function" ? op(db) : Promise.all(op),
+      ),
     };
 
     return {

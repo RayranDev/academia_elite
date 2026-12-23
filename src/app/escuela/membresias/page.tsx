@@ -16,6 +16,7 @@ import { MembresiasPanel } from "@/components/escuela/MembresiasPanel";
 import { GenerarCuotasCard } from "@/components/escuela/GenerarCuotasCard";
 import { FiltroJugadorMembresias } from "@/components/escuela/FiltroJugadorMembresias";
 import { Paginacion } from "@/components/ui/Paginacion";
+import { enteroPositivo, opcionValida } from "@/lib/parametros-url";
 
 const FILTRO_BASE =
   "rounded-lg border px-3 py-1.5 text-sm font-semibold transition-colors";
@@ -54,11 +55,11 @@ export default async function MembresiasPage({
   const { estado, periodo: periodoParam, jugadorId, page: pageStr } = await searchParams;
   // Solo se acepta un estado conocido: el resto se ignora en vez de devolver
   // una lista vacía y hacer creer que no hay cuotas.
-  const filtro = ESTADOS_MEMBRESIA.find((e) => e === estado);
+  const filtro = opcionValida(estado, ESTADOS_MEMBRESIA);
   // Misma regla que `periodoSchema`, importada y no recopiada: si no matchea
   // AAAA-MM se ignora, en vez de mandarlo crudo a la base.
   const periodo = periodoValido(periodoParam) ? periodoParam : undefined;
-  const page = pageStr ? Math.max(1, parseInt(pageStr, 10) || 1) : 1;
+  const page = enteroPositivo(pageStr);
 
   const [res, contadores, jugadoresRes, aranceles, conceptos] = await Promise.all([
     listarMembresiasEscuela(ctx, { periodo, jugadorId, estado: filtro, page, limit: 20 }),
@@ -100,7 +101,7 @@ export default async function MembresiasPage({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-3xl font-black italic uppercase">Membresías</h1>
+        <h1 className="text-3xl font-display italic uppercase">Membresías</h1>
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href="/escuela/aranceles"

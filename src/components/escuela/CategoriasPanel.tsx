@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/Badge";
 import { EditarRangosCategoriaModal } from "@/components/escuela/EditarRangosCategoriaModal";
 import type { CategoriaDTO } from "@/services/categoria.service";
 import type { RangosCategoriaDTO } from "@/services/categoria-rango.service";
+import { contar } from "@/lib/plural";
 
 /**
  * Lista de categorías + acceso a su calibración física. Molde `ArancelesPanel`:
@@ -43,7 +44,7 @@ export function CategoriasPanel({
                 </p>
               </div>
               <div className="flex items-center gap-3">
-                <Badge>{c.jugadores} jugadores</Badge>
+                <Badge>{contar(c.jugadores, "jugador", "jugadores")}</Badge>
                 {rangosCategoria && (
                   <button
                     type="button"

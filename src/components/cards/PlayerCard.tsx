@@ -12,6 +12,8 @@ import { useMovimientoReducido } from "@/lib/use-movimiento-reducido";
 import { CountUp } from "@/components/cards/CountUp";
 import { PlayerAvatar } from "@/components/avatar/PlayerAvatar";
 import { capasDeEfecto, suprimeNivel } from "@/lib/cartas/efectos";
+import { MATERIAL, OPACIDAD_ETIQUETA_STAT, SELLO_MEN } from "@/lib/cartas/materiales";
+import { FOTO_MASK } from "@/lib/cartas/mascara-foto";
 import type { PlayerCardData, Nivel, EfectoCarta } from "@/types";
 
 type Size = "sm" | "md" | "hero";
@@ -24,48 +26,17 @@ interface PlayerCardProps {
   className?: string;
 }
 
-/** Materiales por nivel (Sección 12.2) — gradientes "luxury" multi-parada. */
-const MATERIAL: Record<
-  Nivel,
-  { bg: string; text: string; ring: string; sheen: boolean; heroe: boolean }
-> = {
-  BRONCE: {
-    bg: "linear-gradient(160deg,#8a6134 0%,#c89a62 28%,#7a5527 52%,#a87f47 76%,#56401f 100%)",
-    text: "#f6e9d8",
-    ring: "#e0bd8d",
-    sheen: false,
-    heroe: false,
-  },
-  PLATA: {
-    bg: "linear-gradient(160deg,#8e9aab 0%,#eef3f8 28%,#9aa6b6 52%,#d4dde7 76%,#76828f 100%)",
-    text: "#1b2433",
-    ring: "#ffffff",
-    sheen: false,
-    heroe: false,
-  },
-  ORO: {
-    bg: "linear-gradient(160deg,#b88a1d 0%,#f7d558 26%,#c89b25 50%,#ffe98c 74%,#8f6b12 100%)",
-    text: "#3a2c05",
-    ring: "#ffe9a8",
-    sheen: true,
-    heroe: false,
-  },
-  HEROE: {
-    bg: "linear-gradient(120deg,#6d4cdf 0%,#a78bfa 30%,#f0abfc 55%,#8b5cf6 78%,#6d4cdf 100%)",
-    text: "#1a0f2e",
-    ring: "#f5d0ff",
-    sheen: true,
-    heroe: true,
-  },
-};
-
+// `retrato` sube la zona de la foto entre el OVR y el sello en las cartas chicas:
+// sin eso la foto quedaba en 30×40 px y el avatar salía recortado.
 const SIZE: Record<
   Size,
-  { w: string; name: string; ovr: string; stat: string; seal: string }
+  { w: string; name: string; ovr: string; stat: string; seal: string; retrato: string; avatar: string }
 > = {
-  sm: { w: "w-32", name: "text-[10px]", ovr: "text-2xl", stat: "text-[11px]", seal: "w-7 text-[10px]" },
-  md: { w: "w-48", name: "text-sm", ovr: "text-4xl", stat: "text-sm", seal: "w-9 text-xs" },
-  hero: { w: "w-72 sm:w-80 max-w-[82vw]", name: "text-xl", ovr: "text-6xl", stat: "text-base", seal: "w-12 text-lg" },
+  sm: { w: "w-32", name: "text-[10px]", ovr: "text-2xl", stat: "text-[11px]", seal: "w-7 text-[10px]", retrato: "-mt-7", avatar: "h-4/5" },
+  md: { w: "w-48", name: "text-sm", ovr: "text-4xl", stat: "text-sm", seal: "w-9 text-xs", retrato: "-mt-9", avatar: "h-4/5" },
+  // `text-[1rem]` y no `text-base`: el tema define `--color-base`, así que esa
+  // clase pintaba las estadísticas del color del fondo (blancas en tema claro).
+  hero: { w: "w-72 sm:w-80 max-w-[82vw]", name: "text-xl", ovr: "text-6xl", stat: "text-[1rem] leading-6", seal: "w-12 text-lg", retrato: "mt-1", avatar: "w-3/5" },
 };
 
 const STAT_LABELS: [keyof PlayerCardData["stats"], string][] = [
@@ -76,11 +47,6 @@ const STAT_LABELS: [keyof PlayerCardData["stats"], string][] = [
   ["def", "DEF"],
   ["fis", "FIS"],
 ];
-
-// Máscara que funde la foto con el material. Centrada algo más arriba y más
-// alta para NO recortar la parte superior de la cabeza.
-const FOTO_MASK =
-  "radial-gradient(ellipse 82% 96% at 50% 36%, #000 62%, transparent 100%)";
 
 // Grano "gold foil": ruido fractal SVG inline (sin assets externos).
 const FOIL_GRANO = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E")`;
@@ -266,10 +232,10 @@ export function PlayerCard({
           <div
             className={cn(s.seal, "flex aspect-square items-center justify-center rounded-full text-center")}
             style={{
-              background: "rgba(7,11,20,0.88)",
+              background: SELLO_MEN.fondo,
               border: `2px solid ${material.ring}`,
               boxShadow: "0 2px 6px rgba(0,0,0,0.35)",
-              color: "#f1f5f9",
+              color: SELLO_MEN.texto,
             }}
           >
             <div className="leading-none">
@@ -282,7 +248,7 @@ export function PlayerCard({
         </div>
 
         {/* OVR + posición */}
-        <div className="leading-none">
+        <div className="relative z-10 w-fit leading-none">
           <div
             className={cn(s.ovr, "font-display italic tabular")}
             style={{ textShadow: "0 1px 0 rgba(255,255,255,0.30), 0 3px 8px rgba(0,0,0,0.25)" }}
@@ -294,7 +260,7 @@ export function PlayerCard({
 
         {/* Retrato: contenedor TRANSPARENTE (el color lo pone el material de la
             carta, no la foto); la foto se funde con una máscara. */}
-        <div className="relative mt-1 flex flex-1 items-end justify-center overflow-hidden bg-transparent">
+        <div className={cn("relative flex flex-1 items-end justify-center overflow-hidden bg-transparent", s.retrato)}>
           {data.fotoUrl ? (
             // Caja con la MISMA proporción que el recortador (3:4): así la carta
             // muestra exactamente el recuadro recortado, sin zoom de más.
@@ -314,7 +280,9 @@ export function PlayerCard({
               config={data.avatarConfig}
               seed={seedAvatar}
               genero={data.genero}
-              className={cn("h-auto", size === "hero" ? "w-3/5" : "w-3/4")}
+              // Fuera del flujo, como la foto: en flujo, su tamaño natural
+              // estiraba la carta y la sacaba de la proporción 3:4.
+              className={cn("absolute bottom-0 left-1/2 aspect-square -translate-x-1/2", s.avatar)}
             />
           )}
         </div>
@@ -336,16 +304,22 @@ export function PlayerCard({
         />
         {/* 6 columnas: las 6 etiquetas en la 1ª fila y los 6 valores justo
             debajo, alineados por el wrap natural del grid. */}
-        <div className={cn(s.stat, "mt-1 grid grid-cols-6 text-center", size === "sm" ? "gap-x-0.5" : "gap-x-1")}>
+        <div
+          className={cn(s.stat, "-mx-1 mt-1 grid grid-cols-6 rounded-md px-1 text-center", size === "sm" ? "gap-x-0.5" : "gap-x-1")}
+          // La placa asegura el contraste sobre las franjas oscuras del material.
+          // Un fondo equipado trae su propio color de texto y va sin placa.
+          style={data.fondoEstilo ? undefined : { background: material.placa }}
+        >
           {STAT_LABELS.map(([key, label]) => (
             <span
               key={`et-${key}`}
               // En `sm` cada columna mide ~14px: a 0.8em "PAS"/"REG" se pisan
               // con la vecina (plantilla del DT, historia de la carta).
               className={cn(
-                "font-semibold uppercase opacity-65",
+                "font-semibold uppercase",
                 size === "sm" ? "text-[0.62em] tracking-tighter" : "text-[0.8em]",
               )}
+              style={{ opacity: OPACIDAD_ETIQUETA_STAT }}
             >
               {label}
             </span>

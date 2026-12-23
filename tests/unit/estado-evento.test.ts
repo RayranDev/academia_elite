@@ -22,7 +22,7 @@ describe("estadoDeEvento — PARTIDO", () => {
   });
 
   it("EN_CURSO durante cualquier período jugado", () => {
-    for (const periodo of ["PRIMER_TIEMPO", "ENTRETIEMPO", "SEGUNDO_TIEMPO", "ALARGUE_1", "PENALES"]) {
+    for (const periodo of ["PRIMER_TIEMPO", "ENTRETIEMPO", "SEGUNDO_TIEMPO", "ALARGUE_1", "PENALES"] as const) {
       expect(
         estadoDeEvento(
           { tipo: "PARTIDO", cancelado: false, periodo, sesionCerradaAt: null, inicio: ANTES, fin: DESPUES },

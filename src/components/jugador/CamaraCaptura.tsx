@@ -127,6 +127,8 @@ export function CamaraCaptura({
   }
 
   return (
+    // Colores FIJOS a propósito (no tokens de tema): el visor de cámara es negro
+    // en cualquier tema para no teñir la vista previa de la foto.
     <div className="fixed inset-0 z-[70] flex flex-col bg-black text-white">
       {/* Barra superior: cerrar + flash (si el equipo lo soporta) */}
       <div className="flex items-center justify-between p-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
@@ -146,7 +148,7 @@ export function CamaraCaptura({
             aria-label={flashOn ? "Apagar flash" : "Encender flash"}
             className="flex min-h-11 min-w-11 items-center justify-center rounded-full bg-white/10"
           >
-            {flashOn ? <Zap className="h-5 w-5 text-oro" aria-hidden /> : <ZapOff className="h-5 w-5" aria-hidden />}
+            {flashOn ? <Zap className="h-5 w-5 text-[color:var(--color-oro)]" aria-hidden /> : <ZapOff className="h-5 w-5" aria-hidden />}
           </button>
         )}
       </div>
