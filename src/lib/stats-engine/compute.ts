@@ -10,7 +10,7 @@ import {
 import { nivelPorOvr } from "./levels";
 import type { StatCarta, Posicion } from "@/types";
 
-const PESO_MEN_DEFECTO = 0.1;
+export const PESO_MEN_DEFECTO = 0.1;
 const TOPE_BONUS_DEFECTO = 3;
 
 function clamp(v: number, min: number, max: number): number {
@@ -40,6 +40,20 @@ export function ovrConMen(
     stats.def * w.def +
     stats.fis * w.fis;
   return entero((1 - pesoMen) * sumaPos + pesoMen * men);
+}
+
+/**
+ * MEN y OVR que ve la familia: lo medido en la última evaluación más el bonus
+ * por asistir. El DT ve lo medido. Función PURA.
+ */
+export function cartaConBonusMen(
+  stats: Parameters<typeof ovrConMen>[0] & { men: number },
+  posicion: Posicion,
+  pesoMen: number,
+  menBonus: number,
+): { men: number; ovr: number } {
+  const men = Math.min(TECHO, stats.men + Math.round(menBonus));
+  return { men, ovr: ovrConMen(stats, posicion, pesoMen, men) };
 }
 
 /**

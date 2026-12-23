@@ -68,6 +68,10 @@ test("escuela genera código → familia se registra → DT aprueba y evalúa �
     agilidadIllinoisSeg: "16.8",
     resistenciaYoyoNivel: "13",
   };
+  // Tocar el nombre de la prueba lleva a su campo, y cada nota se anuncia con su grupo.
+  await pd.getByText("Sprint 30 m (seg)").click();
+  await expect(pd.locator('input[name="sprint30mSeg"]')).toBeFocused();
+  await expect(pd.getByRole("group", { name: "Actitud" })).toBeVisible();
   for (const [name, valor] of Object.entries(fisicas)) {
     await pd.fill(`input[name="${name}"]`, valor);
   }

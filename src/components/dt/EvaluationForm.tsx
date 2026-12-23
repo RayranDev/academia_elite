@@ -21,11 +21,13 @@ import {
 } from "@/lib/medidas-tecnicas";
 import { LIMITES_MEDIDAS, type MedidaFisica } from "@/lib/limites-medidas";
 import type { ActionResult } from "@/lib/action-result";
+import type { EvaluacionInput } from "@/lib/validators/evaluacion";
+import { cn } from "@/lib/cn";
 import { textosEvaluacion } from "@/lib/evaluacion-textos";
 import type { ResultadoStats } from "@/lib/stats-engine";
 import type { PlayerCardData, Posicion, Genero } from "@/types";
 
-const input =
+const CLASE_CAMPO =
   "w-full rounded-lg border border-subtle bg-surface-2 px-3 py-2 text-sm tabular outline-none focus:border-brand";
 
 interface JugadorMin {
@@ -67,7 +69,7 @@ const FISICAS: [MedidaFisica, string, string, string][] = [
     "Nivel alcanzado en el test Yo-Yo de recuperación intermitente.",
   ],
 ];
-const MENTALIDAD: [string, string, string][] = [
+const MENTALIDAD: [keyof EvaluacionInput, string, string][] = [
   ["actitud", "Actitud", "Compromiso en el entrenamiento y ante la adversidad."],
   ["concentracion", "Concentración", "Sostiene la atención durante todo el trabajo."],
   ["trabajoEquipo", "Trabajo en equipo", "Juega para el equipo, comunica y acompaña."],
@@ -84,7 +86,7 @@ const RUBRICA =
 // Las 4 técnicas viajan siempre en las mismas columnas, pero lo que significan
 // depende de la posición: a un arquero no se le evalúa el regate sino el achique
 // (`src/lib/medidas-tecnicas.ts`), y el motor lo deriva con otra fórmula.
-const NOTAS = [...CLAVES_TECNICAS, ...MENTALIDAD.map(([name]) => name)];
+const NOTAS = [...CLAVES_TECNICAS, ...MENTALIDAD.map(([clave]) => clave)];
 
 export function EvaluationForm({
   jugador,
@@ -174,7 +176,7 @@ export function EvaluationForm({
           <Link href={`/dt/jugadores/${jugador.id}`}>
             <Button>Ver ficha del jugador</Button>
           </Link>
-          <Link href="/dt">
+          <Link href="/dt/plantilla">
             <Button variant="secondary">Volver a la plantilla</Button>
           </Link>
         </div>
@@ -189,11 +191,24 @@ export function EvaluationForm({
       <Card>
         <h3 className="mb-3 text-lg font-bold text-brand">Físicas (medidas reales)</h3>
         <div className="grid gap-4 sm:grid-cols-2">
-          {FISICAS.map(([name, label, ph, ayuda]) => (
-            <div key={name}>
-              <label className="mb-1 block text-xs text-muted">{label}</label>
-              <input name={name} type="number" step="0.01" min={LIMITES_MEDIDAS[name].min} max={LIMITES_MEDIDAS[name].max} placeholder={ph} required className={input} />
-              <p className="mt-1 text-[11px] leading-snug text-muted">{ayuda}</p>
+          {FISICAS.map(([clave, etiqueta, ejemplo, ayuda]) => (
+            <div key={clave}>
+              <label htmlFor={clave} className="mb-1 block text-xs text-muted">
+                {etiqueta}
+              </label>
+              <input
+                id={clave}
+                name={clave}
+                type="number"
+                step="0.01"
+                min={LIMITES_MEDIDAS[clave].min}
+                max={LIMITES_MEDIDAS[clave].max}
+                placeholder={ejemplo}
+                required
+                aria-describedby={`${clave}-ayuda`}
+                className={CLASE_CAMPO}
+              />
+              <p id={`${clave}-ayuda`} className="mt-1 text-xs leading-snug text-muted">{ayuda}</p>
             </div>
           ))}
         </div>
@@ -203,18 +218,18 @@ export function EvaluationForm({
         <h3 className="mb-1 text-lg font-bold text-brand">
           {tituloBloqueTecnico(jugador.posicion)} (1–10)
         </h3>
-        <p className="mb-3 text-[11px] leading-snug text-muted">{RUBRICA}</p>
+        <p className="mb-3 text-xs leading-snug text-muted">{RUBRICA}</p>
         <div className="grid gap-4 sm:grid-cols-2">
-          {CLAVES_TECNICAS.map((name) => {
-            const { etiqueta, ayuda } = tecnicas[name];
+          {CLAVES_TECNICAS.map((clave) => {
+            const { etiqueta, ayuda } = tecnicas[clave];
             return (
               <Nota
-                key={name}
-                name={name}
-                label={etiqueta}
+                key={clave}
+                clave={clave}
+                etiqueta={etiqueta}
                 ayuda={ayuda}
-                valor={notas[name]}
-                onElegir={(v) => setNotas((prev) => ({ ...prev, [name]: v }))}
+                valor={notas[clave]}
+                onElegir={(v) => setNotas((prev) => ({ ...prev, [clave]: v }))}
               />
             );
           })}
@@ -223,16 +238,16 @@ export function EvaluationForm({
 
       <Card>
         <h3 className="mb-1 text-lg font-bold text-brand">Mentalidad (1–10)</h3>
-        <p className="mb-3 text-[11px] leading-snug text-muted">{RUBRICA}</p>
+        <p className="mb-3 text-xs leading-snug text-muted">{RUBRICA}</p>
         <div className="grid gap-4 sm:grid-cols-2">
-          {MENTALIDAD.map(([name, label, ayuda]) => (
+          {MENTALIDAD.map(([clave, etiqueta, ayuda]) => (
             <Nota
-              key={name}
-              name={name}
-              label={label}
+              key={clave}
+              clave={clave}
+              etiqueta={etiqueta}
               ayuda={ayuda}
-              valor={notas[name]}
-              onElegir={(v) => setNotas((prev) => ({ ...prev, [name]: v }))}
+              valor={notas[clave]}
+              onElegir={(v) => setNotas((prev) => ({ ...prev, [clave]: v }))}
             />
           ))}
         </div>
@@ -241,10 +256,18 @@ export function EvaluationForm({
       <Card>
         {/* Decía "privadas ... visibles solo para el padre y el DT": contradictorio.
             Se nombra por quién las lee (PLAN-UX-DT PR-2). */}
-        <label className="mb-1 block text-xs text-muted">
+        <label
+          htmlFor="observacionesPrivadas"
+          className="mb-1 block text-xs text-muted"
+        >
           Observaciones para la familia (las verá el acudiente)
         </label>
-        <textarea name="observacionesPrivadas" rows={3} className={input} />
+        <textarea
+          id="observacionesPrivadas"
+          name="observacionesPrivadas"
+          rows={3}
+          className={CLASE_CAMPO}
+        />
       </Card>
 
       {state && !state.ok && (
@@ -271,37 +294,44 @@ export function EvaluationForm({
  * un input hidden para no tocar `crearEvaluacionAction`. Targets ≥ 44px.
  */
 function Nota({
-  name,
-  label,
+  clave,
+  etiqueta,
   ayuda,
   valor,
   onElegir,
 }: {
-  name: string;
-  label: string;
+  clave: string;
+  etiqueta: string;
   ayuda?: string;
   valor: number | null;
   onElegir: (v: number) => void;
 }) {
   return (
-    <div>
-      <label className="mb-0.5 block text-xs text-muted">{label}</label>
+    <div
+      role="group"
+      aria-labelledby={`${clave}-titulo`}
+      aria-describedby={ayuda ? `${clave}-ayuda` : undefined}
+    >
+      <p id={`${clave}-titulo`} className="mb-0.5 text-xs text-muted">
+        {etiqueta}
+      </p>
       {ayuda && (
-        <p className="mb-1 text-[11px] leading-snug text-muted/80">{ayuda}</p>
+        <p id={`${clave}-ayuda`} className="mb-1 text-xs leading-snug text-muted/80">{ayuda}</p>
       )}
-      {valor != null && <input type="hidden" name={name} value={valor} />}
-      <div className="flex flex-wrap gap-1" data-nota={name}>
+      {valor != null && <input type="hidden" name={clave} value={valor} />}
+      <div className="flex flex-wrap gap-1" data-nota={clave}>
         {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
           <button
             key={n}
             type="button"
             onClick={() => onElegir(n)}
             aria-pressed={valor === n}
-            className={`min-h-11 min-w-11 flex-1 rounded-lg border text-sm font-bold tabular transition-colors ${
+            className={cn(
+              "min-h-11 min-w-11 flex-1 rounded-lg border text-sm font-bold tabular transition-colors",
               valor === n
                 ? "border-brand bg-brand/15 text-brand"
-                : "border-subtle text-muted hover:border-brand/50"
-            }`}
+                : "border-subtle text-muted hover:border-brand/50",
+            )}
           >
             {n}
           </button>

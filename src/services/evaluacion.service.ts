@@ -1,15 +1,16 @@
-import { db } from "@/lib/db";
 import type { AuthContext } from "@/lib/auth/context";
 import { requireRole, requireEscuela, assertTenant } from "@/lib/auth/guards";
 import { NotFoundError, ValidationError } from "@/lib/errors";
 import { categoriasDelDt } from "@/services/dt-scope";
 import { registrarAuditoria } from "@/services/audit.service";
 import { obtenerJugador } from "@/repositories/jugador.repository";
+import { obtenerEntrenador } from "@/repositories/entrenador.repository";
 import { obtenerEscuela } from "@/repositories/escuela.repository";
 import { obtenerParametroGlobal } from "@/repositories/parametro.repository";
 import { resolverParametrosEscuela } from "@/services/parametro-escuela.service";
 import {
   bonusPendientes,
+  crearEvaluacionConStats,
   obtenerEvaluacion,
   marcarEvaluacionAnulada,
 } from "@/repositories/evaluacion.repository";
@@ -21,6 +22,7 @@ import {
   type BonusLogro,
   type MedidasEvaluacion,
   type ResultadoStats,
+  PESO_MEN_DEFECTO,
 } from "@/lib/stats-engine";
 import { obtenerRangosFisicosDeCategoria } from "@/services/categoria-rango.service";
 import type { EvaluacionInput } from "@/lib/validators/evaluacion";
@@ -52,7 +54,8 @@ type JugadorEval = NonNullable<Awaited<ReturnType<typeof obtenerJugador>>>;
 /**
  * Núcleo de la evaluación (sin auth): calcula stats y crea Evaluacion +
  * StatsCalculados en una transacción. Lo usan el alta del DT y la jornada de
- * medición masiva (DT y Súper Admin). El llamador ya validó rol/tenant/estado.
+ * medición masiva (DT y Súper Admin). El llamador ya validó rol y estado; que el
+ * jugador y el entrenador sean de la escuela se comprueba acá.
  *
  * `opciones.fecha` es un override OPCIONAL (default `new Date()`, mismo
  * comportamiento que antes) para poder sembrar evaluaciones retroactivas
@@ -68,18 +71,23 @@ export async function evaluarJugadorCore(
   input: EvaluacionInput,
   opciones: { fecha?: Date } = {},
 ): Promise<ResultadoStats> {
+  // No se confía en el llamador: jugador y entrenador tienen que ser de la escuela.
+  if (jugador.escuelaId !== escuelaId) throw new NotFoundError("Jugador no encontrado.");
+  if (!(await obtenerEntrenador(escuelaId, entrenadorId))) {
+    throw new NotFoundError("Entrenador no encontrado.");
+  }
   const fecha = opciones.fecha ?? new Date();
   const [escuela, paramMen, pendientesTodos, configsLogros, valoresEfectivos] =
     await Promise.all([
       obtenerEscuela(escuelaId),
       obtenerParametroGlobal("PESO_MEN_EN_OVR"),
-      bonusPendientes(jugador.id),
+      bonusPendientes(escuelaId, jugador.id),
       listarConfigLogrosEscuela(escuelaId),
       // M9: valores efectivos = global + override de la escuela (RANGO_/UMBRAL_).
       resolverParametrosEscuela(escuelaId),
     ]);
   const tope = escuela?.topeBonusEntreEvals ?? 3;
-  const pesoMen = paramMen?.valor ?? 0.1;
+  const pesoMen = paramMen?.valor ?? PESO_MEN_DEFECTO;
 
   // Solo cuentan logros activos y dentro de su ventana para la escuela (G6).
   const configPorLogro = new Map(configsLogros.map((c) => [c.logroId, c]));
@@ -137,54 +145,14 @@ export async function evaluarJugadorCore(
     umbrales,
   });
 
-  await db.$transaction(async (tx) => {
-    const evaluacion = await tx.evaluacion.create({
-      data: {
-        escuelaId,
-        jugadorId: jugador.id,
-        entrenadorId,
-        fecha,
-        sprint30mSeg: input.sprint30mSeg,
-        saltoVerticalCm: input.saltoVerticalCm,
-        agilidadIllinoisSeg: input.agilidadIllinoisSeg,
-        resistenciaYoyoNivel: input.resistenciaYoyoNivel,
-        controlBalon: input.controlBalon,
-        pase: input.pase,
-        tiro: input.tiro,
-        regate: input.regate,
-        actitud: input.actitud,
-        concentracion: input.concentracion,
-        trabajoEquipo: input.trabajoEquipo,
-        resiliencia: input.resiliencia,
-        observacionesPrivadas: input.observacionesPrivadas || null,
-      },
-    });
-    await tx.statsCalculados.create({
-      data: {
-        escuelaId,
-        jugadorId: jugador.id,
-        evaluacionId: evaluacion.id,
-        rit: resultado.rit,
-        tir: resultado.tir,
-        pas: resultado.pas,
-        reg: resultado.reg,
-        def: resultado.def,
-        fis: resultado.fis,
-        men: resultado.men,
-        ovr: resultado.ovr,
-        nivel: resultado.nivel,
-        bonusAplicado: resultado.bonusAplicado,
-        versionFormula: resultado.versionFormula,
-        createdAt: fecha,
-      },
-    });
-    if (consumidos.length > 0) {
-      // tenant-global: ids de `bonusPendientes(jugador.id)`, jugador ya tenant-scoped aguas arriba.
-      await tx.logroJugador.updateMany({
-        where: { id: { in: consumidos } },
-        data: { bonusConsumido: true },
-      });
-    }
+  await crearEvaluacionConStats(escuelaId, {
+    jugadorId: jugador.id,
+    entrenadorId,
+    fecha,
+    medidas,
+    observacionesPrivadas: input.observacionesPrivadas || null,
+    stats: resultado,
+    logrosConsumidos: consumidos,
   });
 
   return resultado;

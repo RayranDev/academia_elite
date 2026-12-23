@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 
-// `evaluarJugadorCore` toca Prisma directo (transacción) y varios repos/
+// `evaluarJugadorCore` escribe en una transacción del repositorio y usa varios
 // servicios de lectura. Se mockean todos para poder probar la lógica de
 // `opciones.fecha` (Evaluacion.fecha + StatsCalculados.createdAt) sin abrir
 // la BD real, mismo criterio que landing.test.ts / auditoria-superadmin.test.ts.
@@ -8,7 +8,13 @@ import { describe, it, expect, vi } from "vitest";
 // acá rompía con un `ReferenceError` de TDZ al mockear `@/lib/db` — el
 // hoisting automático de Vitest para variables sueltas no es confiable en
 // este caso, `vi.hoisted` sí lo garantiza.
-const { evaluacionCreate, statsCalculadosCreate, logroJugadorUpdateMany, jugadorFindFirst } =
+const {
+  evaluacionCreate,
+  statsCalculadosCreate,
+  logroJugadorUpdateMany,
+  jugadorFindFirst,
+  entrenadorFindFirst,
+} =
   vi.hoisted(() => ({
     evaluacionCreate: vi.fn(async (args: { data: Record<string, unknown> }) => ({
       id: "eval1",
@@ -22,6 +28,7 @@ const { evaluacionCreate, statsCalculadosCreate, logroJugadorUpdateMany, jugador
     // Usado por `evaluarJugadorPorId` (vía `obtenerJugador`, sin mockear —
     // el repositorio real solo llama a `db.jugador.findFirst`).
     jugadorFindFirst: vi.fn(async (): Promise<unknown> => null),
+    entrenadorFindFirst: vi.fn(async (): Promise<unknown> => ({ id: "ent1" })),
   }));
 
 vi.mock("@/lib/db", () => ({
@@ -34,6 +41,7 @@ vi.mock("@/lib/db", () => ({
       }),
     ),
     jugador: { findFirst: jugadorFindFirst },
+    entrenador: { findFirst: entrenadorFindFirst },
   },
 }));
 vi.mock("@/repositories/escuela.repository", () => ({
@@ -45,7 +53,9 @@ vi.mock("@/repositories/parametro.repository", () => ({
 vi.mock("@/services/parametro-escuela.service", () => ({
   resolverParametrosEscuela: vi.fn(async () => ({})),
 }));
-vi.mock("@/repositories/evaluacion.repository", () => ({
+// La escritura es la real: es la que fija las fechas dentro de la transacción.
+vi.mock("@/repositories/evaluacion.repository", async (original) => ({
+  ...(await original<object>()),
   bonusPendientes: vi.fn(async () => []),
   obtenerEvaluacion: vi.fn(),
   marcarEvaluacionAnulada: vi.fn(),
@@ -64,6 +74,7 @@ import type { EvaluacionInput } from "@/lib/validators/evaluacion";
 
 const jugador = {
   id: "jug1",
+  escuelaId: "esc1",
   categoriaId: "cat1",
   posicion: "MED",
 } as unknown as Parameters<typeof evaluarJugadorCore>[2];
@@ -110,6 +121,24 @@ describe("evaluarJugadorCore — override de fecha", () => {
     };
     expect(dataEval.fecha).toEqual(fecha);
     expect(dataStats.createdAt).toEqual(fecha);
+  });
+});
+
+describe("evaluarJugadorCore — la escuela se comprueba acá", () => {
+  it("rechaza a un jugador de otra escuela sin escribir nada", async () => {
+    evaluacionCreate.mockClear();
+    await expect(evaluarJugadorCore("otra", "ent1", jugador, input)).rejects.toThrow(NotFoundError);
+    expect(evaluacionCreate).not.toHaveBeenCalled();
+  });
+
+  it("rechaza a un entrenador de otra escuela sin escribir nada", async () => {
+    evaluacionCreate.mockClear();
+    entrenadorFindFirst.mockResolvedValueOnce(null);
+    await expect(evaluarJugadorCore("esc1", "ajeno", jugador, input)).rejects.toThrow(NotFoundError);
+    expect(entrenadorFindFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: "ajeno", escuelaId: "esc1" } }),
+    );
+    expect(evaluacionCreate).not.toHaveBeenCalled();
   });
 });
 
