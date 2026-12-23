@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { generarCodigoRef } from "@/lib/codes";
 
 // Repositorio de escuelas (Capa 4).
+// tenant-global: listado de escuelas de la plataforma, solo para el SUPER_ADMIN.
 export function listarEscuelasGlobal(opts?: {
   skip?: number;
   take?: number;
@@ -10,8 +11,8 @@ export function listarEscuelasGlobal(opts?: {
   const where = opts?.search
     ? {
         OR: [
-          { nombre: { contains: opts.search } },
-          { codigoRef: { contains: opts.search } },
+          { nombre: { contains: opts.search, mode: "insensitive" as const } },
+          { codigoRef: { contains: opts.search, mode: "insensitive" as const } },
         ],
       }
     : undefined;
@@ -27,12 +28,13 @@ export function listarEscuelasGlobal(opts?: {
   });
 }
 
+// tenant-global: total del mismo listado de plataforma.
 export function contarEscuelasGlobal(search?: string) {
   const where = search
     ? {
         OR: [
-          { nombre: { contains: search } },
-          { codigoRef: { contains: search } },
+          { nombre: { contains: search, mode: "insensitive" as const } },
+          { codigoRef: { contains: search, mode: "insensitive" as const } },
         ],
       }
     : undefined;
@@ -40,6 +42,7 @@ export function contarEscuelasGlobal(search?: string) {
   return db.escuela.count({ where });
 }
 
+// tenant-global: unicidad global del slug antes de crear una escuela (clave única).
 export function slugExisteGlobal(slug: string) {
   return db.escuela.findUnique({ where: { slug }, select: { id: true } });
 }
@@ -205,6 +208,17 @@ export function actualizarLandingEscuela(
   return db.escuela.update({ where: { id: escuelaId }, data, select: { id: true, slug: true } });
 }
 
+// tenant-global: rotula la auditoría de plataforma, que solo ve el SUPER_ADMIN; los
+// ids salen de registros ya autorizados y solo devuelve el nombre.
+export function nombresDeEscuelas(ids: string[]) {
+  if (ids.length === 0) return Promise.resolve([] as { id: string; nombre: string }[]);
+  return db.escuela.findMany({
+    where: { id: { in: ids } },
+    select: { id: true, nombre: true },
+  });
+}
+
+// tenant-global: selector de escuela en pantallas de plataforma (solo id y nombre).
 export function obtenerEscuelasDropdown() {
   return db.escuela.findMany({
     select: { id: true, nombre: true },

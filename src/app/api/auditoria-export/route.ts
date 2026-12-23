@@ -4,19 +4,24 @@ import { limitarRuta } from "@/lib/rate-limit-http";
 import { DomainError } from "@/lib/errors";
 import { exportarAuditoria } from "@/services/export-auditoria.service";
 import { XLSX_MIME } from "@/lib/xlsx";
+import { leerFiltrosAuditoria } from "@/lib/auditoria";
+import { primerValor } from "@/lib/parametros-url";
 
 /**
- * Descarga el AuditLog en Excel. Solo SUPER_ADMIN; opcional `?escuelaId=` para
- * acotar a una escuela. El servicio aplica el guard de rol.
+ * Descarga el AuditLog en Excel. Solo SUPER_ADMIN; acepta los mismos
+ * filtros que la pantalla y `?escuelaId=` para acotar a una escuela. El servicio aplica el guard de rol.
  */
 export async function GET(req: Request) {
   const ctx = await getAuthContext();
   if (!ctx) return new NextResponse(null, { status: 401 });
   const bloqueo = await limitarRuta(`export:${ctx.userId}`, 10, 60_000);
   if (bloqueo) return bloqueo;
-  const escuelaId = new URL(req.url).searchParams.get("escuelaId") ?? undefined;
+  const params = new URL(req.url).searchParams;
   try {
-    const { filename, buffer } = await exportarAuditoria(ctx, escuelaId);
+    const { filename, buffer } = await exportarAuditoria(ctx, {
+      ...leerFiltrosAuditoria((clave) => params.getAll(clave)),
+      escuelaId: primerValor(params.getAll("escuelaId")),
+    });
     return new NextResponse(new Uint8Array(buffer), {
       status: 200,
       headers: {

@@ -3,6 +3,7 @@ import { requireAuthContext } from "@/lib/auth/session";
 import { saludPlataforma } from "@/services/admin-metrics.service";
 import { Card } from "@/components/ui/Card";
 import { FechaLocal } from "@/components/ui/FechaLocal";
+import { etiquetaAccion, etiquetaEntidad } from "@/lib/auditoria";
 import { EstadoLeadBadge } from "@/components/admin/EstadoLeadBadge";
 import { ESTADOS_LEAD } from "@/types";
 
@@ -14,7 +15,7 @@ export default async function AdminOverviewPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-black italic uppercase">Salud de la plataforma</h1>
+      <h1 className="text-3xl font-display italic uppercase">Salud de la plataforma</h1>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Tile
@@ -103,9 +104,9 @@ export default async function AdminOverviewPage() {
                 className="flex justify-between gap-3 border-b border-subtle pb-2"
               >
                 <span className="min-w-0">
-                  <span className="font-semibold text-pitch">{a.accion}</span>{" "}
+                  <span className="font-semibold text-pitch">{etiquetaAccion(a.accion)}</span>{" "}
                   <span className="text-muted">
-                    {a.entidad}
+                    {etiquetaEntidad(a.entidad)}
                     {a.motivo ? ` · ${a.motivo}` : ""}
                   </span>
                 </span>

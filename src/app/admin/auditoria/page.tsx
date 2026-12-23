@@ -4,12 +4,13 @@ import { listarAuditoria } from "@/services/audit.service";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { FechaLocal } from "@/components/ui/FechaLocal";
-
-/** Valor de un query param que puede venir repetido; toma el primero no vacío. */
-function primerValor(v: string | string[] | undefined): string | undefined {
-  const s = Array.isArray(v) ? v[0] : v;
-  return s && s.length > 0 ? s : undefined;
-}
+import { enteroPositivo } from "@/lib/parametros-url";
+import {
+  etiquetaAccion,
+  etiquetaEntidad,
+  etiquetaRol,
+  leerFiltrosAuditoria,
+} from "@/lib/auditoria";
 
 export default async function AuditoriaPage({
   searchParams,
@@ -20,12 +21,9 @@ export default async function AuditoriaPage({
   const ctx = await requireAuthContext();
   const sp = await searchParams;
 
-  const accion = primerValor(sp.accion);
-  const entidad = primerValor(sp.entidad);
-  const actor = primerValor(sp.actor);
-  const desde = primerValor(sp.desde);
-  const hasta = primerValor(sp.hasta);
-  const pagina = Math.max(1, Number(primerValor(sp.pagina) ?? "1") || 1);
+  const filtros = leerFiltrosAuditoria((clave) => sp[clave]);
+  const { accion, entidad, actorRol: actor, desde, hasta } = filtros;
+  const pagina = enteroPositivo(sp.pagina);
 
   const {
     registros,
@@ -33,23 +31,21 @@ export default async function AuditoriaPage({
     totalPaginas,
     pagina: paginaActual,
     facetas,
-  } = await listarAuditoria(ctx, {
-    accion,
-    entidad,
-    actorRol: actor,
-    desde,
-    hasta,
-    pagina,
-  });
+  } = await listarAuditoria(ctx, { ...filtros, pagina });
 
-  // Construye el href de una página conservando los filtros activos.
-  function hrefPagina(p: number): string {
+  /** Los filtros activos, para no perderlos al cambiar de página ni al descargar. */
+  function parametrosActivos(): URLSearchParams {
     const params = new URLSearchParams();
     if (accion) params.set("accion", accion);
     if (entidad) params.set("entidad", entidad);
     if (actor) params.set("actor", actor);
     if (desde) params.set("desde", desde);
     if (hasta) params.set("hasta", hasta);
+    return params;
+  }
+
+  function hrefPagina(p: number): string {
+    const params = parametrosActivos();
     params.set("pagina", String(p));
     return `/admin/auditoria?${params.toString()}`;
   }
@@ -59,17 +55,18 @@ export default async function AuditoriaPage({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-3xl font-black italic uppercase">Auditoría</h1>
+        <h1 className="text-3xl font-display italic uppercase">Auditoría</h1>
         <a
-          href="/api/auditoria-export"
+          href={`/api/auditoria-export?${parametrosActivos().toString()}`}
           className="inline-flex items-center gap-1 rounded-lg border border-subtle bg-surface-2 px-3 py-2 text-sm font-semibold hover:border-brand"
         >
-          Descargar Excel
+          {hayFiltros ? "Descargar Excel filtrado" : "Descargar Excel"}
         </a>
       </div>
       <p className="text-sm text-muted">
-        Registro append-only de acciones sensibles ({total} en total
-        {hayFiltros ? " con los filtros aplicados" : ""}).
+        Acciones sensibles de la plataforma ({total} en total
+        {hayFiltros ? " con los filtros aplicados" : ""}). Nadie puede editarlas ni
+        borrarlas desde la aplicación.
       </p>
 
       {/* Filtros: form GET (funciona sin JS). Al enviar vuelve a la página 1. */}
@@ -80,18 +77,21 @@ export default async function AuditoriaPage({
             etiqueta="Entidad"
             valor={entidad}
             opciones={facetas.entidades}
+            rotulo={etiquetaEntidad}
           />
           <FiltroSelect
             nombre="accion"
             etiqueta="Acción"
             valor={accion}
             opciones={facetas.acciones}
+            rotulo={etiquetaAccion}
           />
           <FiltroSelect
             nombre="actor"
-            etiqueta="Actor (rol)"
+            etiqueta="Rol"
             valor={actor}
             opciones={facetas.roles}
+            rotulo={etiquetaRol}
           />
           <FiltroFecha nombre="desde" etiqueta="Desde" valor={desde} />
           <FiltroFecha nombre="hasta" etiqueta="Hasta" valor={hasta} />
@@ -127,8 +127,9 @@ export default async function AuditoriaPage({
               <tr>
                 <th className="px-4 py-3">Fecha</th>
                 <th className="px-4 py-3">Acción</th>
-                <th className="px-4 py-3">Entidad</th>
-                <th className="px-4 py-3">Actor</th>
+                <th className="px-4 py-3">Sobre</th>
+                <th className="px-4 py-3">Quién</th>
+                <th className="px-4 py-3">Escuela</th>
                 <th className="px-4 py-3">Detalle</th>
               </tr>
             </thead>
@@ -139,15 +140,21 @@ export default async function AuditoriaPage({
                     <FechaLocal iso={r.createdAt} formato="d MMM yyyy, HH:mm" />
                   </td>
                   <td className="px-4 py-2">
-                    <Badge tono="info">{r.accion}</Badge>
+                    <Badge tono="info">{etiquetaAccion(r.accion)}</Badge>
                   </td>
                   <td className="px-4 py-2 text-muted">
-                    {r.entidad}
+                    {etiquetaEntidad(r.entidad)}
                     <span className="block font-mono text-[10px]">
                       {r.entidadId}
                     </span>
                   </td>
-                  <td className="px-4 py-2 text-muted">{r.actorRol}</td>
+                  <td className="px-4 py-2">
+                    {r.actorNombre ?? "Cuenta eliminada"}
+                    <span className="block text-xs text-muted">{etiquetaRol(r.actorRol)}</span>
+                  </td>
+                  <td className="px-4 py-2 text-muted">
+                    {r.escuelaId ? (r.escuelaNombre ?? "Escuela eliminada") : "Plataforma"}
+                  </td>
                   <td className="px-4 py-2 text-foreground/80">{r.motivo}</td>
                 </tr>
               ))}
@@ -156,6 +163,7 @@ export default async function AuditoriaPage({
         )}
       </Card>
 
+      {/* Enlaces y no `Paginacion`: esta vista funciona completa sin JavaScript. */}
       {totalPaginas > 1 && (
         <div className="flex items-center justify-between">
           <PaginaLink
@@ -184,11 +192,13 @@ function FiltroSelect({
   etiqueta,
   valor,
   opciones,
+  rotulo,
 }: {
   nombre: string;
   etiqueta: string;
   valor?: string;
   opciones: string[];
+  rotulo: (valor: string) => string;
 }) {
   return (
     <label className="flex flex-col gap-1 text-xs font-semibold text-muted">
@@ -201,7 +211,7 @@ function FiltroSelect({
         <option value="">Todas</option>
         {opciones.map((o) => (
           <option key={o} value={o}>
-            {o}
+            {rotulo(o)}
           </option>
         ))}
       </select>

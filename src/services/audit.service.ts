@@ -7,19 +7,25 @@ import {
   facetasAuditGlobal,
   type CrearAuditInput,
 } from "@/repositories/audit.repository";
+import { nombresDeEscuelas } from "@/repositories/escuela.repository";
+import { nombresDeUsuarios } from "@/repositories/user.repository";
 
 export interface AuditDTO {
   id: string;
   actorRol: string;
+  /** null si la cuenta ya no existe. */
+  actorNombre: string | null;
   accion: string;
   entidad: string;
   entidadId: string;
   escuelaId: string | null;
+  /** null si la acción es de plataforma o la escuela ya no existe. */
+  escuelaNombre: string | null;
   motivo: string | null;
   createdAt: string;
 }
 
-/** Registra una acción sensible (Sección 6.7). */
+/** Registra una acción sensible (AGENTS.md §5). */
 export async function registrarAuditoria(
   ctx: AuthContext,
   input: Omit<CrearAuditInput, "actorId" | "actorRol">,
@@ -80,21 +86,38 @@ export async function listarAuditoria(
     facetasAuditGlobal(),
   ]);
 
+  // Una página que ya no existe muestra la última, no «sin registros».
+  const totalPaginas = Math.max(1, Math.ceil(total / porPagina));
+  if (pagina > totalPaginas) {
+    return listarAuditoria(ctx, { ...filtros, pagina: totalPaginas });
+  }
+
+  const [actores, escuelas] = await Promise.all([
+    nombresDeUsuarios([...new Set(rows.map((r) => r.actorId))]),
+    nombresDeEscuelas([
+      ...new Set(rows.map((r) => r.escuelaId).filter((id): id is string => !!id)),
+    ]),
+  ]);
+  const nombreActor = new Map(actores.map((a) => [a.id, a.nombre]));
+  const nombreEscuela = new Map(escuelas.map((e) => [e.id, e.nombre]));
+
   return {
     registros: rows.map((r) => ({
       id: r.id,
       actorRol: r.actorRol,
+      actorNombre: nombreActor.get(r.actorId) ?? null,
       accion: r.accion,
       entidad: r.entidad,
       entidadId: r.entidadId,
       escuelaId: r.escuelaId,
+      escuelaNombre: r.escuelaId ? (nombreEscuela.get(r.escuelaId) ?? null) : null,
       motivo: r.motivo,
       createdAt: r.createdAt.toISOString(),
     })),
     total,
     pagina,
     porPagina,
-    totalPaginas: Math.max(1, Math.ceil(total / porPagina)),
+    totalPaginas,
     facetas,
   };
 }
