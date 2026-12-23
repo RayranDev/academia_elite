@@ -24,16 +24,6 @@
 
 ---
 
-## La convocatoria de un evento no se puede modificar (2026-12-22)
-
-Los convocados se eligen al crear el evento (`convocarJugadores`,
-`src/repositories/evento.repository.ts`) y `EditarEventoDialog` no los incluye:
-para sumar o quitar a alguien hay que cancelar y crear otro. Falta definir qué
-pasa con la respuesta de la familia, la asistencia ya marcada y el aviso a
-quien se agrega o se saca.
-
----
-
 ## Detalles de calidad vistos en la revisión previa al commit (2026-12-22)
 
 - Cambiar `window.confirm` / `confirm` por un diálogo propio en los 8 sitios: `ListaAnuncios`, `FondosAdmin`,

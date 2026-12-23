@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Bell } from "lucide-react";
 import {
@@ -8,13 +8,26 @@ import {
   marcarTodasLeidasAction,
 } from "@/actions/notificacion.actions";
 import { FechaLocal } from "@/components/ui/FechaLocal";
+import { MensajeAccion } from "@/components/ui/MensajeAccion";
+import type { ActionResult } from "@/lib/action-result";
+import type { Prioridad } from "@/types";
 import type { NotificacionDTO } from "@/services/notificacion.service";
 
 /** Color del indicador según la prioridad de la notificación (no leída). */
-function colorPrioridad(prioridad: string): string {
-  if (prioridad === "critica") return "bg-alerta";
-  if (prioridad === "alta") return "bg-oro";
-  return "bg-brand";
+const COLOR_PRIORIDAD: Record<Prioridad, string> = {
+  critica: "bg-alerta",
+  alta: "bg-oro",
+  media: "bg-brand",
+  baja: "bg-brand",
+};
+
+/** Una acción que ni siquiera llega al servidor (sin señal) también es un error. */
+async function intentar(accion: () => Promise<ActionResult>): Promise<boolean> {
+  try {
+    return (await accion()).ok;
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -44,6 +57,8 @@ export function NotificacionesMenu({
   const router = useRouter();
   const [abierto, setAbierto] = useState(false);
   const [leidasOpt, setLeidasOpt] = useState<Set<string>>(() => new Set());
+  const [error, setError] = useState<string | null>(null);
+  const botonRef = useRef<HTMLButtonElement>(null);
 
   const items = inicial.map((n) =>
     leidasOpt.has(n.id) ? { ...n, leida: true } : n,
@@ -62,17 +77,31 @@ export function NotificacionesMenu({
     };
   }, [router]);
 
+  useEffect(() => {
+    if (!abierto) return;
+    function alPresionarEscape(e: KeyboardEvent) {
+      if (e.key !== "Escape") return;
+      setAbierto(false);
+      botonRef.current?.focus();
+    }
+    document.addEventListener("keydown", alPresionarEscape);
+    return () => document.removeEventListener("keydown", alPresionarEscape);
+  }, [abierto]);
+
   function cerrar() {
     setAbierto(false);
   }
 
   async function abrirNotificacion(n: NotificacionDTO) {
     cerrar();
+    setError(null);
     if (!n.leida) {
       setLeidasOpt((prev) => new Set(prev).add(n.id));
-      const res = await marcarLeidaAction(n.id);
-      // Si falló, revertimos el tilde optimista para no mentir el estado.
-      if (!res.ok) {
+      // Si falló, se revierte el tilde optimista y se explica por qué volvió: la
+      // familia llega igual a lo que tocó, y el motivo la espera en la campana.
+      if (!(await intentar(() => marcarLeidaAction(n.id)))) {
+        setError("No se pudo marcar como leída. Inténtalo de nuevo.");
+        if (!n.url) setAbierto(true);
         setLeidasOpt((prev) => {
           const s = new Set(prev);
           s.delete(n.id);
@@ -87,19 +116,23 @@ export function NotificacionesMenu({
   async function marcarTodas() {
     const previas = leidasOpt;
     setLeidasOpt(new Set(inicial.map((n) => n.id)));
-    const res = await marcarTodasLeidasAction();
-    if (!res.ok) setLeidasOpt(previas);
+    setError(null);
+    if (!(await intentar(marcarTodasLeidasAction))) {
+      setLeidasOpt(previas);
+      setError("No se pudieron marcar como leídas. Inténtalo de nuevo.");
+    }
     router.refresh();
   }
 
   return (
     <div className="relative">
       <button
+        ref={botonRef}
         type="button"
         onClick={() => setAbierto((v) => !v)}
         className="relative flex items-center gap-1 rounded-full bg-brand/15 px-2 py-1 text-xs font-bold text-brand transition hover:bg-brand/25"
         aria-label={`Notificaciones${noLeidas > 0 ? ` (${noLeidas} sin leer)` : ""}`}
-        aria-haspopup="menu"
+        aria-haspopup="dialog"
         aria-expanded={abierto}
       >
         <Bell className="h-3.5 w-3.5" aria-hidden />
@@ -116,9 +149,12 @@ export function NotificacionesMenu({
             onClick={cerrar}
             className="fixed inset-0 z-40 cursor-default"
           />
+          {/* En el celular va de borde a borde: la campana no está en la esquina, y
+              alineado a ella el panel se salía por la izquierda. */}
           <div
-            role="menu"
-            className="absolute right-0 z-50 mt-2 w-80 max-w-[90vw] overflow-hidden rounded-xl border border-subtle bg-surface shadow-xl"
+            role="dialog"
+            aria-label="Notificaciones"
+            className="fixed inset-x-3 top-14 z-50 overflow-hidden rounded-xl border border-subtle bg-surface shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-80"
           >
             <div className="flex items-center justify-between border-b border-subtle px-4 py-2">
               <p className="text-sm font-bold">Notificaciones</p>
@@ -132,6 +168,8 @@ export function NotificacionesMenu({
                 </button>
               )}
             </div>
+
+            <MensajeAccion error={error} reservarAltura={false} className="px-4 [&>p]:py-2" />
 
             {items.length === 0 ? (
               <p className="px-4 py-6 text-center text-sm text-muted">
@@ -151,7 +189,7 @@ export function NotificacionesMenu({
                       <span
                         aria-hidden
                         className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
-                          n.leida ? "bg-transparent" : colorPrioridad(n.prioridad)
+                          n.leida ? "bg-transparent" : COLOR_PRIORIDAD[n.prioridad]
                         }`}
                       />
                       <span className="min-w-0 flex-1">

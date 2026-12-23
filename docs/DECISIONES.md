@@ -938,3 +938,16 @@ cada adaptación, regla 0.8.)
 127. **Se mantiene la regla del correo verificado y el rechazo de siempre:** confirmar exige
     el correo verificado de la cuenta; rechazar desactiva la cuenta solo si no le queda otro
     jugador (la familia puede volver a registrarse con el mismo correo y contraseña).
+
+## Convocatoria de un evento ya creado (2026-12-23)
+
+128. **La convocatoria se edita hasta que el evento empieza:** hasta la hora de inicio y mientras
+    no se haya abierto el Modo Sesión; desde ahí se suma gente en la cancha. Vale para partidos y
+    entrenamientos, y solo cambia ese evento, no los demás de una serie semanal. No puede quedar
+    vacía: sin convocados el Modo Sesión lista a toda la categoría, lo contrario de lo pedido.
+129. **Quien sigue conserva su respuesta y quien entra queda sin confirmar.** A quien ya tiene
+    asistencia o estadística guardada no se lo puede quitar, para no perder ese registro.
+130. **Se avisa solo a las familias de quienes cambiaron,** con el nombre del jugador y prioridad
+    alta: quien sale también, para que nadie viaje a un partido que no juega, y con un texto
+    cuidado porque del otro lado hay un niño. Una cuenta con el vínculo por confirmar no recibe
+    nada; el entrenador ve a quién le toca avisar por su cuenta.

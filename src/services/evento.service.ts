@@ -4,11 +4,16 @@ import { cuentasDelJugador } from "@/lib/vinculo";
 import { requireRole, requireEscuela, assertTenant, assertOwnPlayer } from "@/lib/auth/guards";
 import { EventoCanceladoError, NotFoundError, ValidationError } from "@/lib/errors";
 import { categoriasDelDt } from "@/services/dt-scope";
-import { listarHijos, listarPlantilla } from "@/repositories/jugador.repository";
+import {
+  idsActivosDeCategoria,
+  listarHijos,
+  listarPlantilla,
+} from "@/repositories/jugador.repository";
 import { notificar } from "@/services/notificacion.service";
 import {
   crearEvento,
   convocarJugadores,
+  editarConvocatoria,
   obtenerEvento,
   listarEventosCategorias,
   proximoEventoCategorias,
@@ -33,7 +38,19 @@ import {
   listarObservacionesVisiblesDeEvento,
 } from "@/repositories/observacion.repository";
 import { listarSedes, obtenerCancha } from "@/repositories/sede.repository";
-import type { EventoInput, EditarEventoInput, EstadisticaInput } from "@/lib/validators/evento";
+import type {
+  EventoInput,
+  EditarConvocatoriaInput,
+  EditarEventoInput,
+  EstadisticaInput,
+} from "@/lib/validators/evento";
+import {
+  avisoConvocado,
+  avisoFueraDeConvocatoria,
+  convocatoriaEditable,
+  MENSAJE_CONVOCATORIA_CERRADA,
+  type ResultadoEditarConvocatoria,
+} from "@/lib/eventos/convocatoria";
 import {
   estadoDeEvento,
   permiteVerEstadisticas,
@@ -434,16 +451,28 @@ function aEventoListadoDTO(e: {
   };
 }
 
-function filtrosRepo(filtros: FiltrosListadoEventosInput): FiltrosListadoEventos {
-  const page = Math.max(1, filtros.page ?? 1);
-  const limit = Math.max(1, filtros.limit ?? 10);
-  return {
-    tipo: filtros.tipo,
-    estado: filtros.estado,
-    desde: filtros.desde,
-    hasta: filtros.hasta,
+/** Página de eventos ya acotada a las categorías que puede ver quien la pide. */
+async function paginaDeEventos(
+  escuelaId: string,
+  categoriaIds: string[],
+  { tipo, estado, desde, hasta, ...paginado }: FiltrosListadoEventosInput,
+): Promise<ListadoEventosDTO> {
+  const page = Math.max(1, paginado.page ?? 1);
+  const limit = Math.max(1, paginado.limit ?? 10);
+  const filtros: FiltrosListadoEventos = {
+    tipo,
+    estado,
+    desde,
+    hasta,
     skip: (page - 1) * limit,
     take: limit,
+  };
+  const [rows, total] = await listarEventosPaginado(escuelaId, categoriaIds, filtros);
+  return {
+    items: rows.map(aEventoListadoDTO),
+    total,
+    totalPages: Math.ceil(total / limit),
+    page,
   };
 }
 
@@ -453,15 +482,7 @@ export async function listarEventosDt(
   filtros: FiltrosListadoEventosInput = {},
 ): Promise<ListadoEventosDTO> {
   const { escuelaId, categoriaIds } = await categoriasDelDt(ctx);
-  const page = Math.max(1, filtros.page ?? 1);
-  const limit = Math.max(1, filtros.limit ?? 10);
-  const [rows, total] = await listarEventosPaginado(escuelaId, categoriaIds, filtrosRepo(filtros));
-  return {
-    items: rows.map(aEventoListadoDTO),
-    total,
-    totalPages: Math.ceil(total / limit),
-    page,
-  };
+  return paginaDeEventos(escuelaId, categoriaIds, filtros);
 }
 
 /** Listado paginado de eventos de la categoría del hijo elegido (o de todos sus hijos). */
@@ -480,15 +501,7 @@ export async function listarEventosJugador(
   const categoriaIds = Array.from(
     new Set(hijos.filter((h) => h.escuelaId === escuelaId).map((h) => h.categoriaId)),
   );
-  const page = Math.max(1, filtros.page ?? 1);
-  const limit = Math.max(1, filtros.limit ?? 10);
-  const [rows, total] = await listarEventosPaginado(escuelaId, categoriaIds, filtrosRepo(filtros));
-  return {
-    items: rows.map(aEventoListadoDTO),
-    total,
-    totalPages: Math.ceil(total / limit),
-    page,
-  };
+  return paginaDeEventos(escuelaId, categoriaIds, filtros);
 }
 
 export interface EventoDetalleDTO {
@@ -531,8 +544,14 @@ export interface EventoDetalleDTO {
     apellido: string;
     confirmacion: Confirmacion;
     presente: boolean | null;
+    /** Con asistencia o estadística guardada ya no se puede quitar. */
+    conRegistro: boolean;
     estadistica: EstadisticaJugadorDTO | null;
   }[];
+  /** Si todavía se pueden sumar o quitar convocados (ver `convocatoriaEditable`). */
+  convocatoriaEditable: boolean;
+  /** Plantel activo de la categoría sin convocar; vacío si ya no se puede editar. */
+  convocables: { jugadorId: string; nombre: string; apellido: string }[];
 }
 
 export async function obtenerDetalleEventoDt(
@@ -558,7 +577,19 @@ export async function obtenerDetalleEventoDt(
   // ya haya cargado una fila por error: la convocatoria/lista sí es visible
   // siempre, solo las stats individuales quedan gateadas por estado.
   const verStats = permiteVerEstadisticas(estado);
-  const observaciones = await listarObservacionesDeEvento(escuelaId, e.id);
+  const editable = convocatoriaEditable({
+    tipo: e.tipo as TipoEvento,
+    cancelado: e.cancelado,
+    periodo: periodoDe(e.periodo),
+    sesionIniciadaAt: e.sesionIniciadaAt,
+    sesionCerradaAt: e.sesionCerradaAt,
+    inicio: e.inicio,
+  });
+  const [observaciones, plantel] = await Promise.all([
+    listarObservacionesDeEvento(escuelaId, e.id),
+    editable ? listarPlantilla(escuelaId, [e.categoriaId]) : [],
+  ]);
+  const idsConvocados = new Set(e.convocados.map((c) => c.jugadorId));
   return {
     id: e.id,
     tipo: e.tipo as TipoEvento,
@@ -601,6 +632,7 @@ export async function obtenerDetalleEventoDt(
         apellido: c.jugador.apellido,
         confirmacion: c.confirmacion as Confirmacion,
         presente: presencia.get(c.jugadorId) ?? null,
+        conRegistro: presencia.has(c.jugadorId) || stats.has(c.jugadorId),
         estadistica: s
           ? {
               titular: s.titular,
@@ -613,6 +645,10 @@ export async function obtenerDetalleEventoDt(
           : null,
       };
     }),
+    convocatoriaEditable: editable,
+    convocables: plantel
+      .filter((j) => !idsConvocados.has(j.id))
+      .map((j) => ({ jugadorId: j.id, nombre: j.nombre, apellido: j.apellido })),
   };
 }
 
@@ -821,6 +857,79 @@ export async function editarEventoDt(
   });
 }
 
+/**
+ * Suma o quita convocados de un evento que no empezó. Quien sigue conserva su
+ * respuesta; quien entra queda sin confirmar. Solo se avisa a las familias de quienes
+ * cambiaron, con el nombre del jugador: una familia puede tener dos en el equipo.
+ */
+export async function editarConvocatoriaDt(
+  ctx: AuthContext,
+  input: EditarConvocatoriaInput,
+): Promise<ResultadoEditarConvocatoria> {
+  const { escuelaId, categoriaIds } = await categoriasDelDt(ctx);
+  const e = await obtenerEvento(escuelaId, input.eventoId);
+  if (!e || !categoriaIds.includes(e.categoriaId)) {
+    throw new NotFoundError("Evento no encontrado.");
+  }
+  exigirNoCancelado(e);
+  if (e.tipo !== "PARTIDO" && e.tipo !== "ENTRENAMIENTO") {
+    throw new ValidationError("Este tipo de evento no lleva convocatoria.");
+  }
+  // Los ids vienen del form: solo entra el plantel activo de la categoría del evento
+  // (si no, se podría convocar, y avisar, a un jugador de otra escuela).
+  const agregar = [...new Set(input.agregar)];
+  if (agregar.length > 0) {
+    const activos = await idsActivosDeCategoria(escuelaId, e.categoriaId, agregar);
+    if (activos.length !== agregar.length) {
+      throw new ValidationError(
+        "Uno de los jugadores ya no está activo en la categoría. Actualiza la página e inténtalo de nuevo.",
+      );
+    }
+  }
+
+  const cambio = await editarConvocatoria(escuelaId, e.id, {
+    agregar,
+    quitar: [...new Set(input.quitar)],
+  });
+  if (!cambio.ok) {
+    if (cambio.motivo === "CERRADA") throw new ValidationError(MENSAJE_CONVOCATORIA_CERRADA);
+    if (cambio.motivo === "VACIA") {
+      throw new ValidationError(
+        "Deja al menos un convocado. Si el evento no se va a hacer, cancélalo.",
+      );
+    }
+    const nombres = e.convocados
+      .filter((c) => cambio.jugadorIds.includes(c.jugadorId))
+      .map((c) => `${c.jugador.nombre} ${c.jugador.apellido}`);
+    throw new ValidationError(
+      `No se puede quitar a ${nombres.join(", ") || "un jugador"}: ya tiene asistencia o estadística registrada.`,
+    );
+  }
+
+  const agregados = new Set(cambio.agregados);
+  const jugadores = await padresDeJugadores([...cambio.agregados, ...cambio.quitados]);
+  const sinAviso: string[] = [];
+  for (const j of jugadores) {
+    const cuentas = cuentasDelJugador(j);
+    if (cuentas.length === 0) {
+      sinAviso.push(`${j.nombre} ${j.apellido}`);
+      continue;
+    }
+    const entra = agregados.has(j.id);
+    await notificar(cuentas, {
+      tipo: "CONVOCATORIA",
+      ...(entra ? avisoConvocado(j.nombre, e.titulo) : avisoFueraDeConvocatoria(j.nombre, e.titulo)),
+      url: entra ? `/jugador/eventos/${e.id}` : "/jugador/calendario",
+      prioridad: "alta",
+    });
+  }
+  return {
+    agregados: cambio.agregados.length,
+    quitados: cambio.quitados.length,
+    sinAviso,
+  };
+}
+
 /** Cancela un evento y avisa a las familias de los convocados. */
 export async function cancelarEventoDt(
   ctx: AuthContext,
@@ -874,6 +983,8 @@ export interface EventoDetalleJugadorDTO {
   estado: EstadoEvento;
   resultadoLocal: number | null;
   resultadoVisitante: number | null;
+  /** El evento tiene convocados, aunque ninguno sea de esta familia. */
+  hayConvocatoria: boolean;
   // Línea por cada hijo de la familia que está convocado a este evento.
   misHijos: {
     jugadorId: string;
@@ -967,6 +1078,7 @@ export async function obtenerDetalleEventoJugador(
     estado,
     resultadoLocal: e.resultadoLocal,
     resultadoVisitante: e.resultadoVisitante,
+    hayConvocatoria: e.convocados.length > 0,
     misHijos,
   };
 }

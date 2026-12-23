@@ -37,7 +37,7 @@ async function logout(page: Page) {
 async function expectAviso(page: Page, email: string, titulo: string, secreto: string) {
   await login(page, email, "Demo1234!");
   await page.getByRole("button", { name: /^Notificaciones/ }).click();
-  const menu = page.getByRole("menu");
+  const menu = page.getByRole("dialog", { name: "Notificaciones" });
   await expect(menu.getByText(titulo).first()).toBeVisible();
   await expect(menu.getByText("Lucas García", { exact: false }).first()).toBeVisible();
   await expect(menu).not.toContainText(secreto);

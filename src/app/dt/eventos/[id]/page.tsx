@@ -9,11 +9,13 @@ import { buttonVariants } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { FechaLocal } from "@/components/ui/FechaLocal";
 import { EditarEventoDialog } from "@/components/dt/EditarEventoDialog";
+import { EditarConvocatoriaDialog } from "@/components/dt/EditarConvocatoriaDialog";
 import { CancelarEventoButton } from "@/components/dt/CancelarEventoButton";
 import { MarcasDescartadas } from "@/components/dt/MarcasDescartadas";
 import { PasarListaForm } from "@/components/dt/PasarListaForm";
 import { ResultadoPartidoForm } from "@/components/dt/ResultadoPartidoForm";
 import { EstadisticasPartidoForm } from "@/components/dt/EstadisticasPartidoForm";
+import { MENSAJE_CONVOCATORIA_CERRADA } from "@/lib/eventos/convocatoria";
 import { ETIQUETA_TIPO, ICONO_TIPO, TEXTO_TIPO } from "@/components/calendar/tipos";
 import type { TipoEvento } from "@/types";
 
@@ -180,11 +182,16 @@ export default async function EventoDetallePage({
         </Card>
       )}
 
-      {ev.convocados.length > 0 && (
+      {(ev.convocados.length > 0 || ev.convocatoriaEditable) && (
         <Card>
           <h2 className="mb-3 text-lg font-bold">
-            Convocatoria · {confirmados}/{ev.convocados.length} confirmados
+            {ev.convocados.length > 0
+              ? `Convocatoria · ${confirmados}/${ev.convocados.length} confirmados`
+              : "Convocatoria"}
           </h2>
+          {ev.convocados.length === 0 && (
+            <p className="text-sm text-muted">Todavía no hay convocados.</p>
+          )}
           <div className="flex flex-wrap gap-2">
             {ev.convocados.map((c) => (
               <span
@@ -211,6 +218,24 @@ export default async function EventoDetallePage({
               </span>
             ))}
           </div>
+          {ev.convocatoriaEditable && (
+            <EditarConvocatoriaDialog
+              eventoId={ev.id}
+              convocados={ev.convocados.map((c) => ({
+                jugadorId: c.jugadorId,
+                nombre: c.nombre,
+                apellido: c.apellido,
+                confirmacion: c.confirmacion,
+                conRegistro: c.conRegistro,
+              }))}
+              convocables={ev.convocables}
+            />
+          )}
+          {/* Con el evento terminado o cancelado no hace falta explicarlo. */}
+          {!ev.convocatoriaEditable &&
+            (ev.estado === "PROGRAMADO" || ev.estado === "EN_CURSO") && (
+              <p className="mt-3 text-xs text-muted">{MENSAJE_CONVOCATORIA_CERRADA}</p>
+            )}
         </Card>
       )}
 

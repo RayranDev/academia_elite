@@ -188,7 +188,10 @@ deja de servir; después se inicia sesión de nuevo.
    dejás un **comentario para la familia** que sale en ese informe.
 6. **Calendario**: crea entrenamientos (con repetición semanal) y partidos; en
    PARTIDO elegís vos la convocatoria, en ENTRENAMIENTO se convoca automática-
-   mente todo el plantel activo de la categoría.
+   mente todo el plantel activo de la categoría. Si después cambia algo, abrí el
+   evento y tocá **Editar convocatoria**: sumás o quitás jugadores hasta la hora
+   de inicio, quienes siguen conservan su respuesta y solo se avisa a las
+   familias de quienes entran o salen.
 7. **Modo Sesión** (desde el evento del día): pasás lista de un toque,
    registrás observaciones (marcalas "visible a la familia" si querés que las
    vea) y cerrás la sesión con una nota general.

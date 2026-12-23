@@ -20,12 +20,6 @@ interface ConvocadoLista {
   presente: boolean | null;
 }
 
-function iguales(a: Set<string>, b: Set<string>): boolean {
-  if (a.size !== b.size) return false;
-  for (const id of a) if (!b.has(id)) return false;
-  return true;
-}
-
 /**
  * Lista de asistencia del detalle del evento. Antes era un `<form>` plano que
  * recargaba sin decir nada: el DT no sabía si se guardó. Ahora:
@@ -72,8 +66,11 @@ export function PasarListaForm({
   }
 
   const total = convocados.length;
-  const marcados = presentes.size;
-  const sinGuardar = !iguales(presentes, guardado);
+  // Se cuenta sobre la convocatoria actual: alguien marcado pudo salir de ella.
+  const marcados = convocados.filter((c) => presentes.has(c.jugadorId)).length;
+  const sinGuardar = convocados.some(
+    (c) => presentes.has(c.jugadorId) !== guardado.has(c.jugadorId),
+  );
   const yaSeGuardoAlguna = convocados.some((c) => c.presente !== null) || state?.ok === true;
 
   function enviar(e: FormEvent<HTMLFormElement>) {

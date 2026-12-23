@@ -44,7 +44,7 @@ export interface NotificacionDTO {
   titulo: string;
   cuerpo: string | null;
   url: string | null;
-  prioridad: string;
+  prioridad: Prioridad;
   leida: boolean;
   createdAt: string;
 }
@@ -76,7 +76,7 @@ export async function listarMisNotificaciones(
     titulo: n.titulo,
     cuerpo: n.cuerpo,
     url: n.url,
-    prioridad: n.prioridad,
+    prioridad: n.prioridad as Prioridad,
     leida: n.leida,
     createdAt: n.createdAt.toISOString(),
   }));

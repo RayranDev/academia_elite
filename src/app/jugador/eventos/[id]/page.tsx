@@ -26,7 +26,7 @@ export default async function EventoJugadorPage({
     throw e;
   }
 
-  const Icon = ICONO_TIPO[ev.tipo as TipoEvento];
+  const Icono = ICONO_TIPO[ev.tipo as TipoEvento];
   const hayResultado = ev.resultadoLocal !== null && ev.resultadoVisitante !== null;
 
   return (
@@ -36,7 +36,7 @@ export default async function EventoJugadorPage({
       </Link>
       <div>
         <h1 className="flex items-center gap-2 text-3xl font-display italic uppercase">
-          <Icon
+          <Icono
             className={`h-7 w-7 shrink-0 ${TEXTO_TIPO[ev.tipo as TipoEvento]}`}
             aria-hidden
           />
@@ -69,6 +69,14 @@ export default async function EventoJugadorPage({
         </Card>
       )}
 
+      {!ev.cancelado && ev.hayConvocatoria && ev.misHijos.length === 0 && (
+        <Card>
+          <p className="text-sm text-muted">
+            Tu hijo/a no está en la convocatoria de este evento.
+          </p>
+        </Card>
+      )}
+
       {ev.misHijos.map((h) => (
         <Card key={h.jugadorId} className="space-y-3">
           <h2 className="text-lg font-bold">
@@ -85,12 +93,12 @@ export default async function EventoJugadorPage({
 
           {h.estadistica && (
             <dl className="grid grid-cols-3 gap-2 text-center text-sm sm:grid-cols-6">
-              <Stat label="Titular" value={h.estadistica.titular ? "Sí" : "No"} />
-              <Stat label="Goles" value={h.estadistica.goles} />
-              <Stat label="Asist." value={h.estadistica.asistencias} />
-              <Stat label="Amar." value={h.estadistica.amarillas} />
-              <Stat label="Roja" value={h.estadistica.roja ? "Sí" : "No"} />
-              <Stat label="Azul" value={h.estadistica.azul ? "Sí" : "No"} />
+              <Dato etiqueta="Titular" valor={h.estadistica.titular ? "Sí" : "No"} />
+              <Dato etiqueta="Goles" valor={h.estadistica.goles} />
+              <Dato etiqueta="Asist." valor={h.estadistica.asistencias} />
+              <Dato etiqueta="Amar." valor={h.estadistica.amarillas} />
+              <Dato etiqueta="Roja" valor={h.estadistica.roja ? "Sí" : "No"} />
+              <Dato etiqueta="Azul" valor={h.estadistica.azul ? "Sí" : "No"} />
             </dl>
           )}
 
@@ -122,11 +130,11 @@ export default async function EventoJugadorPage({
   );
 }
 
-function Stat({ label, value }: { label: string; value: string | number }) {
+function Dato({ etiqueta, valor }: { etiqueta: string; valor: string | number }) {
   return (
     <div className="flex flex-col-reverse rounded-lg bg-surface-2 py-2">
-      <dt className="text-[10px] uppercase tracking-wide text-muted">{label}</dt>
-      <dd className="text-lg font-bold tabular">{value}</dd>
+      <dt className="text-[10px] uppercase tracking-wide text-muted">{etiqueta}</dt>
+      <dd className="text-lg font-bold tabular">{valor}</dd>
     </div>
   );
 }

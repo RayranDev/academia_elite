@@ -53,6 +53,26 @@ export const eventoIdSchema = z.object({
   eventoId: z.string({ error: "Evento inválido." }).min(1, { error: "Evento inválido." }),
 });
 
+/**
+ * Cambios a la convocatoria de un evento ya creado. Llega solo lo que el DT tocó,
+ * no la lista completa: así una pantalla abierta hace rato no deshace un cambio
+ * que no vio.
+ */
+export const editarConvocatoriaSchema = z
+  .object({
+    eventoId: z.string({ error: "Evento inválido." }).min(1, { error: "Evento inválido." }),
+    agregar: z.array(z.string().min(1)).max(300, { error: "Hay demasiados jugadores." }),
+    quitar: z.array(z.string().min(1)).max(300, { error: "Hay demasiados jugadores." }),
+  })
+  .refine((d) => d.agregar.length + d.quitar.length > 0, {
+    error: "No hay cambios para guardar.",
+  })
+  .refine((d) => !d.agregar.some((id) => d.quitar.includes(id)), {
+    error: "Un jugador no puede entrar y salir a la vez.",
+  });
+
+export type EditarConvocatoriaInput = z.infer<typeof editarConvocatoriaSchema>;
+
 /** Lista de asistencia del detalle del evento (ver `leerRegistrosAsistencia`). */
 export const pasarListaSchema = z.object({
   eventoId: z.string().min(1, { error: "Evento inválido." }),

@@ -9,6 +9,7 @@ import {
   eventoSchema,
   confirmarConvocatoriaSchema,
   resultadoSchema,
+  editarConvocatoriaSchema,
   editarEventoSchema,
   estadisticaSchema,
   pasarListaSchema,
@@ -18,12 +19,14 @@ import {
   leerRegistrosAsistencia,
   type ResultadoAsistencia,
 } from "@/lib/eventos/asistencia";
+import type { ResultadoEditarConvocatoria } from "@/lib/eventos/convocatoria";
 import {
   crearEventoDt,
   confirmarConvocatoria,
   pasarListaDt,
   cargarResultadoDt,
   cargarEstadisticasDt,
+  editarConvocatoriaDt,
   editarEventoDt,
   cancelarEventoDt,
 } from "@/services/evento.service";
@@ -55,7 +58,7 @@ export async function crearEventoAction(
     if (!parsed.success) throw new ValidationError(primerError(parsed.error.issues));
     await crearEventoDt(ctx, parsed.data);
     revalidatePath("/dt/calendario");
-    // El home "Hoy" lista los eventos del dia: tambien se invalida.
+    // El home "Hoy" lista los eventos del día: también se invalida.
     revalidatePath("/dt");
     return { ok: true };
   } catch (e) {
@@ -224,9 +227,31 @@ export async function editarEventoAction(
     await editarEventoDt(ctx, parsed.data.eventoId, parsed.data);
     revalidatePath(`/dt/eventos/${parsed.data.eventoId}`);
     revalidatePath("/dt/calendario");
-    // El home "Hoy" lista los eventos del dia: tambien se invalida.
+    // El home "Hoy" lista los eventos del día: también se invalida.
     revalidatePath("/dt");
     return { ok: true };
+  } catch (e) {
+    return mapError(e);
+  }
+}
+
+/** Suma o quita convocados; devuelve qué cambió para confirmarlo en pantalla. */
+export async function editarConvocatoriaAction(
+  formData: FormData,
+): Promise<ActionResult<ResultadoEditarConvocatoria>> {
+  try {
+    const ctx = await requireAuthContext();
+    const parsed = editarConvocatoriaSchema.safeParse({
+      eventoId: formData.get("eventoId"),
+      agregar: formData.getAll("agregar").map(String),
+      quitar: formData.getAll("quitar").map(String),
+    });
+    if (!parsed.success) throw new ValidationError(primerError(parsed.error.issues));
+    const resultado = await editarConvocatoriaDt(ctx, parsed.data);
+    revalidatePath(`/dt/eventos/${parsed.data.eventoId}`);
+    // El home "Hoy" muestra cuántos convocados tiene cada evento.
+    revalidatePath("/dt");
+    return { ok: true, data: resultado };
   } catch (e) {
     return mapError(e);
   }
@@ -241,7 +266,7 @@ export async function cancelarEventoAction(
     await cancelarEventoDt(ctx, eventoId);
     revalidatePath(`/dt/eventos/${eventoId}`);
     revalidatePath("/dt/calendario");
-    // El home "Hoy" lista los eventos del dia: tambien se invalida.
+    // El home "Hoy" lista los eventos del día: también se invalida.
     revalidatePath("/dt");
     return { ok: true };
   } catch (e) {

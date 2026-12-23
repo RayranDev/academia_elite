@@ -27,6 +27,80 @@ export function convocarJugadores(eventoId: string, jugadorIds: string[]) {
   });
 }
 
+export type CambioConvocatoria =
+  | { ok: true; agregados: string[]; quitados: string[] }
+  | { ok: false; motivo: "CERRADA" }
+  | { ok: false; motivo: "VACIA" }
+  | { ok: false; motivo: "CON_REGISTRO"; jugadorIds: string[] };
+
+/**
+ * Suma y quita convocados de un evento que no empezó, todo o nada. Quien sigue no se
+ * toca y conserva su respuesta. El update sin cambios del principio bloquea la fila del
+ * evento: dos ediciones a la vez, una cancelación o el inicio de la sesión esperan su
+ * turno. Refleja `convocatoriaEditable()` (src/lib/eventos/convocatoria.ts).
+ */
+export function editarConvocatoria(
+  escuelaId: string,
+  eventoId: string,
+  cambios: { agregar: string[]; quitar: string[] },
+): Promise<CambioConvocatoria> {
+  return db.$transaction(async (tx): Promise<CambioConvocatoria> => {
+    const { count } = await tx.evento.updateMany({
+      where: {
+        id: eventoId,
+        escuelaId,
+        cancelado: false,
+        periodo: "NO_INICIADO",
+        sesionIniciadaAt: null,
+        sesionCerradaAt: null,
+        inicio: { gt: new Date() },
+      },
+      data: { cancelado: false },
+    });
+    if (count === 0) return { ok: false, motivo: "CERRADA" };
+
+    const filas = await tx.jugadorConvocado.findMany({
+      where: { eventoId },
+      select: { jugadorId: true },
+    });
+    const actuales = new Set(filas.map((f) => f.jugadorId));
+    const agregados = cambios.agregar.filter((id) => !actuales.has(id));
+    const quitados = cambios.quitar.filter((id) => actuales.has(id));
+
+    if (quitados.length > 0) {
+      const jugadorId = { in: quitados };
+      // Una tras otra: dentro de la transacción comparten una sola conexión.
+      const asistencias = await tx.asistencia.findMany({
+        where: { escuelaId, eventoId, jugadorId },
+        select: { jugadorId: true },
+      });
+      const estadisticas = await tx.estadisticaPartido.findMany({
+        where: { escuelaId, eventoId, jugadorId },
+        select: { jugadorId: true },
+      });
+      const conRegistro = new Set([...asistencias, ...estadisticas].map((r) => r.jugadorId));
+      if (conRegistro.size > 0) {
+        return { ok: false, motivo: "CON_REGISTRO", jugadorIds: [...conRegistro] };
+      }
+      // Sin convocados, el Modo Sesión pasa a listar a toda la categoría: vaciarla
+      // haría lo contrario de lo que el DT pidió.
+      if (actuales.size + agregados.length === quitados.length) {
+        return { ok: false, motivo: "VACIA" };
+      }
+      await tx.jugadorConvocado.deleteMany({
+        where: { eventoId, jugadorId },
+      });
+    }
+    if (agregados.length > 0) {
+      await tx.jugadorConvocado.createMany({
+        data: agregados.map((jugadorId) => ({ eventoId, jugadorId })),
+        skipDuplicates: true,
+      });
+    }
+    return { ok: true, agregados, quitados };
+  });
+}
+
 export function obtenerEvento(escuelaId: string, id: string) {
   return db.evento.findFirst({
     where: { id, escuelaId },
@@ -703,6 +777,8 @@ export async function padresDeJugadores(jugadorIds: string[]) {
     where: { id: { in: jugadorIds } },
     select: {
       id: true,
+      nombre: true,
+      apellido: true,
       padreUserId: true,
       cuentaUserId: true,
       vinculoPorConfirmarDesde: true,

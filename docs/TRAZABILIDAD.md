@@ -2951,7 +2951,26 @@ Se corrigen los 19 hallazgos del recorrido grabado para redes (tableta 820 px y 
 - Una serie semanal perdía el último día elegido (desde las 19:00 en Colombia);
   ahora entra completo, con tope de 53 semanas. Además: `dt` antes de `dd` en tres
   resúmenes, siete títulos con `font-display` y `eventoId` validado con Zod.
-- Queda en `PENDIENTES.md`: la convocatoria no se puede modificar después de crear el evento.
+- Quedó pendiente modificar la convocatoria después de crear el evento: resuelto en el hito 83.
+
+---
+
+## 83. Cambiar la convocatoria de un evento ya creado (2026-12-23)
+
+- **Problema:** los convocados se elegían al crear el evento. Para sumar o quitar a alguien había
+  que cancelarlo y crear otro, y todas las familias tenían que responder de nuevo.
+- **«Editar convocatoria»** en el detalle del evento del DT (partidos y entrenamientos), hasta la
+  hora de inicio y mientras no se haya abierto el Modo Sesión. Reglas en DECISIONES.md §128-130.
+- El formulario envía solo lo que cambió, no la lista completa, y el repositorio
+  (`editarConvocatoria`) escribe todo o nada con la fila del evento bloqueada: dos pantallas
+  abiertas, una cancelación o el inicio de la sesión no se pisan. Sin cambios de base de datos.
+- Al guardar, el DT ve qué cambió y qué jugadores no tienen una familia con cuenta, para avisarles
+  él. La familia que abre un evento al que su hijo no está convocado ahora lo lee en pantalla.
+- El contador de «Pasar lista» se calcula sobre la convocatoria actual.
+- El panel de notificaciones se salía por la izquierda en el celular y cortaba el texto: ahora va
+  de borde a borde. También se cierra con Escape y avisa si no pudo marcar como leída (antes el
+  tilde volvía atrás sin explicación).
+- Pruebas: `editar-convocatoria` (unit) y `22-editar-convocatoria` (e2e).
 
 ---
 

@@ -137,6 +137,7 @@ Leyenda: **S** sesión/AuthCtx · **R** requireRole · **Z** Zod · **T** tenant
 | **dt** · crearEvaluacion | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | — | — |
 | **evaluacion** · anularEvaluacion (escuela) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | — |
 | **evento** · crearEvento / editarEvento | ✓ | ✓ | ✓ | ✓¹² | ✓ | ✓ | — | — |
+| **evento** · editarConvocatoria (DT) | ✓ | ✓ | ✓ | ✓¹³ | ✓ | ✓ | — | — |
 | **evento** · confirmarConvocatoria (padre) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | — | — |
 | **evento** · pasarLista / cargarResultado | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | — | — |
 | **mensaje** · crearConversacion / responder | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | — | ✓¹ |
@@ -231,6 +232,11 @@ categoría del DT; si no, `NotFoundError`.
 (`validarCancha` → `obtenerCancha`, acotada por `sede.escuelaId`) al crear y al
 editar; una cancha ajena falla como `NotFoundError`. Sin esto una cancha de otra
 escuela se asignaba al evento y su nombre se mostraba a las familias.
+¹³ Los ids de quienes entran llegan del cliente y no se confían: todos tienen que ser
+jugadores ACTIVOS de la categoría del evento en la escuela de la sesión
+(`idsActivosDeCategoria`); con uno ajeno no se escribe nada ni se avisa a nadie. Quien
+sale solo se busca entre los convocados de ese evento. Los avisos pasan por
+`cuentasDelJugador` (`lib/vinculo`): una cuenta por confirmar no recibe nada.
 
 ### Revocación de sesiones
 - El JWT (7 días) lleva una **huella de contraseña**: SHA-256 truncado (16 hex) del

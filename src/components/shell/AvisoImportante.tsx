@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Bell } from "lucide-react";
 import { marcarLeidaAction } from "@/actions/notificacion.actions";
 import type { NotificacionDTO } from "@/services/notificacion.service";
+import type { Prioridad } from "@/types";
 
 // Una sola vez por sesión del navegador (se reinicia al cerrar la pestaña): no
 // interrumpe en cada navegación.
@@ -12,7 +13,7 @@ const CLAVE_SESION = "aviso-importante-sesion";
 
 // "Importante" = prioridad alta o crítica (p. ej. convocatoria, bloqueo). Las
 // notificaciones comunes NO abren el modal: quedan en la campana.
-const IMPORTANTES = new Set(["alta", "critica"]);
+const IMPORTANTES = new Set<Prioridad>(["alta", "critica"]);
 
 /**
  * Modal centrado (con el fondo borroso) que aparece SOLO cuando hay avisos
