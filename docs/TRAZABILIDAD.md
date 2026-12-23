@@ -2970,6 +2970,10 @@ Se corrigen los 19 hallazgos del recorrido grabado para redes (tableta 820 px y 
 - El panel de notificaciones se salía por la izquierda en el celular y cortaba el texto: ahora va
   de borde a borde. También se cierra con Escape y avisa si no pudo marcar como leída (antes el
   tilde volvía atrás sin explicación).
+- **Sin señal la pantalla se perdía:** la campana refresca cada minuto en todos los paneles y, sin
+  red, Next cae a una navegación del navegador, que deja la página de error. Ahora comprueba antes
+  que el servidor responda (`src/lib/hay-conexion.ts`, DECISIONES §131) y las pestañas de fondo no
+  refrescan hasta que se vuelven a ver.
 - Pruebas: `editar-convocatoria` (unit) y `22-editar-convocatoria` (e2e).
 
 ---

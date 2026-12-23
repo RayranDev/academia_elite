@@ -951,3 +951,14 @@ cada adaptación, regla 0.8.)
     alta: quien sale también, para que nadie viaje a un partido que no juega, y con un texto
     cuidado porque del otro lado hay un niño. Una cuenta con el vínculo por confirmar no recibe
     nada; el entrenador ve a quién le toca avisar por su cuenta.
+
+## Refresco automático sin señal (2026-12-23)
+
+131. **No se activa `experimental.useOffline` de Next 16.** Resuelve el mismo problema (un refresco
+    sin red termina en la página de error del navegador), pero para toda la app y cambiando las
+    Server Actions: sin conexión quedan esperando en vez de fallar. El Modo Sesión depende de que
+    fallen para decir «sin conexión», dejar la marca en el teléfono y reenviarla
+    (`useAsistenciaOptimista`). Se usa una comprobación propia (un `HEAD` a `/api/latido`), solo
+    donde el refresco no lo pide nadie: la campana. Preguntar a la página actual no sirve: Next
+    contesta con una redirección y el refresco quedaba apagado sin aviso. Se vuelve a evaluar
+    cuando deje de ser experimental, probando antes el Modo Sesión sin señal.

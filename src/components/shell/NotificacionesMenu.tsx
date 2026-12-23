@@ -10,6 +10,7 @@ import {
 import { FechaLocal } from "@/components/ui/FechaLocal";
 import { MensajeAccion } from "@/components/ui/MensajeAccion";
 import type { ActionResult } from "@/lib/action-result";
+import { hayConexion } from "@/lib/hay-conexion";
 import type { Prioridad } from "@/types";
 import type { NotificacionDTO } from "@/services/notificacion.service";
 
@@ -66,14 +67,20 @@ export function NotificacionesMenu({
   const noLeidas = items.filter((n) => !n.leida).length;
 
   useEffect(() => {
-    const intervalo = setInterval(() => router.refresh(), 60_000);
-    function alVolverVisible() {
-      if (document.visibilityState === "visible") router.refresh();
+    let montado = true;
+    // Un refresco sin señal reemplaza la página por la de error del navegador: en la
+    // cancha, el DT perdería la sesión que está corriendo.
+    async function refrescar() {
+      // Una pestaña de fondo no gasta pedidos: se pone al día cuando vuelve a verse.
+      if (document.visibilityState !== "visible") return;
+      if ((await hayConexion()) && montado) router.refresh();
     }
-    document.addEventListener("visibilitychange", alVolverVisible);
+    const intervalo = setInterval(refrescar, 60_000);
+    document.addEventListener("visibilitychange", refrescar);
     return () => {
+      montado = false;
       clearInterval(intervalo);
-      document.removeEventListener("visibilitychange", alVolverVisible);
+      document.removeEventListener("visibilitychange", refrescar);
     };
   }, [router]);
 
@@ -82,46 +89,52 @@ export function NotificacionesMenu({
     function alPresionarEscape(e: KeyboardEvent) {
       if (e.key !== "Escape") return;
       setAbierto(false);
+      setError(null);
       botonRef.current?.focus();
     }
     document.addEventListener("keydown", alPresionarEscape);
     return () => document.removeEventListener("keydown", alPresionarEscape);
   }, [abierto]);
 
+  // El error describe el último toque: no sobrevive a cerrar el panel.
   function cerrar() {
     setAbierto(false);
+    setError(null);
   }
 
   async function abrirNotificacion(n: NotificacionDTO) {
     cerrar();
-    setError(null);
+    let guardada = true;
     if (!n.leida) {
       setLeidasOpt((prev) => new Set(prev).add(n.id));
-      // Si falló, se revierte el tilde optimista y se explica por qué volvió: la
-      // familia llega igual a lo que tocó, y el motivo la espera en la campana.
-      if (!(await intentar(() => marcarLeidaAction(n.id)))) {
+      // Si falló, se revierte el tilde optimista y el panel vuelve a abrirse con el
+      // motivo. Sin señal tampoco se navega: la página actual se perdería.
+      guardada = await intentar(() => marcarLeidaAction(n.id));
+      if (!guardada) {
         setError("No se pudo marcar como leída. Inténtalo de nuevo.");
-        if (!n.url) setAbierto(true);
+        setAbierto(true);
         setLeidasOpt((prev) => {
           const s = new Set(prev);
           s.delete(n.id);
           return s;
         });
+        if (!(await hayConexion())) return;
       }
     }
     if (n.url) router.push(n.url);
-    else router.refresh();
+    else if (guardada) router.refresh();
   }
 
   async function marcarTodas() {
     const previas = leidasOpt;
     setLeidasOpt(new Set(inicial.map((n) => n.id)));
     setError(null);
-    if (!(await intentar(marcarTodasLeidasAction))) {
-      setLeidasOpt(previas);
-      setError("No se pudieron marcar como leídas. Inténtalo de nuevo.");
+    if (await intentar(marcarTodasLeidasAction)) {
+      router.refresh();
+      return;
     }
-    router.refresh();
+    setLeidasOpt(previas);
+    setError("No se pudieron marcar como leídas. Inténtalo de nuevo.");
   }
 
   return (
@@ -129,7 +142,7 @@ export function NotificacionesMenu({
       <button
         ref={botonRef}
         type="button"
-        onClick={() => setAbierto((v) => !v)}
+        onClick={() => (abierto ? cerrar() : setAbierto(true))}
         className="relative flex items-center gap-1 rounded-full bg-brand/15 px-2 py-1 text-xs font-bold text-brand transition hover:bg-brand/25"
         aria-label={`Notificaciones${noLeidas > 0 ? ` (${noLeidas} sin leer)` : ""}`}
         aria-haspopup="dialog"

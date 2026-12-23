@@ -81,7 +81,6 @@ test("DT suma y quita convocados, y la familia se entera de cada cambio", async 
     await pf.getByRole("button", { name: /Notificaciones/ }).click();
     await pf.getByText(`Lucas fue convocado para "${titulo}"`).click();
     await expect(pf).toHaveURL(/\/jugador\/eventos\//);
-    const urlFamilia = pf.url();
     await pf.getByRole("button", { name: "Confirmar asistencia" }).click();
     await expect(pf.getByText("Listo, confirmaste la asistencia.")).toBeVisible();
 
@@ -101,7 +100,8 @@ test("DT suma y quita convocados, y la familia se entera de cada cambio", async 
     await guardar.click();
     await expect(pd.getByText("Convocatoria · 0/1 confirmados")).toBeVisible();
 
-    await pf.goto(urlFamilia);
+    // Sin recargar: con señal, el refresco automático trae el cambio a la pantalla abierta.
+    await pf.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
     await expect(
       pf.getByText("Tu hijo/a no está en la convocatoria de este evento."),
     ).toBeVisible();
@@ -116,11 +116,17 @@ test("DT suma y quita convocados, y la familia se entera de cada cambio", async 
     await pf.keyboard.press("Escape");
     await expect(pf.getByRole("dialog", { name: "Notificaciones" })).toHaveCount(0);
 
-    // 6) Sin señal, marcar como leída no falla en silencio.
+    // 6) Sin señal, marcar como leída no falla en silencio, y el refresco automático
+    // (cada minuto y al volver a la pestaña) no reemplaza la página por un error.
     await pf.getByRole("button", { name: /Notificaciones/ }).click();
     await ctxFam.setOffline(true);
     await pf.getByRole("button", { name: "Marcar todas" }).click();
     await expect(pf.getByText("No se pudieron marcar como leídas.")).toBeVisible();
+    await pf.getByText(`Esta vez Lucas no estará en la convocatoria de "${titulo}"`).click();
+    await expect(pf.getByText("No se pudo marcar como leída.")).toBeVisible();
+    await pf.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    await pf.waitForTimeout(1500);
+    await expect(pf.getByRole("heading", { name: titulo })).toBeVisible();
     await ctxFam.setOffline(false);
 
     // 7) Con la sesión abierta la convocatoria se cierra, y la pantalla dice por qué.
