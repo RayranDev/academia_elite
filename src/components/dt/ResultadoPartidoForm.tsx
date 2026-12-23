@@ -32,7 +32,7 @@ export function ResultadoPartidoForm({
   const yaCargado = resultadoLocal !== null;
   const exito =
     resultado?.ok && resultado.data
-      ? `Resultado guardado: ${resultado.data.local} - ${resultado.data.visitante}. Se publicó la noticia y se avisó a las familias.`
+      ? `Resultado guardado: local ${resultado.data.local}, visitante ${resultado.data.visitante}. Se publicó la noticia y se avisó a las familias.`
       : null;
 
   return (

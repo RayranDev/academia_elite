@@ -34,6 +34,7 @@ import {
 } from "@/repositories/observacion.repository";
 import { publicarResultadoYNotificar } from "@/services/evento.service";
 import { exigirParticipantesDelEvento } from "@/services/participantes-evento";
+import { juegaDeLocal } from "@/lib/eventos/localia";
 import type { Confirmacion, TipoEvento } from "@/types";
 
 /**
@@ -494,7 +495,7 @@ export async function registrarGolVivo(
   return ajustarGolVivo({
     escuelaId,
     eventoId: evento.id,
-    esLocal: evento.esLocal ?? true,
+    esLocal: juegaDeLocal(evento.esLocal),
     esRival: input.esRival,
     delta: input.delta,
     anotadorId: input.anotadorId,
@@ -554,7 +555,7 @@ export async function registrarPenalVivo(
   return ajustarPenal({
     escuelaId,
     eventoId: evento.id,
-    esLocal: evento.esLocal ?? true,
+    esLocal: juegaDeLocal(evento.esLocal),
     esRival: input.esRival,
     delta: input.delta,
   });

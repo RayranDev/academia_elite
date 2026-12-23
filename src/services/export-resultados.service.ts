@@ -3,6 +3,7 @@ import { requireRole, requireEscuela, assertTenant } from "@/lib/auth/guards";
 import { ValidationError, NotFoundError } from "@/lib/errors";
 import ExcelJS from "exceljs";
 import { hoyISO, diaEscuelaDe, diaAFormatoLatino } from "@/lib/fecha-calendario";
+import { juegaDeLocal } from "@/lib/eventos/localia";
 import { protegerCelda } from "@/lib/xlsx";
 import { obtenerEscuela } from "@/repositories/escuela.repository";
 import { partidosParaExport } from "@/repositories/gestion-deportiva.repository";
@@ -47,14 +48,11 @@ function escuelaObjetivo(ctx: AuthContext, escuelaId?: string): string {
   return requireEscuela(ctx);
 }
 
-/** Resultado desde la óptica del equipo propio (respetando esLocal). */
+/** Resultado desde la óptica del equipo propio. */
 function signoResultado(
-  esLocal: boolean | null,
-  local: number,
-  visitante: number,
+  propio: number,
+  ajeno: number,
 ): "Ganó" | "Empató" | "Perdió" {
-  const propio = esLocal === false ? visitante : local;
-  const ajeno = esLocal === false ? local : visitante;
   if (propio > ajeno) return "Ganó";
   if (propio < ajeno) return "Perdió";
   return "Empató";
@@ -90,23 +88,25 @@ export async function exportarResultados(
   wsS.getRow(1).font = { bold: true };
 
   for (const p of partidos) {
-    const local = p.resultadoLocal ?? 0;
-    const visitante = p.resultadoVisitante ?? 0;
+    const { resultadoLocal: local, resultadoVisitante: visitante } = p;
+    // Un resultado a medias no es un resultado: tampoco se muestra en pantalla.
+    if (local === null || visitante === null) continue;
     const fecha = diaAFormatoLatino(diaEscuelaDe(new Date(p.inicio)));
+    const deLocal = juegaDeLocal(p.esLocal);
     const nombrePartido = p.rival
-      ? `${p.esLocal === false ? "@" : "vs"} ${p.rival}`
+      ? `${deLocal ? "vs" : "@"} ${p.rival}`
       : p.titulo;
     // El marcador se muestra desde la óptica propia: mi equipo primero.
-    const propio = p.esLocal === false ? visitante : local;
-    const ajeno = p.esLocal === false ? local : visitante;
+    const propio = deLocal ? local : visitante;
+    const ajeno = deLocal ? visitante : local;
 
     wsP.addRow([
       fecha,
       protegerCelda(p.categoria.nombre),
       protegerCelda(nombrePartido),
-      p.esLocal === false ? "Visitante" : "Local",
+      deLocal ? "Local" : "Visitante",
       `${propio}-${ajeno}`,
-      signoResultado(p.esLocal, local, visitante),
+      signoResultado(propio, ajeno),
     ]);
 
     for (const s of p.estadisticas) {

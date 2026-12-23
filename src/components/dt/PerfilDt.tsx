@@ -11,6 +11,7 @@ import type {
   PeriodoPerfilDt,
   ProgresoMenDTO,
 } from "@/services/dt-perfil.service";
+import { marcadorPropio } from "@/lib/eventos/localia";
 import { contar } from "@/lib/plural";
 
 /** Perfil del DT: resumen del período elegido + partidos + evaluaciones + plantilla pendiente. */
@@ -56,27 +57,24 @@ export function PerfilDt({
           />
         ) : (
           <div className="space-y-3">
-            {perfil.partidos.map((p) => (
-              <Card key={p.id}>
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-xs font-bold uppercase tracking-widest text-muted">
-                      <FechaLocal iso={p.inicio} /> · {p.categoriaNombre}
-                    </p>
-                    <h3 className="mt-0.5 text-lg font-display italic uppercase">
-                      vs. {p.rival ?? "Rival"}
-                    </h3>
+            {perfil.partidos.map((p) => {
+              const marcador = marcadorPropio(p);
+              return (
+                <Card key={p.id}>
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold uppercase tracking-widest text-muted">
+                        <FechaLocal iso={p.inicio} /> · {p.categoriaNombre}
+                      </p>
+                      <h3 className="mt-0.5 text-lg font-display italic uppercase">
+                        vs. {p.rival ?? "Rival"}
+                      </h3>
+                    </div>
+                    {marcador && <Badge tono="pitch">{marcador}</Badge>}
                   </div>
-                  {p.resultadoLocal !== null && p.resultadoVisitante !== null && (
-                    <Badge tono="pitch">
-                      {p.esLocal === false
-                        ? `${p.resultadoVisitante} - ${p.resultadoLocal}`
-                        : `${p.resultadoLocal} - ${p.resultadoVisitante}`}
-                    </Badge>
-                  )}
-                </div>
-              </Card>
-            ))}
+                </Card>
+              );
+            })}
           </div>
         )}
       </section>

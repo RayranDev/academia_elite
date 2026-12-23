@@ -4,6 +4,7 @@ import { Card } from "@/components/ui/Card";
 import { buttonVariants } from "@/components/ui/Button";
 import { FechaLocal } from "@/components/ui/FechaLocal";
 import { cn } from "@/lib/cn";
+import { juegaDeLocal } from "@/lib/eventos/localia";
 import { ETIQUETA_TIPO, ICONO_TIPO, TEXTO_TIPO } from "@/components/calendar/tipos";
 import type { ProximoEventoDtDTO } from "@/services/evento.service";
 
@@ -38,7 +39,7 @@ export function ProximoEventoCard({ ev }: { ev: ProximoEventoDtDTO }) {
             {ev.rival && (
               <>
                 {" "}
-                · {ev.esLocal === false ? "Visitante" : "Local"} ante {ev.rival}
+                · {juegaDeLocal(ev.esLocal) ? "Local" : "Visitante"} ante {ev.rival}
               </>
             )}
           </p>

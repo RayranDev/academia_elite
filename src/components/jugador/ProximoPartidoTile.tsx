@@ -2,6 +2,7 @@ import { Trophy, MapPin } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { FechaLocal } from "@/components/ui/FechaLocal";
 import { RespuestaConvocatoria } from "@/components/eventos/RespuestaConvocatoria";
+import { juegaDeLocal } from "@/lib/eventos/localia";
 import type { ProximoEventoDTO } from "@/services/evento.service";
 
 export function ProximoPartidoTile({
@@ -23,7 +24,7 @@ export function ProximoPartidoTile({
         Próximo partido
       </p>
       <h2 className="mt-1 text-2xl font-display italic uppercase">
-        {evento.esLocal ? "vs" : "@"} {evento.rival ?? evento.titulo}
+        {juegaDeLocal(evento.esLocal) ? "vs" : "@"} {evento.rival ?? evento.titulo}
       </h2>
       <p className="mt-1 text-sm text-muted">
         <FechaLocal iso={evento.inicio} formato="EEEE d 'de' MMMM · HH:mm" />

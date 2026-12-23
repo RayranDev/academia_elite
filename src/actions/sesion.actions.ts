@@ -4,6 +4,7 @@ import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { requireAuthContext } from "@/lib/auth/session";
 import { mapError, type ActionResult } from "@/lib/action-result";
+import type { Periodo } from "@/lib/partido/periodos";
 import { textoSeguro } from "@/lib/validators/sanitizar";
 import * as sesion from "@/services/sesion.service";
 
@@ -160,7 +161,7 @@ const periodoSchema = z.object({
 /** Avanza el partido de período (el servicio valida que la transición exista). */
 export async function avanzarPeriodoAction(
   input: z.infer<typeof periodoSchema>,
-): Promise<ActionResult<{ periodo: string; periodoIniciadoAt: string | null }>> {
+): Promise<ActionResult<{ periodo: Periodo; periodoIniciadoAt: string | null }>> {
   try {
     const ctx = await requireAuthContext();
     const datos = periodoSchema.parse(input);

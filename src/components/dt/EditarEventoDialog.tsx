@@ -1,11 +1,14 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { format } from "date-fns";
 import { editarEventoAction } from "@/actions/evento.actions";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
+import { juegaDeLocal } from "@/lib/eventos/localia";
+import { opcionesCon } from "@/lib/eventos/franjas";
+import type { TipoEvento } from "@/types";
 
 const input =
   "w-full rounded-lg border border-subtle bg-surface-2 px-3 py-2 text-sm outline-none focus:border-brand";
@@ -27,7 +30,7 @@ export function EditarEventoDialog({
 }: {
   evento: {
     id: string;
-    tipo: string;
+    tipo: TipoEvento;
     titulo: string;
     canchaId: string | null;
     rival: string | null;
@@ -39,6 +42,10 @@ export function EditarEventoDialog({
   canchas: { id: string; nombre: string }[];
 }) {
   const router = useRouter();
+  const idTitulo = useId();
+  const idCancha = useId();
+  const idRival = useId();
+  const idNotas = useId();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -57,6 +64,7 @@ export function EditarEventoDialog({
   const [minutosDuracion, setMinutosDuracion] = useState(0);
 
   function abrir() {
+    setError(null);
     setFecha(paraInputFecha(evento.inicio));
     setHoraInicio(new Date(evento.inicio).getHours());
     setMinutoInicio(new Date(evento.inicio).getMinutes());
@@ -113,14 +121,18 @@ export function EditarEventoDialog({
           <input type="hidden" name="eventoId" value={evento.id} />
 
           <div>
-            <label className="mb-1 block text-xs text-muted">Título</label>
-            <input name="titulo" required defaultValue={evento.titulo} className={input} />
+            <label htmlFor={idTitulo} className="mb-1 block text-xs text-muted">
+                Título
+              </label>
+            <input id={idTitulo} name="titulo" required defaultValue={evento.titulo} className={input} />
           </div>
 
           {canchas.length > 0 && (
             <div>
-              <label className="mb-1 block text-xs text-muted">Cancha (opcional)</label>
-              <select name="canchaId" defaultValue={evento.canchaId ?? ""} className={input}>
+              <label htmlFor={idCancha} className="mb-1 block text-xs text-muted">
+                Cancha (opcional)
+              </label>
+              <select id={idCancha} name="canchaId" defaultValue={evento.canchaId ?? ""} className={input}>
                 <option value="">Sin cancha</option>
                 {canchas.map((c) => (
                   <option key={c.id} value={c.id}>{c.nombre}</option>
@@ -162,7 +174,7 @@ export function EditarEventoDialog({
                   className={input}
                   aria-label="Minuto de inicio"
                 >
-                  {MINUTOS.map((m) => (
+                  {opcionesCon(MINUTOS, minutoInicio).map((m) => (
                     <option key={m} value={m}>
                       {dosDigitos(m)}
                     </option>
@@ -181,7 +193,7 @@ export function EditarEventoDialog({
                 className={input}
                 aria-label="Duración en horas"
               >
-                {HORAS_DURACION.map((h) => (
+                {opcionesCon(HORAS_DURACION, horasDuracion).map((h) => (
                   <option key={h} value={h}>
                     {h} h
                   </option>
@@ -196,7 +208,7 @@ export function EditarEventoDialog({
                 className={input}
                 aria-label="Duración en minutos"
               >
-                {MINUTOS.map((m) => (
+                {opcionesCon(MINUTOS, minutosDuracion).map((m) => (
                   <option key={m} value={m}>
                     {m} min
                   </option>
@@ -208,14 +220,16 @@ export function EditarEventoDialog({
           {evento.tipo === "PARTIDO" && (
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="mb-1 block text-xs text-muted">Rival</label>
-                <input name="rival" defaultValue={evento.rival ?? ""} className={input} />
+                <label htmlFor={idRival} className="mb-1 block text-xs text-muted">
+                Rival
+              </label>
+                <input id={idRival} name="rival" defaultValue={evento.rival ?? ""} className={input} />
               </div>
               <label className="flex items-center gap-2 self-end pb-2 text-sm">
                 <input
                   type="checkbox"
                   name="esLocal"
-                  defaultChecked={evento.esLocal ?? false}
+                  defaultChecked={juegaDeLocal(evento.esLocal)}
                   className="accent-[color:var(--brand)]"
                 />
                 Local
@@ -224,11 +238,13 @@ export function EditarEventoDialog({
           )}
 
           <div>
-            <label className="mb-1 block text-xs text-muted">Notas</label>
-            <textarea name="notas" rows={2} defaultValue={evento.notas ?? ""} className={input} />
+            <label htmlFor={idNotas} className="mb-1 block text-xs text-muted">
+                Notas
+              </label>
+            <textarea id={idNotas} name="notas" rows={2} defaultValue={evento.notas ?? ""} className={input} />
           </div>
 
-          {error && <p className="text-sm text-alerta">{error}</p>}
+          {error && <p className="text-sm text-alerta" role="alert">{error}</p>}
           <div className="flex gap-2">
             <Button type="submit" className="flex-1" disabled={pending}>
               {pending ? "Guardando…" : "Guardar cambios"}

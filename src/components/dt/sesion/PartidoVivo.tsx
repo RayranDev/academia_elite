@@ -16,6 +16,7 @@ import {
   aceptaGoles,
   type Periodo,
 } from "@/lib/partido/periodos";
+import { juegaDeLocal } from "@/lib/eventos/localia";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
 import { TarjetaArbitral } from "@/components/ui/TarjetaArbitral";
@@ -91,12 +92,15 @@ export function PartidoVivo({
     );
   }
 
-  /** Fija el estado absoluto de tarjetas del jugador (optimista + persiste). */
+  /** Fija las tarjetas del jugador (optimista + persiste); si no se guarda, vuelve atrás. */
   function aplicarTarjeta(
-    jugadorId: string,
+    convocado: ConvocadoSesionDTO,
     next: { amarillas: number; roja: boolean },
   ) {
+    const { jugadorId } = convocado;
+    const anterior = tarjetaDe(convocado);
     const amarillas = Math.min(Math.max(0, next.amarillas), 2);
+    setError(null);
     setTarjetas((prev) => new Map(prev).set(jugadorId, { amarillas, roja: next.roja }));
     startTransition(async () => {
       const res = await fijarTarjetasAction({
@@ -105,15 +109,19 @@ export function PartidoVivo({
         amarillas,
         roja: next.roja,
       });
-      if (!res.ok) setError(res.error);
+      if (!res.ok) {
+        setTarjetas((prev) => new Map(prev).set(jugadorId, anterior));
+        setError(res.error);
+      }
     });
   }
 
   // El equipo propio va primero SIEMPRE: el DT lee su marcador, no el del acta.
-  const propio = esLocal === false ? marcador.visitante : marcador.local;
-  const ajeno = esLocal === false ? marcador.local : marcador.visitante;
-  const penalPropio = esLocal === false ? penales.visitante : penales.local;
-  const penalAjeno = esLocal === false ? penales.local : penales.visitante;
+  const deLocal = juegaDeLocal(esLocal);
+  const propio = deLocal ? marcador.local : marcador.visitante;
+  const ajeno = deLocal ? marcador.visitante : marcador.local;
+  const penalPropio = deLocal ? penales.local : penales.visitante;
+  const penalAjeno = deLocal ? penales.visitante : penales.local;
 
   // Si el DT nunca tocó los períodos, el flujo simple de siempre sigue intacto.
   const usaPeriodos = periodo !== "NO_INICIADO";
@@ -125,7 +133,7 @@ export function PartidoVivo({
     startTransition(async () => {
       const res = await avanzarPeriodoAction({ eventoId, destino });
       if (res.ok && res.data) {
-        setPeriodo(res.data.periodo as Periodo);
+        setPeriodo(res.data.periodo);
         setPeriodoDesde(res.data.periodoIniciadoAt);
       } else if (!res.ok) {
         setError(res.error);
@@ -264,7 +272,7 @@ export function PartidoVivo({
         </p>
       )}
 
-      {error && (
+      {error && sheet !== "JUGADOR" && (
         <p className="text-center text-sm text-alerta" role="alert">
           {error}
         </p>
@@ -285,6 +293,7 @@ export function PartidoVivo({
                 variant="secondary"
                 className="min-h-16 flex-col whitespace-normal px-1 text-xs leading-tight"
                 onClick={() => {
+                  setError(null);
                   setJugador(p);
                   setSheet("JUGADOR");
                 }}
@@ -439,7 +448,7 @@ export function PartidoVivo({
                       disabled={pending || t.amarillas === 0}
                       aria-label="Quitar amarilla"
                       onClick={() =>
-                        aplicarTarjeta(jugador.jugadorId, {
+                        aplicarTarjeta(jugador, {
                           amarillas: t.amarillas - 1,
                           roja: t.roja,
                         })
@@ -453,7 +462,7 @@ export function PartidoVivo({
                       disabled={pending || t.amarillas >= 2}
                       aria-label="Agregar amarilla"
                       onClick={() =>
-                        aplicarTarjeta(jugador.jugadorId, {
+                        aplicarTarjeta(jugador, {
                           amarillas: t.amarillas + 1,
                           roja: t.roja,
                         })
@@ -471,7 +480,7 @@ export function PartidoVivo({
                   disabled={pending || t.amarillas >= 2}
                   aria-pressed={rojaEfectiva}
                   onClick={() =>
-                    aplicarTarjeta(jugador.jugadorId, {
+                    aplicarTarjeta(jugador, {
                       amarillas: t.amarillas,
                       roja: !t.roja,
                     })
@@ -480,6 +489,13 @@ export function PartidoVivo({
                   <TarjetaArbitral color="roja" className="mr-2" />
                   {rojaEfectiva ? "Quitar roja" : "Roja"}
                 </Button>
+
+                {/* La hoja tapa la pantalla: el error de una tarjeta va acá adentro. */}
+                {error && (
+                  <p className="text-center text-sm text-alerta" role="alert">
+                    {error}
+                  </p>
+                )}
 
                 <Button
                   type="button"
