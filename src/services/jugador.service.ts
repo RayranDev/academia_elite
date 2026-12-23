@@ -1,5 +1,6 @@
 import type { AuthContext } from "@/lib/auth/context";
 import { NotFoundError, ValidationError } from "@/lib/errors";
+import { esJugadorDelDt } from "@/lib/auth/guards";
 import { categoriasDelDt, requireDtScope } from "@/services/dt-scope";
 import { registrarAuditoria } from "@/services/audit.service";
 import { categoriasDeEntrenador } from "@/repositories/entrenador.repository";
@@ -12,6 +13,8 @@ import {
 import { obtenerEscuela } from "@/repositories/escuela.repository";
 import { listarEvaluacionesJugador } from "@/repositories/evaluacion.repository";
 import { cuotasImpagasDeJugadores } from "@/repositories/membresia.repository";
+import { obtenerParametroGlobal } from "@/repositories/parametro.repository";
+import { cartaConBonusMen, PESO_MEN_DEFECTO } from "@/lib/stats-engine";
 import { aPlayerCardData } from "@/lib/mappers/player-card";
 import { parseAvatarConfig } from "@/lib/avatar/config";
 import { aGenero } from "@/lib/mappers/genero";
@@ -207,6 +210,11 @@ export interface DetalleJugadorDTO {
   categoriaNombre: string;
   estado: string;
   card: PlayerCardData | null;
+  /**
+   * Lo que la familia ve en su carta cuando no coincide con `card`: ahí se suma
+   * el bonus de MEN por asistir. null si ambos ven lo mismo.
+   */
+  cartaFamilia: { ovr: number; men: number; bonusMen: number } | null;
   historial: { fecha: string; ovr: number; nivel: string }[];
   /** Evolución de stats para el gráfico (una evaluación real por punto). */
   evolucion: EvolucionPunto[];
@@ -237,14 +245,23 @@ export async function obtenerDetalleJugadorDt(
 ): Promise<DetalleJugadorDTO> {
   const { escuelaId, categoriaIds } = await categoriasDelDt(ctx);
   const jugador = await obtenerJugador(escuelaId, jugadorId);
-  if (!jugador || !categoriaIds.includes(jugador.categoriaId)) {
+  if (!esJugadorDelDt(jugador, categoriaIds)) {
     throw new NotFoundError("Jugador no encontrado.");
   }
-  const [evaluaciones, enMora] = await Promise.all([
+  const [evaluaciones, enMora, paramMen] = await Promise.all([
     listarEvaluacionesJugador(escuelaId, jugadorId),
     estaEnMora(escuelaId, jugadorId),
+    obtenerParametroGlobal("PESO_MEN_EN_OVR"),
   ]);
   const stats = jugador.stats[0] ?? null;
+  const familia =
+    stats &&
+    cartaConBonusMen(
+      stats,
+      jugador.posicion as Posicion,
+      paramMen?.valor ?? PESO_MEN_DEFECTO,
+      jugador.menBonus,
+    );
   const conStats = evaluaciones.filter((e) => e.statsCalculados);
   const evolucion: EvolucionPunto[] = conStats.map((e) => {
     const s = e.statsCalculados!;
@@ -276,6 +293,10 @@ export async function obtenerDetalleJugadorDt(
     categoriaNombre: jugador.categoria.nombre,
     estado: jugador.estado,
     card: stats ? aPlayerCardData(jugador, stats, fotoCartaUrl(jugador)) : null,
+    cartaFamilia:
+      stats && familia && (familia.men !== stats.men || familia.ovr !== stats.ovr)
+        ? { ...familia, bonusMen: familia.men - stats.men }
+        : null,
     historial: conStats.map((e) => ({
       fecha: e.fecha.toISOString(),
       ovr: e.statsCalculados!.ovr,

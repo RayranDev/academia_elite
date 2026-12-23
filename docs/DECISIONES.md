@@ -962,3 +962,21 @@ cada adaptación, regla 0.8.)
     donde el refresco no lo pide nadie: la campana. Preguntar a la página actual no sirve: Next
     contesta con una redirección y el refresco quedaba apagado sin aviso. Se vuelve a evaluar
     cuando deje de ser experimental, probando antes el Modo Sesión sin señal.
+
+## Asistencia sin confirmar y tono de la carta (2026-12-23)
+
+132. **Lo que el entrenador no confirmó no se cuenta como asistencia.** La lista propone un estado
+    para cada jugador, pero solo se guarda lo que él toca o confirma. El resumen del cierre cuenta
+    únicamente lo guardado, avisa a cuántos les falta y ofrece confirmarlos de una vez. No se
+    guardan solos al cerrar: de la asistencia depende el MEN, y darla por hecha premiaría a quien
+    quizás no fue.
+133. **Una baja en la carta se muestra completa, con distinto tono según quién mira.** El
+    entrenador ve «Bajó a Plata» en rojo, porque es un dato de trabajo. El jugador ve el mismo
+    número y «Ahora en Plata», sin rojo. No se oculta la baja: el OVR y la diferencia siguen ahí.
+134. **La auditoría muestra nombres, y la base sigue guardando códigos.** El súper admin ve quién
+    hizo cada acción y en qué escuela; el Excel conserva códigos e identificadores, que son
+    estables. Una acción nueva sin nombre visible hace fallar `auditoria-etiquetas`.
+135. **El marcador empieza siempre por el equipo propio,** también de visitante, en todas las
+    pantallas, avisos y el Excel. Antes el detalle usaba el orden local–visitante y el listado no:
+    el mismo partido se leía ganado en uno y perdido en el otro. El detalle lo aclara con una
+    frase, y el formulario para cargar el resultado sigue pidiendo «Local» y «Visitante».

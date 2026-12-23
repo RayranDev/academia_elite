@@ -23,7 +23,7 @@ import { aPlayerCardData, cartaInicialBronce } from "@/lib/mappers/player-card";
 import { aHistoriaCarta, type HistoriaCartaItemDTO } from "@/lib/mappers/historia-carta";
 import { obtenerFondo } from "@/repositories/fondo.repository";
 import { parseAvatarConfig } from "@/lib/avatar/config";
-import { ovrConMen } from "@/lib/stats-engine";
+import { cartaConBonusMen, PESO_MEN_DEFECTO } from "@/lib/stats-engine";
 import { CURVA, proyeccionMen, type ProyeccionCurva } from "@/lib/curva";
 import type {
   PlayerCardData,
@@ -160,10 +160,22 @@ export async function obtenerHub(
   const escudoUrl = escuela?.logoUrl
     ? `/api/archivos/escudo/${elegido.escuelaId}`
     : undefined;
+  // Curva de desarrollo: la carta del HUB refleja el MEN "en vivo" (base medido
+  // + bonus por asistencia) y el OVR que resulta. Las vistas oficiales/admin
+  // siguen usando el OVR medido de StatsCalculados (comparabilidad intacta).
+  const statsFamilia = stats && {
+    ...stats,
+    ...cartaConBonusMen(
+      stats,
+      full.posicion as Posicion,
+      paramMen?.valor ?? PESO_MEN_DEFECTO,
+      full.menBonus,
+    ),
+  };
   // Sin evaluación aún: en vez de dejar la carta vacía, se muestra una carta
   // BRONCE inicial con datos base, para que el jugador ya vea "su" carta.
-  const card = stats
-    ? aPlayerCardData(full, stats, fotoUrl, escudoUrl)
+  const card = statsFamilia
+    ? aPlayerCardData(full, statsFamilia, fotoUrl, escudoUrl)
     : cartaInicialBronce(full, fotoUrl, escudoUrl);
   const sinEvaluacion = !stats;
   // Fondo desbloqueado y equipado por el jugador (detrás del retrato). El marco
@@ -177,22 +189,15 @@ export async function obtenerHub(
     card.heroeEquipado = fondo?.codigo === "LEYENDA";
   }
 
-  // Curva de desarrollo: la carta del HUB refleja el MEN "en vivo" (base medido
-  // + bonus por asistencia) y recalcula el OVR. Las vistas oficiales/admin
-  // siguen usando el OVR medido de StatsCalculados (comparabilidad intacta).
   const proyeccionCurva = proyeccionMen(asistenciasCurva);
   // Línea punteada del hub (CURVA-DE-DESARROLLO.md §6): "hasta dónde llega
-  // el OVR si mantiene el esfuerzo" es exactamente `card.ovr` de abajo — los
+  // el OVR si mantiene el esfuerzo" es exactamente el OVR de su carta — los
   // stats duros de la última evaluación, sin tocar, + el MEN bonus actual.
   // null si todavía no hay evaluación real (nada que proyectar).
-  let proyeccionOvr: HubDTO["proyeccionOvr"] = null;
-  if (card && stats) {
-    const pesoMen = paramMen?.valor ?? 0.1;
-    const menEfectivo = Math.min(99, stats.men + Math.round(full.menBonus));
-    card.men = menEfectivo;
-    card.ovr = ovrConMen(stats, full.posicion as Posicion, pesoMen, menEfectivo);
-    proyeccionOvr = { fecha: new Date().toISOString(), ovr: card.ovr };
-  }
+  const proyeccionOvr: HubDTO["proyeccionOvr"] = statsFamilia && {
+    fecha: new Date().toISOString(),
+    ovr: statsFamilia.ovr,
+  };
 
   const evolucion: EvolucionPunto[] = evals
     .filter((e) => e.statsCalculados)

@@ -87,9 +87,9 @@ test("DT corre un partido en vivo: goles, deshacer, tarjeta y cierre", async ({
   await pd.getByRole("button", { name: /Terminar sesión/ }).click();
   await pd.getByRole("button", { name: /Confirmar y guardar/ }).click();
   await expect(pd).toHaveURL(/\/dt\/eventos\/[^/]+$/, { timeout: 15000 });
-  // El equipo juega de VISITANTE (no se tildó "Local"), así que el marcador
-  // oficial local-visitante es 0-1: un gol propio del lado visitante.
-  await expect(pd.getByText("0 - 1")).toBeVisible();
+  // El equipo juega de VISITANTE (no se tildó "Local"): el marcador empieza igual
+  // por el equipo propio, como en el Modo Sesión y en el listado.
+  await expect(pd.getByText("1 - 0", { exact: true })).toBeVisible();
   await ctxDt.close();
 
   // 7) La familia recibe UNA sola notificación del resultado, no una por gol.

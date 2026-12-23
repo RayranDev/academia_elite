@@ -562,19 +562,12 @@ propósito por privacidad de menores), **app móvil nativa** (hoy es PWA) e
 Los tres graves (límites de las pruebas físicas, sincronización de la asistencia y foto en la
 carta nueva) ya están corregidos. Queda:
 
-- [ ] Marcar ausente a alguien "sin confirmar" toma dos toques.
-- [ ] Guardar una observación en vivo no muestra confirmación.
-- [ ] "Volver a la plantilla", al terminar de evaluar, lleva a "Hoy".
-- [ ] La sesión cerrada no muestra el resumen de asistencia y todavía ofrece "Cancelar evento".
-- [ ] La misma evaluación muestra OVR/MEN distintos al DT y a la familia (probable bonus por
-      asistencia, sin verificar); no se explica en pantalla.
+- [ ] Sesiones cerradas antes del 2026-12-23: quienes el DT no tocó no tienen asistencia guardada,
+      aunque el cierre los mostró presentes. Se corrige a mano desde "Pasar lista" del evento.
 - [ ] Familia con 4G lenta: pantalla en blanco 2,4 s y carga completa 5,9 s (servidor local).
-- [ ] La lista de asistencia usa solo eventos de puntero: no se podría marcar con teclado (según
-      el código, sin probar).
-- [ ] Menores: "Iniciar sesión" se confunde con el acceso, "acá" en el texto, título de
-      Plantilla pegado a los botones en móvil.
 - [ ] Sin recorrer: escuela (alta, solicitudes, cobros) y super admin.
-- [ ] El historial de evaluaciones del DT muestra el nivel como "HEROE", sin tilde.
+- [ ] Los manuales todavía dicen "Iniciar sesión" para el Modo Sesión: ahora es
+      "Empezar entrenamiento" o "Empezar partido" (textos y capturas).
 
 Límites conocidos de la sincronización de asistencia: dos pestañas abiertas en el mismo evento
 pueden pisarse la cola; "Pasar lista" no limpia `justificado` al marcar presente.
@@ -594,8 +587,6 @@ familia se corrigieron (ver `TRAZABILIDAD.md` §65). Lo que sigue abierto:
       cargarlos) y cierre de mes. Validar la lista con el contador de una escuela.
 - [ ] Informe de progreso: el super admin no lo tiene (ni en sesión de soporte), y la familia
       bloqueada por mora no lo ve. Confirmar si ambas cosas están bien.
-- [ ] La ficha del jugador del DT (`/dt/jugadores/[id]`) abre por URL aunque el jugador esté
-      eliminado. El informe ya no.
 - [ ] Los manuales por módulo de cobranza (`docs/manuales/`) describen el desplegable de estados
       anterior: hay que actualizarlos y recapturar.
 - [ ] Morosos: sin contacto ni recordatorio a la familia; solo permite bloquear.
@@ -603,8 +594,25 @@ familia se corrigieron (ver `TRAZABILIDAD.md` §65). Lo que sigue abierto:
 
 **Menores**
 
-- [ ] Montos sin símbolo de moneda; la auditoría muestra códigos, sin persona ni escuela.
-- [ ] Insignia "Plata" casi ilegible en tema claro; "Dirección" mezcla voseo y tuteo
-      ("Bloqueá" junto a textos en tuteo).
-- [ ] La historia de la carta le dice al chico "Bajó a Plata (-18)".
 - [ ] Sin recorrer: alta de eventos, anuncios, branding, descuentos, guardar un egreso.
+- [ ] Capas: `categoria.service` y `entrenador.service` todavía usan Prisma directo; su escritura va
+      en el repositorio, como ya se hizo con la evaluación.
+- [ ] Un filtro repetido en la URL (`?q=a&q=b`) llega como lista y puede dar error 500 en leads,
+      escuelas, usuarios, jugadores y cuotas. La auditoría ya usa `primerValor`.
+- [ ] Escuelas (super admin): una página que no existe muestra «Aún no hay escuelas».
+- [ ] 👤 `escuela.service` (listar, ver la ficha básica y crear escuelas) usa el permiso
+      `GESTIONAR_ESCUELAS` sin sesión de soporte, y la excepción de DECISIONES §95 solo nombra a
+      `admin-usuarios.service`. Decidir si se amplía la excepción o si la ficha básica pasa a exigir
+      sesión de soporte.
+- [ ] Parámetros de la fórmula (super admin): el valor global acepta cualquier número (un peso de MEN
+      de 5, niveles desordenados), guardar no muestra confirmación y la curva de desarrollo no se
+      puede editar si sus filas no existen en la base.
+- [ ] La planilla del simulador de una escuela sin categorías configuradas sale con errores en vez
+      de avisar antes de descargar.
+- [ ] «Crear evento»: título, cancha, rival y notas no tienen su etiqueta asociada (ya corregido en
+      «Editar evento»).
+- [ ] Partido en vivo: cerrar la hoja «¿Asistencia?» sin elegir registra el gol igual. Se puede
+      deshacer, pero un cierre no debería guardar.
+- [ ] `UpcomingList` es el único componente de eventos con nombre en inglés: renombrarlo.
+- [ ] Los listados paginados mezclan idiomas (`items`, `page`, `totalPages`); auditoría y eventos ya
+      usan `registros`, `pagina` y `totalPaginas`.

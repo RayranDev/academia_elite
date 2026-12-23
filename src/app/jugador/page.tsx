@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CalendarClock, Newspaper, LineChart, History, Trophy, TrendingUp } from "lucide-react";
+import { juegaDeLocal, marcadorPropio } from "@/lib/eventos/localia";
 import { requireAuthContext } from "@/lib/auth/session";
 import { leerHijoActivo } from "@/lib/auth/cookie-hijo-activo";
 import { resolverHijoActivo } from "@/services/hijo-activo.service";
@@ -126,13 +127,11 @@ export default async function JugadorHubPage() {
           <Encabezado icon={History} titulo="Último partido" />
           <p className="text-sm text-muted">{hub.ultimoPartido.titulo}</p>
           <p className="mt-1 text-5xl font-display tabular">
-            {hub.ultimoPartido.esLocal
-              ? `${hub.ultimoPartido.resultadoLocal} - ${hub.ultimoPartido.resultadoVisitante}`
-              : `${hub.ultimoPartido.resultadoVisitante} - ${hub.ultimoPartido.resultadoLocal}`}
+            {marcadorPropio(hub.ultimoPartido)}
           </p>
           {hub.ultimoPartido.rival && (
             <p className="text-sm text-muted">
-              {hub.ultimoPartido.esLocal ? "vs" : "@"} {hub.ultimoPartido.rival}
+              {juegaDeLocal(hub.ultimoPartido.esLocal) ? "vs" : "@"} {hub.ultimoPartido.rival}
             </p>
           )}
         </Card>
@@ -183,7 +182,7 @@ export default async function JugadorHubPage() {
 
       <Card>
         <Encabezado icon={History} titulo="Historia de la carta" />
-        <HistoriaCarta historia={hub.historiaCarta} />
+        <HistoriaCarta historia={hub.historiaCarta} vista="familia" />
       </Card>
     </div>
   );

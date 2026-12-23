@@ -97,6 +97,21 @@ export function assertMotivoSoporte(ctx: AuthContext, motivo?: string | null): v
 }
 
 /**
+ * El jugador existe para este DT: es de sus categorías y no fue eliminado. Un
+ * jugador eliminado se trata como inexistente aunque se conozca su URL.
+ */
+export function esJugadorDelDt<T extends { categoriaId: string; estado: string }>(
+  jugador: T | null,
+  categoriaIds: string[],
+): jugador is T {
+  return (
+    !!jugador &&
+    jugador.estado !== "ELIMINADO" &&
+    categoriaIds.includes(jugador.categoriaId)
+  );
+}
+
+/**
  * Mapa rol → permisos (ROL-SUPER-ADMIN.md M4). Hoy el SUPER_ADMIN concentra todos
  * los permisos de plataforma (derivados de `PERMISOS`, así hereda los nuevos); el
  * resto de los roles operan dentro de su escuela por rol/tenant y no tienen

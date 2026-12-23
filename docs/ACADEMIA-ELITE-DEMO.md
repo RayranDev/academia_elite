@@ -175,7 +175,7 @@ el semáforo muestre los tres colores:
 
 | Cuándo | Tipo | Detalle |
 |---|---|---|
-| **Hoy 18:00** | Entrenamiento | "Control y pase" — sirve para probar **Iniciar sesión** desde el "Hoy" del DT. |
+| **Hoy 18:00** | Entrenamiento | "Control y pase" — sirve para probar **Empezar entrenamiento** desde el "Hoy" del DT. |
 | +2 y +4 días | Entrenamiento | Dos entrenamientos técnicos próximos. |
 | +3 días | Partido | vs. **Deportivo Andes** (local) — convocatoria con 2 confirmados y el resto pendiente. |
 | Hace 6 días | Partido | vs. **Real Cuyo** (visitante), **empate 2-2** — con asistencia y doblete de Bautista → alimenta ranking, goleadores y el **export de resultados**. |

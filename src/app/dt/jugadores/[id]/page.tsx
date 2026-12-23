@@ -101,16 +101,23 @@ export default async function JugadorDetallePage({
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[auto_1fr]">
-        <div className="flex justify-center perspective-[1000px]">
+        <div className="flex flex-col items-center gap-3 perspective-[1000px]">
           {detalle.card ? (
             <PlayerCard data={detalle.card} size="hero" interactive />
           ) : (
-            <div className="flex aspect-3/4 w-80 flex-col items-center justify-center rounded-[14px] border border-dashed border-subtle bg-surface-2 text-center text-muted">
+            <div className="flex aspect-3/4 w-80 flex-col items-center justify-center rounded-carta border border-dashed border-subtle bg-surface-2 text-center text-muted">
               <p>Sin evaluación todavía.</p>
               <p className="mt-1 text-sm text-pitch">
                 Pulsa “Evaluar ahora” para crear su primera carta.
               </p>
             </div>
+          )}
+          {detalle.cartaFamilia && (
+            <p className="max-w-80 text-center text-xs text-muted">
+              Aquí ves lo medido en la última evaluación. La familia ve OVR{" "}
+              {detalle.cartaFamilia.ovr} y MEN {detalle.cartaFamilia.men}, porque su carta
+              suma +{detalle.cartaFamilia.bonusMen} de MEN por asistir.
+            </p>
           )}
         </div>
 
@@ -153,7 +160,7 @@ export default async function JugadorDetallePage({
 
       <Card>
         <h2 className="mb-3 text-lg font-bold">Historia de la carta</h2>
-        <HistoriaCarta historia={detalle.historiaCarta} />
+        <HistoriaCarta historia={detalle.historiaCarta} vista="dt" />
       </Card>
 
       <FichaEmergencia ficha={detalle.fichaEmergencia} />

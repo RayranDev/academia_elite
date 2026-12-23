@@ -2976,6 +2976,49 @@ Se corrigen los 19 hallazgos del recorrido grabado para redes (tableta 820 px y 
   refrescan hasta que se vuelven a ver.
 - Pruebas: `editar-convocatoria` (unit) y `22-editar-convocatoria` (e2e).
 
+## 84. Asistencia sin confirmar y detalles pendientes (2026-12-23)
+
+- **La asistencia que nadie confirmó se perdía (grave).** El Modo Sesión mostraba a todos como
+  presentes y el resumen del cierre los contaba así, pero solo se guardaba a quien el entrenador
+  había tocado. Ahora se cuenta lo guardado, el cierre avisa a cuántos les falta y un botón los
+  confirma de una vez (DECISIONES.md §132). Las sesiones ya cerradas no se corrigen solas.
+- **Lista de asistencia:** ausente se marca con un toque, funciona con teclado (Enter y menú
+  contextual) y explica que mantener presionado abre «llegó tarde» y «se retiró antes».
+- **Sumar a un jugador en cancha** espera la respuesta: si el servidor lo rechaza o no hay señal, lo
+  dice en la misma hoja. Antes aparecía en la lista aunque no se hubiera guardado.
+- El cierre cuenta las llegadas tarde y los retiros marcados en la lista (mostraba cero hasta
+  recargar).
+- **Formulario de evaluación:** tocar el nombre de una medida lleva a su campo y cada grupo de notas
+  se anuncia con su nombre. La plantilla distingue a la vista «Foto sin autorizar» de «Sin foto ni
+  permiso», y la búsqueda de escuelas ya no distingue mayúsculas.
+- **Carta:** el jugador ya no lee «Bajó a Plata» en rojo (§133). La ficha del entrenador explica por
+  qué la familia ve otro OVR: su carta suma el MEN por asistir.
+- **Jugador eliminado:** su ficha, sus observaciones y sus objetivos dejan de existir para el
+  entrenador, aunque conozca la dirección (`esJugadorDelDt`).
+- **«Empezar partido» o «Empezar entrenamiento»** en lugar de «Iniciar sesión», que se confundía con
+  entrar a la cuenta. Con la sesión abierta dice «Continuar» también en el detalle del evento.
+- **Montos con símbolo** («$250.000») en toda la aplicación, incluidos recibos y reportes.
+- **Marcador invertido de visitante:** el detalle del evento (entrenador y familia) mostraba el
+  resultado al revés que el listado: un partido ganado se leía como perdido. Ahora todas las
+  pantallas usan `marcadorPropio` (`src/lib/eventos/localia.ts`), con el equipo propio primero.
+- **Tarjetas en vivo:** si una tarjeta no se guarda, se deshace en pantalla y el motivo se ve dentro
+  de la hoja del jugador (antes quedaba pintada y el error tapado).
+- **Auditoría legible:** acción, persona, rol y escuela con su nombre (§134). El Excel respeta los
+  filtros de la pantalla (antes descargaba todo). En la auditoría, una página que no
+  existe muestra la última, y un filtro repetido o enorme en la URL ya no da error.
+- «Volver a la plantilla», al terminar de evaluar, lleva a la plantilla. En el celular, el título de
+  Plantilla queda separado de los botones y el buscador ocupa todo el ancho.
+- Ya estaban resueltos desde el hito 82 y se quitaron de pendientes: confirmación al guardar una
+  observación, resumen de la sesión cerrada, «Héroe» con tilde, insignia Plata y voseo.
+- **Evaluar comprueba la escuela por dentro:** `evaluarJugadorCore` rechaza a un jugador o a un
+  entrenador de otra escuela, sin depender de quien lo llama.
+- «Editar evento» muestra el minuto real de inicio aunque no sea de 15 en 15 (una sesión reprogramada
+  a las 18:37 dejaba el campo vacío).
+- La transacción que crea la evaluación pasó del servicio al repositorio
+  (`crearEvaluacionConStats`), sin cambios de comportamiento.
+- Pruebas: `detalles-de-pantalla` y `auditoria-etiquetas` (unit); `05-sesion-entrenamiento`
+  ampliada y `23-carta-y-ficha` (e2e).
+
 ---
 
 ## Observaciones abiertas (no bloquean, registradas para no perderlas)

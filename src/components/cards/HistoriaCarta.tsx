@@ -10,8 +10,17 @@ import { etiquetaNivel } from "@/lib/nivel";
  * nueva), con scroll horizontal y snap en mobile — sin desbordar la página.
  * Reusa `PlayerCard` en tamaño "sm" (sin tilt/foil, ya liviana) en vez de
  * duplicar los materiales por nivel en un componente aparte.
+ *
+ * La `vista` cambia solo el tono: el DT ve una baja en rojo, porque es un dato de
+ * trabajo; el chico ve el mismo número sin alarma y el nivel en el que está ahora.
  */
-export function HistoriaCarta({ historia }: { historia: HistoriaCartaItemDTO[] }) {
+export function HistoriaCarta({
+  historia,
+  vista,
+}: {
+  historia: HistoriaCartaItemDTO[];
+  vista: "dt" | "familia";
+}) {
   if (historia.length === 0) {
     return (
       <p className="text-sm text-muted">
@@ -52,7 +61,7 @@ export function HistoriaCarta({ historia }: { historia: HistoriaCartaItemDTO[] }
                   className={cn(
                     "font-bold tabular",
                     item.delta > 0 && "text-pitch",
-                    item.delta < 0 && "text-alerta",
+                    item.delta < 0 && (vista === "dt" ? "text-alerta" : "text-muted"),
                     item.delta === 0 && "text-muted",
                   )}
                 >
@@ -63,9 +72,12 @@ export function HistoriaCarta({ historia }: { historia: HistoriaCartaItemDTO[] }
             {item.subioNivel && (
               <Badge tono="pitch">¡Subió a {etiquetaNivel(item.nivel)}!</Badge>
             )}
-            {item.bajoNivel && (
-              <Badge tono="alerta">Bajó a {etiquetaNivel(item.nivel)}</Badge>
-            )}
+            {item.bajoNivel &&
+              (vista === "dt" ? (
+                <Badge tono="alerta">Bajó a {etiquetaNivel(item.nivel)}</Badge>
+              ) : (
+                <Badge>Ahora en {etiquetaNivel(item.nivel)}</Badge>
+              ))}
           </div>
         </div>
       ))}

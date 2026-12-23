@@ -192,7 +192,9 @@ deja de servir; después se inicia sesión de nuevo.
    evento y tocá **Editar convocatoria**: sumás o quitás jugadores hasta la hora
    de inicio, quienes siguen conservan su respuesta y solo se avisa a las
    familias de quienes entran o salen.
-7. **Modo Sesión** (desde el evento del día): pasás lista de un toque,
+7. **Modo Sesión** (desde el evento del día): pasás lista (un toque
+   confirma, la **X** marca ausente y **Confirmar los que faltan** guarda al
+   resto; lo que no confirmes no queda registrado),
    registrás observaciones (marcalas "visible a la familia" si querés que las
    vea) y cerrás la sesión con una nota general.
    - **En un partido** además tenés: marcador en vivo, goles con anotador,

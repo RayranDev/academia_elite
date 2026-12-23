@@ -1,5 +1,6 @@
 import type { AuthContext } from "@/lib/auth/context";
 import { NotFoundError } from "@/lib/errors";
+import { esJugadorDelDt } from "@/lib/auth/guards";
 import { categoriasDelDt } from "@/services/dt-scope";
 import { obtenerJugador } from "@/repositories/jugador.repository";
 import { crearObjetivo } from "@/repositories/objetivo.repository";
@@ -12,7 +13,7 @@ export async function crearObjetivoDt(
 ): Promise<void> {
   const { escuelaId, entrenadorId, categoriaIds } = await categoriasDelDt(ctx);
   const jugador = await obtenerJugador(escuelaId, input.jugadorId);
-  if (!jugador || !categoriaIds.includes(jugador.categoriaId)) {
+  if (!esJugadorDelDt(jugador, categoriaIds)) {
     throw new NotFoundError("Jugador no encontrado.");
   }
   await crearObjetivo(escuelaId, {
