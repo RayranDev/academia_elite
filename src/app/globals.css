@@ -35,6 +35,9 @@
      oscurece igual en ambos temas. Se usa con opacidad (bg-overlay/50). */
   --color-overlay: #070b14;
 
+  /* Esquinas de la carta: también las usan los huecos «Sin evaluar». */
+  --radius-carta: 14px;
+
   --font-sans: var(--font-inter), system-ui, sans-serif;
   --font-display: var(--font-archivo), var(--font-inter), system-ui, sans-serif;
 }
@@ -218,19 +221,6 @@ body {
   }
 }
 
-/* Partículas sutiles del nivel Héroe */
-@keyframes carta-sparkle {
-  0%,
-  100% {
-    opacity: 0.15;
-    transform: translateY(0);
-  }
-  50% {
-    opacity: 0.6;
-    transform: translateY(-6px);
-  }
-}
-
 /* Shimmer frío del efecto HIELO (capa animada del motor de efectos) */
 @keyframes carta-hielo {
   0%,
@@ -286,7 +276,6 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .carta-sheen::after,
   .carta-heroe-anim,
-  .carta-sparkle,
   .carta-hielo,
   .carta-holo,
   .login-ball {

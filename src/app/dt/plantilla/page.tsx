@@ -20,7 +20,7 @@ export default async function DtPlantillaPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <h1 className="text-3xl font-display italic uppercase">Plantilla</h1>
         <div className="flex flex-wrap items-center gap-2">
           <a

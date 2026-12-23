@@ -48,9 +48,11 @@ export function PlantillaGrid({
           {chips.map((c) => (
             <button
               key={c.id}
+              type="button"
+              aria-pressed={filtro === c.id}
               onClick={() => setFiltro(c.id)}
               className={cn(
-                "rounded-full border px-3 py-1 text-xs font-semibold transition-colors",
+                "min-h-11 rounded-full border px-4 text-xs font-semibold transition-colors",
                 filtro === c.id
                   ? "border-brand bg-brand/15 text-brand"
                   : "border-subtle text-muted hover:text-foreground",
@@ -60,14 +62,14 @@ export function PlantillaGrid({
             </button>
           ))}
         </div>
-        <div className="relative ml-auto">
+        <div className="relative w-full sm:ml-auto sm:w-auto">
           <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-muted" aria-hidden />
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Buscar jugador…"
             aria-label="Buscar jugador"
-            className="rounded-lg border border-subtle bg-surface-2 py-2 pl-8 pr-3 text-sm outline-none focus:border-brand"
+            className="w-full rounded-lg border border-subtle bg-surface-2 py-2 pl-8 pr-3 text-sm outline-none focus:border-brand"
           />
         </div>
       </div>
@@ -96,7 +98,7 @@ export function PlantillaGrid({
               {j.card ? (
                 <PlayerCard data={j.card} size="sm" />
               ) : (
-                <div className="flex aspect-3/4 w-32 flex-col items-center justify-center rounded-[14px] border border-dashed border-subtle bg-surface-2 text-center text-xs text-muted">
+                <div className="flex aspect-3/4 w-32 flex-col items-center justify-center rounded-carta border border-dashed border-subtle bg-surface-2 text-center text-xs text-muted">
                   <span className="px-2">
                     {j.nombre} {j.apellido}
                   </span>
@@ -108,13 +110,13 @@ export function PlantillaGrid({
                   {j.nombre} {j.apellido}
                 </p>
                 {filtro === "VENCIDAS" ? (
-                  <span className="inline-flex min-h-6 items-center rounded-full bg-brand/15 px-2 text-[10px] font-bold text-brand">
+                  <span className="inline-flex min-h-6 items-center rounded-full bg-brand/15 px-2 text-xs font-bold text-brand">
                     Evaluar →
                   </span>
                 ) : j.vencida ? (
                   <Badge tono="alerta">Vencida</Badge>
                 ) : (
-                  <span className="text-[10px] text-muted">{j.categoriaNombre}</span>
+                  <span className="text-xs text-muted">{j.categoriaNombre}</span>
                 )}
                 <ConsentimientoFoto tieneFoto={j.tieneFoto} consentimiento={j.consentimiento} />
               </div>
@@ -140,25 +142,15 @@ function ConsentimientoFoto({
 }) {
   if (consentimiento) {
     return (
-      <div
-        className="mt-0.5 flex items-center justify-center gap-0.5 text-[10px] text-brand"
-        title="Foto autorizada por el responsable"
-      >
-        <Camera className="h-3 w-3" aria-hidden /> Autorizada
+      <div className="mt-0.5 flex items-center justify-center gap-0.5 text-xs text-brand">
+        <Camera className="h-3 w-3" aria-hidden /> Foto autorizada
       </div>
     );
   }
   return (
-    <div
-      className="mt-0.5 flex items-center justify-center gap-0.5 text-[10px] text-muted"
-      title={
-        tieneFoto
-          ? "Hay foto cargada pero el responsable no autorizó mostrarla"
-          : "El responsable no autorizó la foto"
-      }
-    >
+    <div className="mt-0.5 flex items-center justify-center gap-0.5 text-xs text-muted">
       <CameraOff className="h-3 w-3" aria-hidden />{" "}
-      {tieneFoto ? "Sin autorizar" : "No autorizada"}
+      {tieneFoto ? "Foto sin autorizar" : "Sin foto ni permiso"}
     </div>
   );
 }

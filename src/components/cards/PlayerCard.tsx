@@ -57,7 +57,7 @@ const FOIL_REFLEJOS = [
   "linear-gradient(115deg, rgba(255,255,255,0.14) 0%, transparent 28%, rgba(255,255,255,0.07) 55%, transparent 78%)",
 ].join(",");
 
-// Destellos del nivel Héroe (puntos de luz que pulsan).
+// Destellos del nivel Héroe (puntos de luz fijos).
 const SPARKLES = [
   "radial-gradient(circle at 16% 24%, rgba(255,255,255,0.95) 0 1.4px, transparent 3px)",
   "radial-gradient(circle at 74% 12%, rgba(255,255,255,0.9) 0 1.1px, transparent 2.6px)",
@@ -141,14 +141,14 @@ export function PlayerCard({
       style={enableTilt ? { rotateX: rotX, rotateY: rotY, transformPerspective: 900 } : undefined}
       className={cn(
         s.w,
-        "relative aspect-3/4 select-none rounded-[14px] p-3",
+        "relative aspect-3/4 select-none rounded-carta p-3",
         foil && "[filter:drop-shadow(0_18px_28px_rgba(0,0,0,0.45))]",
         className,
       )}
     >
       {/* Fondo/estilo de la carta (material por nivel o fondo equipado) */}
       <div
-        className={cn("absolute inset-0 rounded-[14px]", animarMaterial && material.heroe && !data.fondoEstilo && "carta-heroe-anim")}
+        className={cn("absolute inset-0 rounded-carta", animarMaterial && material.heroe && !data.fondoEstilo && "carta-heroe-anim")}
         style={{
           background: bgCarta,
           ...(animarMaterial && material.heroe && !data.fondoEstilo
@@ -162,13 +162,13 @@ export function PlayerCard({
           {/* Grano foil (textura metálica) */}
           <div
             aria-hidden
-            className="pointer-events-none absolute inset-0 rounded-[14px] mix-blend-overlay"
+            className="pointer-events-none absolute inset-0 rounded-carta mix-blend-overlay"
             style={{ backgroundImage: FOIL_GRANO, backgroundSize: "120px 120px", opacity: 0.4 }}
           />
           {/* Reflejos metálicos + veta de lujo */}
           <div
             aria-hidden
-            className="pointer-events-none absolute inset-0 rounded-[14px] mix-blend-screen"
+            className="pointer-events-none absolute inset-0 rounded-carta mix-blend-screen"
             style={{ background: FOIL_REFLEJOS }}
           />
         </>
@@ -178,7 +178,7 @@ export function PlayerCard({
         <div
           key={c.key}
           aria-hidden
-          className={cn("pointer-events-none absolute inset-0 overflow-hidden rounded-[14px]", c.animacion)}
+          className={cn("pointer-events-none absolute inset-0 overflow-hidden rounded-carta", c.animacion)}
           style={{
             background: c.background,
             backgroundSize: c.backgroundSize,
@@ -191,7 +191,7 @@ export function PlayerCard({
       {/* Bisel: filo de luz arriba, sombra interna abajo, anillo metálico */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 rounded-[14px]"
+        className="pointer-events-none absolute inset-0 rounded-carta"
         style={{
           boxShadow: `inset 0 1px 0 rgba(255,255,255,0.55), inset 0 0 0 1px ${material.ring}59, inset 0 -16px 30px rgba(0,0,0,0.30), inset 0 18px 30px rgba(255,255,255,0.08)`,
         }}
@@ -200,15 +200,16 @@ export function PlayerCard({
           Oro/Héroe): el jugador quería ese brillo en su carta sea cual sea su
           nivel. Se suprime solo si el fondo equipado ya trae su propio efecto,
           para no duplicar texturas. El destello de partículas sigue siendo
-          exclusivo de Héroe. `prefers-reduced-motion` lo apaga (globals.css). */}
+          exclusivo de Héroe y no se mueve. `prefers-reduced-motion` apaga el sheen
+          (globals.css). */}
       {animarMaterial && !suprimir && (
-        <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-[14px] carta-sheen" />
+        <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-carta carta-sheen" />
       )}
       {/* Destellos (Héroe) — suprimidos si el fondo trae su propio efecto */}
       {animarMaterial && material.heroe && !suprimir && (
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-0 rounded-[14px] carta-sparkle"
+          className="pointer-events-none absolute inset-0 rounded-carta"
           style={{ background: SPARKLES }}
         />
       )}
@@ -216,7 +217,7 @@ export function PlayerCard({
       {enableTilt && (
         <motion.div
           aria-hidden
-          className="pointer-events-none absolute inset-0 rounded-[14px] mix-blend-soft-light"
+          className="pointer-events-none absolute inset-0 rounded-carta mix-blend-soft-light"
           style={{ background: holoBg }}
         />
       )}
