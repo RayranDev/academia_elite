@@ -28,7 +28,6 @@ import {
   estadoCuenta,
   netoCuota,
   periodoDe,
-  condicionEstadoEfectivo,
   resolverDescuento,
   type CuotaParaDeuda,
   type EstadoCuota,
@@ -347,8 +346,8 @@ export interface PaginatedMembresiasDTO {
 
 /**
  * Lista las cuotas de la escuela, paginadas. `estado` es el DERIVADO (el que
- * ve el usuario): se traduce a una condición real vía `condicionEstadoEfectivo`
- * antes de tocar la base, para que filtrar no dé un número distinto al que
+ * ve el usuario): el repositorio lo traduce a
+ * una condición sobre las columnas reales, para que filtrar no dé un número distinto al que
  * ya muestra `estadoEfectivo` fila por fila (A.3).
  */
 export async function listarMembresiasEscuela(
@@ -369,23 +368,23 @@ export async function listarMembresiasEscuela(
   const hoy = new Date();
   const periodoActual = periodoDe(hoy);
 
-  const estadoCondicion =
+  const porEstado =
     filtros.estado && (ESTADOS_MEMBRESIA as readonly string[]).includes(filtros.estado)
-      ? condicionEstadoEfectivo(filtros.estado as EstadoCuota, periodoActual)
+      ? { estado: filtros.estado as EstadoCuota, periodoActual }
       : undefined;
 
   const [rows, total] = await Promise.all([
     listarMembresias(escuelaId, {
       periodo: filtros.periodo,
       jugadorId: filtros.jugadorId,
-      estadoCondicion,
+      estadoEfectivo: porEstado,
       skip,
       take: limit,
     }),
     contarMembresias(escuelaId, {
       periodo: filtros.periodo,
       jugadorId: filtros.jugadorId,
-      estadoCondicion,
+      estadoEfectivo: porEstado,
     }),
   ]);
 
@@ -454,15 +453,15 @@ export async function contarMembresiasPorPestana(
     contarMembresias(escuelaId, base),
     contarMembresias(escuelaId, {
       ...base,
-      estadoCondicion: condicionEstadoEfectivo("PENDIENTE", periodoActual),
+      estadoEfectivo: { estado: "PENDIENTE", periodoActual },
     }),
     contarMembresias(escuelaId, {
       ...base,
-      estadoCondicion: condicionEstadoEfectivo("PAGADA", periodoActual),
+      estadoEfectivo: { estado: "PAGADA", periodoActual },
     }),
     contarMembresias(escuelaId, {
       ...base,
-      estadoCondicion: condicionEstadoEfectivo("VENCIDA", periodoActual),
+      estadoEfectivo: { estado: "VENCIDA", periodoActual },
     }),
   ]);
   return { todas, PENDIENTE: pendiente, PAGADA: pagada, VENCIDA: vencida };

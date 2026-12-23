@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import type { Prisma } from "@/generated/prisma/client";
+import type { EstadoCuota } from "@/lib/cobranza";
 import { hoyISO } from "@/lib/fecha-calendario";
 
 // Repositorio de membresías / cuotas (Capa 4). Firma con escuelaId (multi-tenant).
@@ -22,16 +23,41 @@ function diaEscuelaComoUTC(): Date {
   return new Date(`${hoyISO()}T00:00:00.000Z`);
 }
 
+/**
+ * Traduce el estado DERIVADO (`estadoEfectivo`) a una condición sobre las
+ * columnas reales `estado`/`periodo`. VENCIDA no siempre está guardada (A.3):
+ * una PENDIENTE de un período ya cerrado también cuenta. Mismo criterio que
+ * `estadoEfectivo` — filtrar por estado en una lista no puede dar un número
+ * distinto al que ya muestra `estadoEfectivo` fila por fila.
+ */
+export function condicionEstadoEfectivo(
+  estado: EstadoCuota,
+  periodoActual: string,
+): Prisma.MembresiaWhereInput {
+  if (estado === "PAGADA") return { estado: "PAGADA" };
+  if (estado === "VENCIDA") {
+    return {
+      OR: [
+        { estado: "VENCIDA" },
+        { estado: "PENDIENTE", periodo: { lt: periodoActual } },
+      ],
+    };
+  }
+  // PENDIENTE derivado: guardado PENDIENTE Y el período todavía no cerró.
+  return { estado: "PENDIENTE", periodo: { gte: periodoActual } };
+}
+
 /** Filtros comunes a `listarMembresias` y `contarMembresias`. */
 interface FiltrosMembresia {
   periodo?: string;
   jugadorId?: string;
-  estadoCondicion?: Record<string, unknown>;
+  /** Estado DERIVADO, con el período contra el que se decide si ya venció. */
+  estadoEfectivo?: { estado: EstadoCuota; periodoActual: string };
 }
 
 /**
  * Arma el `AND` de filtros. AND explícito, no spread de objetos:
- * `estadoCondicion` (VENCIDA) puede traer su propio `periodo: { lt: ... }`, y
+ * la condición de VENCIDA puede traer su propio `periodo: { lt: ... }`, y
  * un spread lo pisaría si el usuario también filtra por un `periodo` exacto
  * al mismo tiempo.
  */
@@ -42,8 +68,9 @@ function condicionesMembresia(
   const AND: Prisma.MembresiaWhereInput[] = [{ escuelaId }];
   if (filtros.periodo) AND.push({ periodo: filtros.periodo });
   if (filtros.jugadorId) AND.push({ jugadorId: filtros.jugadorId });
-  if (filtros.estadoCondicion) {
-    AND.push(filtros.estadoCondicion as Prisma.MembresiaWhereInput);
+  if (filtros.estadoEfectivo) {
+    const { estado, periodoActual } = filtros.estadoEfectivo;
+    AND.push(condicionEstadoEfectivo(estado, periodoActual));
   }
   return AND;
 }

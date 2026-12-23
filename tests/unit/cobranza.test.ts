@@ -1,16 +1,19 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
+
+vi.mock("@/lib/db", () => ({ db: {} }));
+
 import {
   periodoDe,
   periodoCerrado,
   estadoEfectivo,
   netoCuota,
   estadoCuenta,
-  condicionEstadoEfectivo,
   resolverDescuento,
   type CuotaParaDeuda,
   type EstadoCuota,
   type DescuentoAplicable,
 } from "@/lib/cobranza";
+import { condicionEstadoEfectivo } from "@/repositories/membresia.repository";
 
 // Cobranza derivada (Track A · A.3 y A.4). El estado de una cuota y la deuda de
 // un jugador se CALCULAN: si dependieran de que alguien se acuerde de marcarlos,

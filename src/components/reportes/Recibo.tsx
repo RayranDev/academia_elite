@@ -35,13 +35,13 @@ export function Recibo({ recibo }: { recibo: ReciboDTO }) {
               <td className="py-2 pr-2">
                 {l.jugadorNombre} · {l.concepto} {l.periodo}
               </td>
-              <td className="whitespace-nowrap py-2 text-right tabular">$ {formatearMonto(l.monto)}</td>
+              <td className="whitespace-nowrap py-2 text-right tabular">{formatearMonto(l.monto)}</td>
             </tr>
           ))}
           <tr>
             <td className="py-2 font-bold">Total</td>
             <td className="whitespace-nowrap py-2 text-right text-lg font-black tabular">
-              $ {formatearMonto(recibo.total)}
+              {formatearMonto(recibo.total)}
             </td>
           </tr>
         </tbody>
@@ -50,7 +50,7 @@ export function Recibo({ recibo }: { recibo: ReciboDTO }) {
       <ul className="text-sm text-muted">
         {recibo.medios.map((m, i) => (
           <li key={i}>
-            {etiquetaMedioPago(m.medio)}: $ {formatearMonto(m.monto)}
+            {etiquetaMedioPago(m.medio)}: {formatearMonto(m.monto)}
             {m.referencia ? ` · Ref. ${m.referencia}` : ""}
           </li>
         ))}
