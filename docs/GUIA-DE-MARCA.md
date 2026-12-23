@@ -31,9 +31,9 @@ Fuera del personaje de marca (abajo), todo asset visual sale de una de estas tre
 Esta regla se le repite a cualquiera que colabore con contenido, sea diseñador,
 community manager o agencia. Va en el brief, no en la charla.
 
-### La única excepción: el personaje de marca
+### La única excepción: los personajes de marca
 
-Academia Élite tiene **una cara**: el niño de `public/nino_carta.png`. **No es un menor
+Academia Élite tiene **una cara principal**: el niño de `public/nino_carta.png`. **No es un menor
 real**: es una imagen generada por IA. Es el jugador de la carta de la landing y el
 protagonista del reveal de la campaña.
 
@@ -43,11 +43,24 @@ se regenera a partir de él.
 
 Por eso no rompe la regla — y para que siga sin romperla:
 
-- **Es el único.** Ningún otro niño, real o generado, aparece jamás en la comunicación.
-- **Siempre se llama Matías García.** En la landing, las capturas y los videos; no se le
-  pone ningún otro nombre.
-- **Sale siempre de su archivo.** Se usa la imagen original o una carta capturada con
-  ella. Nunca se le pide a una IA que "genere un niño parecido": cada generación nueva
+- **El elenco es cerrado: cinco personajes, cada uno con un solo nombre.** Ningún otro
+  niño, real o generado, aparece en la comunicación. Sumar otro personaje es decisión del
+  dueño y se anota aquí.
+
+  | Personaje | Posición | Archivo |
+  |---|---|---|
+  | Matías García (principal) | Mediocampista | `public/nino_carta.png` |
+  | Valentina Rojas | Delantera | `marketing/personajes/valentina-rojas.png` |
+  | Samuel Mosquera | Defensa | `marketing/personajes/samuel-mosquera.png` |
+  | Nicolás Quintero | Portero | `marketing/personajes/nicolas-quintero.png` |
+  | Julieta R. R. | Delantera | `marketing/personajes/julieta-rr.png` |
+
+- **Matías García es la cara principal.** La landing y el cierre de los videos usan su
+  imagen; Valentina, Samuel, Nicolás y Julieta lo acompañan como compañeros de equipo. Si
+  otro personaje protagoniza un video, el cierre lleva su imagen. A ninguno se le pone otro
+  nombre en la landing, las capturas ni los videos.
+- **Cada uno sale siempre de su archivo.** Se usa la imagen original o una carta capturada
+  con ella. Nunca se le pide a una IA que "genere un niño parecido": cada generación nueva
   es otra cara, y otra cara es otra persona.
 - **Su identidad no se negocia.** Si un video o una edición le cambia la cara, se
   descarta, aunque todo lo demás esté perfecto.
