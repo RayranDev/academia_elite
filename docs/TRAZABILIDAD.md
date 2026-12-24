@@ -3042,6 +3042,19 @@ Salió de revisar los issues abiertos del repositorio (#32, #34, #35 y #41).
 - Pruebas: carreras en `consentimiento-verificado`, `curva-cron`, `usuarios-filtro` (unit) y
   `24-codigo-un-solo-uso` (e2e, contra PostgreSQL).
 
+## 86. Build y pruebas de navegador en GitHub (2026-12-24)
+
+Cierra el issue #42: hasta ahora los E2E dependían de que alguien los corriera a mano.
+
+- Nueva tarea `navegador` en `.github/workflows/ci.yml`: compila en modo producción y corre los
+  E2E contra un PostgreSQL 18 descartable, en cada push o pull request a `main` y cada lunes.
+- **Sin secretos ni base real:** la base nace vacía con la tarea, `AUTH_SECRET` se genera en cada
+  corrida, y sin claves los correos van a consola y los archivos al disco.
+- Si una prueba falla, su recorrido queda guardado 7 días como archivo de la corrida. Un build roto
+  ahora muestra su salida (antes solo decía que el servidor no arrancó).
+- El workflow solo tiene permiso de lectura sobre el repositorio.
+- Queda pendiente que Vercel espere a las pruebas antes de publicar (`PENDIENTES.md`).
+
 ---
 
 ## Observaciones abiertas (no bloquean, registradas para no perderlas)

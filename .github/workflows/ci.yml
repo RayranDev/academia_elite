@@ -1,8 +1,10 @@
 name: CI
 
-# Red de seguridad: ninguna rama llega a producción sin pasar por acá.
-# Vercel despliega desde `main`, así que este workflow es lo único que separa un
-# push de un deploy roto.
+# Red de seguridad del repositorio: tipos, estilo, pruebas unitarias, build de
+# producción y pruebas de navegador. No usa secretos ni toca la base real.
+#
+# Ojo: Vercel despliega `main` por su cuenta, sin esperar a este workflow. En un pull
+# request avisa antes de mezclar; en un push directo a `main` avisa a la vez que se publica.
 on:
   push:
     branches: [main]
@@ -12,6 +14,9 @@ on:
   # próxima entrega para hacerse notar.
   schedule:
     - cron: "0 12 * * 1"
+
+permissions:
+  contents: read
 
 # Un push nuevo cancela la corrida anterior de la misma rama.
 concurrency:
@@ -70,8 +75,66 @@ jobs:
       - name: npm audit (producción, nivel crítico)
         run: npm audit --omit=dev --audit-level=critical
 
-# Nota: `build` y `test:e2e` quedan fuera a propósito. Ambos necesitan una base
-# real (y el e2e además levanta el server y siembra un schema aparte), así que
-# exigirían cargar secretos de Supabase en CI. Se pueden sumar más adelante con
-# un proyecto Supabase dedicado a CI; mientras tanto el e2e se corre local antes
-# de tocar flujos de acceso, carta, semana o bloqueo (AGENTS.md §7).
+  navegador:
+    name: build · pruebas de navegador
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    # Base descartable: nace vacía con el job y se borra al terminar. Misma versión y
+    # misma configuración regional que la local (`scripts/db-local/cluster.ts`).
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: academia_pruebas
+          POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C"
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d academia_pruebas"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+      # Con esta variable las pruebas no buscan el cluster local. Solo aceptan una base
+      # de la misma máquina (`scripts/db-local/url.ts`).
+      E2E_DATABASE_URL: postgresql://ci:ci@localhost:5432/academia_pruebas
+      AUTH_URL: http://localhost:3100
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Instalar Chromium
+        run: npx playwright install --with-deps --only-shell chromium
+
+      # Clave de sesión de un solo uso: no hace falta guardar ningún secreto.
+      - name: Generar AUTH_SECRET
+        run: echo "AUTH_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+
+      # Playwright migra y siembra la base, compila en modo producción, levanta la
+      # aplicación y corre las pruebas (`playwright.config.ts`).
+      - name: Build de producción y pruebas de navegador
+        run: npm run test:e2e
+
+      # Solo si algo falla: el recorrido de cada prueba caída, con datos de prueba.
+      # Se abre con `npx playwright show-trace <archivo>`.
+      - name: Guardar el recorrido de las pruebas que fallaron
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: recorrido-pruebas-de-navegador
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7

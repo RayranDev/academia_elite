@@ -37,9 +37,9 @@ ve solo lo suyo.
   es lo que el dueño de la escuela compra (`DECISIONES.md` §49).
 - **Mercado objetivo:** **Colombia** (Ley 1581 de habeas data, EPS, "acudiente").
   Toda la interfaz está en español neutro, de tú.
-- **Calidad:** `typecheck`, `lint` y tests unitarios (`tests/unit`) en CI en cada push/PR
-  y una vez por semana, junto con la auditoría de dependencias. Los E2E (`tests/e2e`,
-  Playwright) se corren en el equipo antes de publicar; todavía no están en CI.
+- **Calidad:** `typecheck`, `lint`, tests unitarios (`tests/unit`), build de producción y E2E
+  (`tests/e2e`, Playwright) en CI en cada push/PR a `main` y una vez por semana, junto con la
+  auditoría de dependencias. Vercel no espera ese resultado para publicar `main`.
 - **Datos:** Supabase PostgreSQL (pooler en runtime, conexión directa para
   migraciones) + Supabase Storage para fotos, con **RLS habilitado en todas las
   tablas** del esquema `public`.
@@ -252,7 +252,8 @@ titulares:
 - **Riesgo**: la **decisión de Auth** (sigue en v5 beta) y **observabilidad** real.
 - **ERP**: vigencia y bloqueo automático (gateado hasta el primer ciclo de cobro real) y
   recordatorios de cobranza a la familia.
-- **Operación**: copias de seguridad automáticas de la base y los E2E dentro de CI.
+- **Operación**: copias de seguridad automáticas de la base y que Vercel espere a las
+  pruebas antes de publicar.
 
 Fuera de alcance a propósito: **rankings entre escuelas** (privacidad de menores),
 **app nativa** e **internacionalización**.

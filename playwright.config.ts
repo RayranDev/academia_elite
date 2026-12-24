@@ -44,6 +44,9 @@ export default defineConfig({
     // un proceso que quedó vivo mantiene conexiones a tablas ya dropeadas. El
     // server debe arrancar SIEMPRE después del reset.
     reuseExistingServer: false,
+    // En CI se muestra la salida del build: sin ella, un build roto solo dice que el
+    // servidor no arrancó.
+    stdout: process.env.CI ? "pipe" : "ignore",
     timeout: 240_000,
     env: {
       // El E2E no debe enviar correos reales: sin RESEND_API_KEY, Resend cae a
@@ -53,7 +56,7 @@ export default defineConfig({
       // Sin Upstash, `rateLimit` cae al contador en memoria, que muere con el
       // proceso. Es OBLIGATORIO acá: el rate limit de Upstash es distribuido y
       // PERSISTENTE, así que sobrevive al reinicio del server y al reset del
-      // schema. Compartido entre corridas, agotaba el limite de altas por IP y
+      // schema. Compartido entre corridas, agotaba el límite de altas por IP y
       // el registro del spec 02 empezaba a fallar sin motivo aparente.
       UPSTASH_REDIS_REST_URL: "",
       UPSTASH_REDIS_REST_TOKEN: "",

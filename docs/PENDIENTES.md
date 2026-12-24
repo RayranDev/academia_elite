@@ -485,10 +485,10 @@ desde el código. Orden sugerido:
   pasar por `HABEAS-DATA.md` primero, como cualquier tercero nuevo).
   Reevaluar cuando el SDK de Sentry madure para Turbopack, o buscar una
   alternativa self-hosted que no saque datos del proyecto.
-- **`build` y `e2e` en el workflow de CI** (Media). Hoy el workflow
-  (`.github/workflows/`) corre `typecheck`/`lint`/`test` (unit). Ya no hace falta un
-  proyecto Supabase para CI: basta un servicio PostgreSQL con `E2E_DATABASE_URL` y un
-  `AUTH_SECRET` de prueba.
+- **Que Vercel espere a las pruebas antes de publicar** (Media). El CI ya corre el build y
+  los E2E, pero el despliegue de `main` arranca al mismo tiempo, sin esperar el resultado. Se
+  resuelve en la configuración (Deployment Checks de Vercel, o `main` protegida y entrar
+  siempre por pull request), no en el código.
 - **Credenciales por link en alta de DT y jugador** (Chico). Hoy el alta
   muestra la contraseña temporal una vez; se podría mandar además un link
   (`emitirSetPassword`, ya usado en recuperación). El correo ya está listo

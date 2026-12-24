@@ -696,6 +696,7 @@ autorización está en `ficha-fisica.service.ts`, `salud-familia.service.ts` y
   sobre todo, por ser un procesador externo que recibiría PII de menores).
 - **El guardián de tenant no cubre `create`/`createMany`**: un create escribiendo
   en el tenant equivocado es peor que una lectura filtrada.
-- **`build` y `e2e` en CI**: exige un proyecto Supabase dedicado con sus secretos.
+- **Vercel no espera a las pruebas para publicar `main`**: el CI ya corre el build y los E2E, pero
+  el despliegue arranca a la vez.
 
 Detalle y tamaño estimado en [PENDIENTES.md](PENDIENTES.md).
