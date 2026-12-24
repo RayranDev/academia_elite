@@ -1,7 +1,7 @@
 # Curva de desarrollo del jugador — Diseño e implementación
 
 > **Estado: la etapa 1 está CONSTRUIDA y corriendo en producción.**
-> Actualizado 2026-07-31.
+> Actualizado 2026-12-23.
 >
 > Este documento decía "diseño / propuesta (no implementado)" mucho después de
 > que la curva estuviera funcionando — se corrigió. Lo que sigue mezcla el
@@ -9,9 +9,9 @@
 > real de cada pieza**, marcado en §8.
 >
 > **En una línea:** la asistencia a entrenamientos y partidos ya mueve el MEN
-> todos los días y eso ya recalcula el OVR de la carta del hub. Lo que todavía
-> **no** cuenta es el **rendimiento** (goles, minutos): hoy solo cuenta la
-> presencia.
+> todos los días y eso ya recalcula el OVR de la carta del hub. También suma el
+> **rendimiento** en partido (goles, asistencias y tarjetas rojas), con su propio
+> tope. Los minutos jugados todavía no cuentan.
 
 ## 0. Qué está construido (resumen ejecutivo)
 
@@ -22,14 +22,16 @@
 | Persistencia del bonus | `Jugador.menBonus`, `Jugador.menBonusActualizado` | ✅ |
 | Efecto en vivo en la carta | `player.service.ts` `obtenerHub` → `ovrConMen` | ✅ |
 | Mensaje motivacional | `proyeccionMen` (cuánto suma el próximo entreno/partido) | ✅ |
-| Rendimiento en partido → progreso | `EstadisticaPartido` **no alimenta nada** | ❌ |
+| Rendimiento en partido → MEN | `calcularRendimientoBonus` (goles, asistencias, rojas) | ✅ |
 | Hábitos semanales → MEN | `ProgresoSemanal` es un sistema de XP aparte | ❌ |
 | Línea de proyección punteada (§6) | — | ❌ |
-| Vista de seguimiento para el DT | — | ❌ |
+| Vista de seguimiento para el DT | Perfil del DT (`dt-perfil.service.ts`) | ✅ |
 
 **Parámetros vigentes** (`CURVA` en `src/lib/curva.ts`): ventana móvil de **30
 días**, **+0.6** por entrenamiento asistido, **+1.2** por partido, tope de
-**+12**, penalización de **−1.5** por cada ausencia a partir de la tercera. El
+**+12**, penalización de **−1.5** por cada ausencia a partir de la tercera.
+Rendimiento: **+0.5** por gol, **+0.3** por asistencia de gol, **−1** por roja, tope de
+**+6**. La escuela puede ajustar lo de asistencia y los dos topes. El
 bonus se **recalcula desde cero** en cada corrida: por eso el cron es idempotente
 y la recuperación es natural (las ausencias envejecen y salen de la ventana).
 
@@ -192,11 +194,11 @@ Buena noticia: gran parte de las piezas ya están en el código.
 | Crecimiento diario (job) | ✅ **Construido**: cron `men-diario` a las 06:00 UTC |
 | Decaimiento por ausencias | ✅ **Construido**: −1.5 desde la 3ª ausencia, recuperable |
 | Efecto en vivo sobre la carta | ✅ **Construido**: `obtenerHub` recalcula el OVR con el MEN efectivo |
-| Parámetros configurables por escuela | 🟡 Existe la infra (`ParametroEscuela`), pero los pesos de `CURVA` son constantes globales |
+| Parámetros configurables por escuela | ✅ Asistencia y topes (`resolverCurvaEscuela`); gol, asistencia de gol y roja son globales |
 | Hábitos semanales → MEN | ❌ `ProgresoSemanal` sigue siendo un sistema de XP aparte |
-| **Rendimiento en partido → progreso** | ❌ `EstadisticaPartido` (goles, asistencias, minutos, tarjetas) **no alimenta nada** |
+| **Rendimiento en partido → progreso** | ✅ Goles, asistencias y rojas suman al MEN; los minutos no |
 | Proyección punteada y banda por edad | ❌ A construir |
-| Vista de seguimiento para el DT | ❌ A construir |
+| Vista de seguimiento para el DT | ✅ Perfil del DT |
 
 El hueco más importante es el del **rendimiento**: hoy la curva premia la
 **presencia**, no lo que pasó en la cancha. Un jugador que marca tres goles suma

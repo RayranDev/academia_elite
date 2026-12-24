@@ -1,10 +1,13 @@
 # Fútbol Career Mode — Estado del proyecto
 
 Documento **de contexto**: la visión, el stack, la arquitectura y el estado
-actual. Última actualización: **2026-07-31**.
+actual. Última actualización: **2026-12-23**.
 
 > Para el **historial** de lo hecho → [TRAZABILIDAD.md](TRAZABILIDAD.md).
 > Para lo que **falta** → [PENDIENTES.md](PENDIENTES.md).
+>
+> Acá no se copian cifras que cambian con cada entrega (cantidad de tests, de
+> migraciones, versiones exactas): se indica dónde mirarlas.
 
 ---
 
@@ -33,9 +36,10 @@ ve solo lo suyo.
   diferencial y no como centro. La carta engancha a la familia; la administración
   es lo que el dueño de la escuela compra (`DECISIONES.md` §49).
 - **Mercado objetivo:** **Colombia** (Ley 1581 de habeas data, EPS, "acudiente").
-  Queda pendiente pasar el copy de voseo rioplatense a tuteo neutro.
-- **Calidad:** `typecheck` + `lint` limpios · **634 tests unitarios** · **7 specs
-  E2E** (13 tests, Playwright) en verde · CI en cada push/PR.
+  Toda la interfaz está en español neutro, de tú.
+- **Calidad:** `typecheck`, `lint` y tests unitarios (`tests/unit`) en CI en cada push/PR
+  y una vez por semana, junto con la auditoría de dependencias. Los E2E (`tests/e2e`,
+  Playwright) se corren en el equipo antes de publicar; todavía no están en CI.
 - **Datos:** Supabase PostgreSQL (pooler en runtime, conexión directa para
   migraciones) + Supabase Storage para fotos, con **RLS habilitado en todas las
   tablas** del esquema `public`.
@@ -48,24 +52,27 @@ ve solo lo suyo.
 
 | Capa | Tecnología | Versión |
 |---|---|---|
-| Framework | **Next.js** (App Router, RSC, Turbopack, `proxy.ts`) | 16.2.9 |
-| UI | **React** | 19.2 |
+| Framework | **Next.js** (App Router, RSC, Turbopack, `proxy.ts`) | 16.x |
+| UI | **React** | 19.x |
 | Lenguaje | **TypeScript** (estricto) | 5.x |
 | Estilos | **Tailwind CSS v4** (`@theme`, tokens), tema claro/oscuro | 4.x |
-| Animación | **framer-motion** + `canvas-confetti` | 12.x |
+| Animación | **framer-motion** + `canvas-confetti` | 14.x |
 | Iconos | **lucide-react** | 1.x |
 | Gráficas | **recharts** | 3.x |
-| ORM | **Prisma** + adapter `@prisma/adapter-pg` (cliente en `src/generated/prisma`) | 7.8 |
+| ORM | **Prisma** + adapter `@prisma/adapter-pg` (cliente en `src/generated/prisma`) | 7.x |
 | Base de datos | **Supabase PostgreSQL** (pooler en runtime, directa para migrar) | — |
 | Storage | **Supabase Storage** (bucket privado; servido solo por API con auth) | — |
 | Rate limit | **Upstash Redis** (ventana deslizante; fallback en memoria en dev) | — |
 | Hosting | **Vercel** (deploy desde `main`) | — |
 | Auth | **Auth.js / NextAuth v5** (JWT), **bcryptjs** (factor 12) | 5 beta |
 | Validación | **Zod** | 4.x |
-| Avatares | **DiceBear v10** (`@dicebear/core` + `@dicebear/styles`, `toon-head`) | 10.2 |
+| Avatares | **DiceBear v10** (`@dicebear/core` + `@dicebear/styles`, `toon-head`) | 10.x |
 | Imágenes | **sharp** (server) · **react-easy-crop** + canvas (cliente) | — |
-| Excel | **exceljs** (importación/plantilla de jugadores) | 4.4 |
-| Tests | **Vitest** (unit) · **Playwright** (E2E) | 4 / 1.6 |
+| Excel | **exceljs** (importaciones, plantillas y exportaciones) | 4.x |
+| Correo | **Resend** (transaccional, dominio propio verificado) | 6.x |
+| Tests | **Vitest** (unit) · **Playwright** (E2E) | 5.x / 1.x |
+
+Versiones exactas: `package.json` y `package-lock.json`.
 
 Requisitos: **Node 22+** (DiceBear v10). Probado en Node 24.
 
@@ -87,38 +94,39 @@ app | components  →  actions  →  services  →  repositories  →  prisma
   real vive en los **servicios** (Barrera 2) con `requireRole`, `assertTenant`,
   `requireEscuela`, scoping por categorías del DT.
 - **DTOs planos** siempre (nunca se devuelven modelos Prisma).
-- **AuditLog** para acciones sensibles. **Rate limiting** en memoria (Fase 1).
+- **AuditLog** para acciones sensibles. **Rate limiting** distribuido con Upstash
+  Redis; en memoria solo en desarrollo y E2E.
 - **Motor de stats puro** (`src/lib/stats-engine`): mismas entradas → mismas
   salidas, sin Prisma ni React. Reutilizado por evaluaciones y simulador.
   El **portero** tiene derivación propia (`derivaStatsPortero`): sus cuatro notas
   técnicas miden blocaje, distribución, juego aéreo y achique, no control/pase/
   tiro/regate (`DECISIONES.md` §58-62).
 
-> ⚠️ **`plantilla-simulador.service.ts` replica las fórmulas del motor a mano en
-> Excel.** Todo cambio en `derivaStats*` o en los pesos tiene que replicarse ahí,
-> o la planilla y la app muestran OVR distintos para el mismo jugador.
+> `plantilla-simulador.service.ts` escribe en Excel las mismas fórmulas **a partir de
+> los coeficientes del motor** (`COEF_CAMPO`, `COEF_PORTERO`, `PESOS_POSICION`): un
+> cambio de pesos llega solo a la planilla. Un cambio en la *forma* de la fórmula
+> (`derivaStats*`) sí hay que llevarlo a ese archivo.
 
-### Modelos de datos (36)
+### Modelos de datos
+
+Los principales; la lista completa es `prisma/schema.prisma`.
 
 | Dominio | Modelos |
 |---|---|
 | Identidad y acceso | `User`, `TokenAuth`, `SoporteSesion` |
-| Estructura de la escuela | `Escuela`, `Sede`, `Cancha`, `Categoria`, `Entrenador`, `EntrenadorCategoria` |
-| Jugadores | `Jugador`, `CodigoInvitacion`, `ObjetivoJugador`, `ObservacionJugador` |
+| Estructura de la escuela | `Escuela`, `Sede`, `Cancha`, `Categoria`, `CategoriaRangoFisico`, `Entrenador`, `EntrenadorCategoria`, `Staff` |
+| Jugadores | `Jugador`, `CodigoInvitacion`, `ObjetivoJugador`, `ObservacionJugador`, `MedicionCorporal`, `LesionJugador` |
 | Motor de cartas | `Evaluacion`, `StatsCalculados`, `ParametroFormula`, `ParametroEscuela` |
 | Calendario y cancha | `Evento`, `JugadorConvocado`, `Asistencia`, `EstadisticaPartido` |
 | Progreso y méritos | `ProgresoSemanal`, `Logro`, `LogroEscuela`, `LogroJugador`, `FondoCarta`, `FondoDesbloqueado` |
 | Comunicación | `Conversacion`, `Mensaje`, `Anuncio`, `Notificacion` |
-| **Administración / ERP** | **`Membresia`, `Arancel`** |
+| Administración / ERP | `ConceptoCobro`, `Arancel`, `DescuentoRegla`, `JugadorDescuento`, `Membresia`, `Pago`, `PagoMedio`, `PagoAplicacion`, `Egreso` |
 | Comercial y auditoría | `Lead`, `LeadNota`, `AuditLog` |
 
-### Migraciones (12)
+### Migraciones
 
-`init` → `token_cambio_email` → `terminos_aceptacion` → `enable_rls` →
-`modos_sesion_asistencia_viva` → `enable_rls_observacion` →
-`contactos_telefono_parentesco` → `partido_periodos` →
-`anuncio_autor_caducidad` → `estadistica_tarjeta_azul` →
-`membresia_cobranza` → `arancel`.
+Viven en `prisma/migrations/`, con el porqué de cada una en su `migration.sql`. Vercel las
+aplica antes de construir (`vercel-build`): publicar en `main` cambia la base real.
 
 > Las migraciones que **crean tablas** llevan el bloque idempotente de
 > re-habilitación de RLS (patrón de `enable_rls_observacion`): en Supabase una
@@ -128,7 +136,7 @@ app | components  →  actions  →  services  →  repositories  →  prisma
 
 | Cron | Horario (UTC) | Qué hace |
 |---|---|---|
-| `/api/cron/men-diario` | 06:00 | Recalcula el bonus de MEN por asistencia (curva de desarrollo). Idempotente. |
+| `/api/cron/men-diario` | 06:00 | Recalcula el bonus de MEN por asistencia y rendimiento (curva de desarrollo). Idempotente. |
 | `/api/cron/limpiar-notificaciones` | 06:30 | Borra notificaciones leídas de más de 7 días. |
 
 ---
@@ -136,13 +144,17 @@ app | components  →  actions  →  services  →  repositories  →  prisma
 ## 4. Funcionalidades — qué TIENE ✅
 
 ### Acceso y seguridad
-- Login (Auth.js v5, JWT, bcrypt 12), registro con código de invitación.
+- Login (Auth.js v5, JWT, bcrypt 12), con contraseña o con un código por correo;
+  recuperación de clave; registro con código de invitación.
+- La familia prueba su correo antes de autorizar foto o datos de salud, y la escuela
+  confirma a quien se vincula a un jugador.
 - RBAC de 4 roles + redirecciones; cabeceras de seguridad (CSP, HSTS, etc.).
 - Bloqueo de acceso de familias con motivos y página `/bloqueado`.
-- AuditLog de acciones sensibles; rate limiting básico.
+- AuditLog de acciones sensibles; rate limiting por acción.
 
 ### Landing pública
 - Hero + demo en vivo de la carta (interpola niveles) usando `nino_carta.png`.
+- Página pública por escuela (`/e/[slug]`), formulario de contacto y SEO ([SEO.md](SEO.md)).
 
 ### Súper Admin
 - Gestión de leads y conversión a escuela.
@@ -170,6 +182,9 @@ app | components  →  actions  →  services  →  repositories  →  prisma
     Daviplata) y comprobante. Descuentos por beca o hermano.
   - **Estado y deuda derivados**: una cuota pendiente de un mes cerrado se marca
     vencida sola; el dashboard muestra monto vencido y jugadores en mora.
+  - **Conceptos, descuentos por regla, personal y egresos.**
+  - **Reportes** (libro de caja, cartera por edades, estado de cuenta) en Excel e
+    imprimibles, y **recibos numerados** que la familia ve y puede imprimir.
   - Export de cobranza a Excel con neto y total.
 
 ### Súper Admin — acceso a un tenant
@@ -193,9 +208,13 @@ Está **construida y corriendo en producción** (`src/lib/curva.ts`,
 `curva.service.ts`, cron `men-diario`). Diseño conceptual en
 [CURVA-DE-DESARROLLO.md](CURVA-DE-DESARROLLO.md).
 
-- La asistencia real mueve el **MEN** día a día: **+0.6** por entrenamiento y
+- La asistencia real mueve el **MEN** a diario: **+0.6** por entrenamiento y
   **+1.2** por partido, con tope de **+12** y penalización de −1.5 por ausencia a
   partir de la tercera.
+- El **rendimiento en partido** también suma, con su propio tope de **+6**: goles **+0.5**,
+  asistencias de gol **+0.3** y −1 por tarjeta roja. Los minutos jugados no cuentan.
+- Cada escuela puede ajustar los valores por asistencia y los topes; el entrenador ve el
+  detalle de sus jugadores en su perfil.
 - Ventana móvil de 30 días **recalculada desde cero**: idempotente (el cron puede
   correr varias veces sin desviar) y recuperable (las ausencias envejecen y salen).
 - El hub del jugador aplica el bonus **en vivo** sobre la carta y recalcula el
@@ -204,10 +223,6 @@ Está **construida y corriendo en producción** (`src/lib/curva.ts`,
 - **Los stats físicos y técnicos (RIT, TIR, PAS, REG, DEF, FIS) solo cambian con
   una evaluación real.** Es la tesis del producto: un Oro inflado por tiempo no
   vale lo que un Oro medido.
-- Lo que **falta**: hoy cuenta la presencia, no el rendimiento —
-  `EstadisticaPartido` (goles, asistencias, minutos) no alimenta la curva, así que
-  un jugador que marca tres goles suma lo mismo que uno que fue y no jugó. Ver
-  [PENDIENTES.md](PENDIENTES.md).
 
 ### Jugador / Familia
 - Hub estilo "Modo Carrera": carta premium (foil/reflejos/bisel), evolución,
@@ -235,12 +250,9 @@ El detalle vive en **[PENDIENTES.md](PENDIENTES.md)** (con tamaño y razón). En
 titulares:
 
 - **Riesgo**: la **decisión de Auth** (sigue en v5 beta) y **observabilidad** real.
-- **ERP**: vigencia y bloqueo automático (gateado hasta el primer ciclo de cobro
-  real), comprobante de pago en PDF y recordatorios de cobranza (ver
-  `PENDIENTES.md`). Descuentos como regla y staff más allá del DT ya existen.
-- **Progresión**: conectar el rendimiento en partido a la curva y una vista de
-  seguimiento para el DT.
-- **Localización**: pasar el copy de voseo a tuteo neutro para Colombia.
+- **ERP**: vigencia y bloqueo automático (gateado hasta el primer ciclo de cobro real) y
+  recordatorios de cobranza a la familia.
+- **Operación**: copias de seguridad automáticas de la base y los E2E dentro de CI.
 
 Fuera de alcance a propósito: **rankings entre escuelas** (privacidad de menores),
 **app nativa** e **internacionalización**.
@@ -317,26 +329,27 @@ lista de precios por categoría, generación masiva de la cobranza del mes, y
 estado/deuda derivados. Detalle en el hito 18 de
 [TRAZABILIDAD.md](TRAZABILIDAD.md).
 
-### Próximo
-Conectar el rendimiento en partido a la curva de desarrollo, el comprobante de
-pago y el checklist de lanzamiento público. Ver [PENDIENTES.md](PENDIENTES.md).
+### Desde entonces
+El detalle de cada entrega posterior (cobros y recibos, informe de progreso, dominio y SEO,
+datos de salud, vínculos familiares, Modo Sesión) está en [TRAZABILIDAD.md](TRAZABILIDAD.md);
+lo que sigue, en [PENDIENTES.md](PENDIENTES.md).
 
 ---
 
 ## 7. Cómo ejecutarlo
 
 ```bash
-cd futbol-career-mode
 npm install                 # postinstall genera el cliente Prisma
-npx prisma migrate deploy   # aplica migraciones
-npm run db:seed             # datos demo (usuarios, fondos, etc.)
-npm run dev                 # http://localhost:3000
+npm run dev:local           # base local propia con datos de demostración
 ```
+
+Es la forma segura: no toca la base de `.env`. El paso a paso, y cómo publicar, está en el
+[README](../README.md).
 
 Usuarios demo: ver `credenciales.md` (raíz del proyecto, local, no se sube al repo).
 
-Scripts: `dev`, `build`, `start`, `lint`, `typecheck`, `test`, `test:e2e`,
-`db:seed`, `db:reset`.
+Los demás comandos están en `package.json`. **`db:seed` y `db:reset` borran la base de
+`.env`**: solo contra una base de pruebas (`AGENTS.md` §3).
 
 ---
 
@@ -356,21 +369,8 @@ Scripts: `dev`, `build`, `start`, `lint`, `typecheck`, `test`, `test:e2e`,
 Tres tipos de documento, sin superposición: **contrato**, **contexto** e
 **historial/futuro**.
 
-| Archivo | Contenido |
-|---|---|
-| `AGENTS.md` / `CLAUDE.md` | **Contrato** para agentes: reglas no negociables. |
-| `README.md` | Puesta en marcha rápida. |
-| `ESTADO-DEL-PROYECTO.md` | **Este documento**: visión, stack, arquitectura, estado. |
-| `DECISIONES.md` | Decisiones de arquitectura/producto y su porqué. |
-| `SEGURIDAD.md` | Checklist de seguridad por endpoint. |
-| `HABEAS-DATA.md` | Tratamiento de datos personales de menores. |
-| `CURVA-DE-DESARROLLO.md` | Diseño conceptual de la curva (MEN diario). |
-| `GUIA-FONDOS.md` | Cómo funcionan los fondos y efectos de carta. |
-| `MANUAL-DE-USO.md` | Guía de uso por rol. |
-| `ACADEMIA-ELITE-DEMO.md` | Credenciales y resumen de la escuela demo. |
-| `NGROK-PASO-A-PASO.md` | Exponer el dev local (útil para probar en celular). |
-| **`TRAZABILIDAD.md`** | **Historial único** de todo lo hecho. |
-| **`PENDIENTES.md`** | **Lo que falta** por hacer. |
+El mapa completo, con para qué sirve cada archivo, está en `AGENTS.md` §8. Acá no se
+repite para que no se desactualice.
 
 > Cuando un plan se ejecuta, su resumen va a `TRAZABILIDAD.md` y el documento del
 > plan se elimina: el detalle queda en git. Así no conviven dos versiones de la
