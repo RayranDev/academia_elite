@@ -3053,6 +3053,10 @@ Cierra el issue #42: hasta ahora los E2E dependían de que alguien los corriera 
 - Si una prueba falla, su recorrido queda guardado 7 días como archivo de la corrida. Un build roto
   ahora muestra su salida (antes solo decía que el servidor no arrancó).
 - El workflow solo tiene permiso de lectura sobre el repositorio.
+- **Primera falla que encontró:** con varios avisos importantes sin leer, la ventana «Avisos
+  importantes» era más alta que la pantalla y «Aceptar» quedaba fuera. Ahora usa la ventana común
+  (`Modal`, que además cierra con Escape) y se desplaza solo la lista. Si un aviso no se puede
+  marcar como leído, lo dice en lugar de cerrarse en silencio. Prueba: `25-avisos-largos` (e2e).
 - Queda pendiente que Vercel espere a las pruebas antes de publicar (`PENDIENTES.md`).
 
 ---

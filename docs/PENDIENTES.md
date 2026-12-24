@@ -485,6 +485,9 @@ desde el código. Orden sugerido:
   pasar por `HABEAS-DATA.md` primero, como cualquier tercero nuevo).
   Reevaluar cuando el SDK de Sentry madure para Turbopack, o buscar una
   alternativa self-hosted que no saque datos del proyecto.
+- **Bienvenida del jugador** (Chico). `OnboardingBienvenida` debería usar `Modal` (cerrar con
+  Escape, desplazarse en pantallas bajas) y no aparecer encima de «Avisos importantes» cuando
+  coinciden en el primer ingreso.
 - **Que Vercel espere a las pruebas antes de publicar** (Media). El CI ya corre el build y
   los E2E, pero el despliegue de `main` arranca al mismo tiempo, sin esperar el resultado. Se
   resuelve en la configuración (Deployment Checks de Vercel, o `main` protegida y entrar
