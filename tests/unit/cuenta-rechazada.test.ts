@@ -9,12 +9,13 @@ const m = vi.hoisted(() => ({
   user: { findUnique: vi.fn(), update: vi.fn(async () => ({ id: "u1" })) },
   tokenAuth: {
     create: vi.fn(async () => ({})),
+    deleteMany: vi.fn(async () => ({ count: 0 })),
     findFirst: vi.fn(),
     update: vi.fn(async () => ({})),
     updateMany: vi.fn(async () => ({ count: 1 })),
   },
   auditLog: { create: vi.fn(async () => ({})) },
-  transaccion: vi.fn(async (operaciones: Promise<unknown>[]) => Promise.all(operaciones)),
+  transaccion: vi.fn(),
   correo: {
     enviarRecuperacion: vi.fn(),
     enviarSetPassword: vi.fn(),
@@ -32,7 +33,6 @@ vi.mock("@/lib/db", () => ({
     user: m.user,
     tokenAuth: m.tokenAuth,
     auditLog: m.auditLog,
-    // Forma de arreglo: las operaciones ya corrieron al armarlas.
     $transaction: m.transaccion,
   },
 }));
@@ -65,6 +65,11 @@ const rechazada = {
 beforeEach(() => {
   vi.clearAllMocks();
   m.user.findUnique.mockResolvedValue(rechazada);
+  // Con función, corre contra esta misma base; con arreglo, ya corrieron al armarlas.
+  m.transaccion.mockImplementation(
+    async (trabajo: Promise<unknown>[] | ((tx: unknown) => Promise<unknown>)) =>
+      typeof trabajo === "function" ? trabajo(m) : Promise.all(trabajo),
+  );
 });
 
 describe("ingreso de una cuenta rechazada", () => {

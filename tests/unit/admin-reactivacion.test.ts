@@ -9,10 +9,16 @@ const m = vi.hoisted(() => ({
   user: { findUnique: vi.fn(), update: vi.fn(async () => ({ id: "u1" })) },
   tokenAuth: { updateMany: vi.fn(async () => ({ count: 0 })) },
   auditLog: { create: vi.fn(async () => ({})) },
+  transaccion: vi.fn(async (operaciones: Promise<unknown>[]) => Promise.all(operaciones)),
   hash: vi.fn(async (clave: string) => `hash:${clave}`),
 }));
 vi.mock("@/lib/db", () => ({
-  db: { user: m.user, tokenAuth: m.tokenAuth, auditLog: m.auditLog },
+  db: {
+    user: m.user,
+    tokenAuth: m.tokenAuth,
+    auditLog: m.auditLog,
+    $transaction: m.transaccion,
+  },
 }));
 vi.mock("@/lib/auth/password", () => ({
   hashPassword: m.hash,
@@ -58,7 +64,9 @@ beforeEach(() => {
 describe("la marca del rechazo", () => {
   it("guardar otros datos de una cuenta rechazada no toca el acceso ni la marca", async () => {
     await editar(false, "Marta R.");
-    expect(escrito()).toEqual({ nombre: "Marta R.", email: "fam@x.co" });
+    // El correo no cambió: no se escribe ni se anulan sus códigos.
+    expect(escrito()).toEqual({ nombre: "Marta R." });
+    expect(m.tokenAuth.updateMany).not.toHaveBeenCalled();
   });
 
   it("una cuenta activa que sigue activa tampoco escribe el acceso", async () => {
@@ -73,6 +81,26 @@ describe("la marca del rechazo", () => {
     await editar(false);
     expect(escrito()).toMatchObject({ activo: false, desactivadaPorRechazoEn: null });
     expect(escrito()).not.toHaveProperty("passwordHash");
+  });
+});
+
+describe("cambiar el correo de una cuenta", () => {
+  it("anula los códigos del buzón anterior junto con el cambio", async () => {
+    m.user.findUnique.mockImplementation(async ({ where }: { where: { id?: string } }) =>
+      where.id ? cuenta() : null,
+    );
+    await editarUsuarioAdmin(ctx, {
+      userId: "u1",
+      nombre: "Marta",
+      email: "nuevo@x.co",
+      activo: false,
+    });
+    expect(escrito()).toMatchObject({ email: "nuevo@x.co", emailVerificado: false });
+    expect(m.tokenAuth.updateMany).toHaveBeenCalledWith({
+      where: { userId: "u1", usadoEn: null },
+      data: { usadoEn: expect.any(Date) },
+    });
+    expect(m.transaccion).toHaveBeenCalledTimes(1);
   });
 });
 

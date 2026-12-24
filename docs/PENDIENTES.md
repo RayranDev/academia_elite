@@ -293,8 +293,9 @@ Modo Sesión, revocación de sesiones, solicitudes) ya están cerrados: ver TRAZ
 - **Índices faltantes** (`StatsCalculados` por jugador, `AuditLog` por fecha, `Membresia` por período y
   estado). Verificar con `EXPLAIN` antes de migrar.
 - **`sharp` cargado por todos los layouts** a través de `escuela.service.ts`.
-- **Cron `men-diario`:** una actualización por jugador en serie y sin `maxDuration`; las importaciones
-  masivas tienen el mismo patrón.
+- **Importaciones masivas:** una escritura por fila, en serie y sin `maxDuration`.
+- **Cron `men-diario`:** lee los parámetros de la curva con una consulta por escuela, todas a la vez.
+  Con muchas escuelas conviene traerlos en una sola.
 - **Listados que cargan la plantilla completa** para calcular un conteo, un promedio o un top 20.
 - **Región de Vercel frente a la de Supabase:** sin confirmar; si no coinciden, cada consulta repetida
   cuesta mucho más.
@@ -597,13 +598,12 @@ familia se corrigieron (ver `TRAZABILIDAD.md` §65). Lo que sigue abierto:
 - [ ] Sin recorrer: alta de eventos, anuncios, branding, descuentos, guardar un egreso.
 - [ ] Capas: `categoria.service` y `entrenador.service` todavía usan Prisma directo; su escritura va
       en el repositorio, como ya se hizo con la evaluación.
+- [ ] Nombres en inglés: la familia `resetPassword*` (servicios, acciones, `ResetPasswordButton` y «Resetear
+      contraseña» en pantalla) pasa a «reiniciar», toda junta en una entrega propia. El código de
+      auditoría `RESET_PASSWORD_USUARIO` no se cambia: ya está escrito en registros históricos.
 - [ ] Un filtro repetido en la URL (`?q=a&q=b`) llega como lista y puede dar error 500 en leads,
-      escuelas, usuarios, jugadores y cuotas. La auditoría ya usa `primerValor`.
+      escuelas, jugadores y cuotas. Auditoría y usuarios ya usan `primerValor`.
 - [ ] Escuelas (super admin): una página que no existe muestra «Aún no hay escuelas».
-- [ ] 👤 `escuela.service` (listar, ver la ficha básica y crear escuelas) usa el permiso
-      `GESTIONAR_ESCUELAS` sin sesión de soporte, y la excepción de DECISIONES §95 solo nombra a
-      `admin-usuarios.service`. Decidir si se amplía la excepción o si la ficha básica pasa a exigir
-      sesión de soporte.
 - [ ] Parámetros de la fórmula (super admin): el valor global acepta cualquier número (un peso de MEN
       de 5, niveles desordenados), guardar no muestra confirmación y la curva de desarrollo no se
       puede editar si sus filas no existen en la base.

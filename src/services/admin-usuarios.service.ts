@@ -2,18 +2,16 @@ import { randomBytes } from "node:crypto";
 import type { AuthContext } from "@/lib/auth/context";
 import { requirePermiso } from "@/lib/auth/guards";
 import { NotFoundError, ValidationError } from "@/lib/errors";
+import { PAGINA_MAXIMA } from "@/lib/parametros-url";
 import {
-  listarUsersAdmin,
-  contarUsersAdmin,
-  obtenerUserSeguro,
+  listarCuentasAdmin,
+  contarCuentasAdmin,
+  obtenerCuentaAdmin,
   actualizarUserDatos,
   ponerPasswordTemporal,
   restablecerPasswordDeFamilia,
 } from "@/repositories/user.repository";
-import {
-  invalidarTokensDe,
-  invalidarTodosLosTokensDe,
-} from "@/repositories/token-auth.repository";
+import { invalidarTokensDe } from "@/repositories/token-auth.repository";
 import {
   obtenerEscuela,
   slugExisteGlobal,
@@ -43,15 +41,19 @@ export interface UsuarioAdminDTO {
   activo: boolean;
   bloqueado: boolean;
   bloqueoTipo: string | null;
-  createdAt: string;
 }
+
+/** Cuentas por página, como mucho: el tope no depende de quién llame. */
+const TAMANO_MAXIMO = 100;
+const enteroEntre = (valor: number, maximo: number) =>
+  Math.min(maximo, Math.max(1, Math.trunc(valor) || 1));
 
 export async function listarUsuariosAdmin(
   ctx: AuthContext,
   filtros: {
     rol?: string;
     escuelaId?: string;
-    search?: string;
+    busqueda?: string;
     page?: number;
     limit?: number;
   } = {},
@@ -63,24 +65,24 @@ export async function listarUsuariosAdmin(
 }> {
   requirePermiso(ctx, "GESTIONAR_ESCUELAS");
 
-  const page = Math.max(1, filtros.page ?? 1);
-  const limit = Math.max(1, filtros.limit ?? 10);
+  const page = enteroEntre(filtros.page ?? 1, PAGINA_MAXIMA);
+  const limit = enteroEntre(filtros.limit ?? 10, TAMANO_MAXIMO);
   const skip = (page - 1) * limit;
 
   const repoFiltros = {
     rol: filtros.rol,
     escuelaId: filtros.escuelaId,
-    search: filtros.search,
+    busqueda: filtros.busqueda,
     skip,
     take: limit,
   };
 
   const [rows, total] = await Promise.all([
-    listarUsersAdmin(repoFiltros),
-    contarUsersAdmin({
+    listarCuentasAdmin(repoFiltros),
+    contarCuentasAdmin({
       rol: filtros.rol,
       escuelaId: filtros.escuelaId,
-      search: filtros.search,
+      busqueda: filtros.busqueda,
     }),
   ]);
 
@@ -94,7 +96,6 @@ export async function listarUsuariosAdmin(
     activo: u.activo,
     bloqueado: u.bloqueado,
     bloqueoTipo: u.bloqueoTipo,
-    createdAt: u.createdAt.toISOString(),
   }));
 
   return {
@@ -124,7 +125,7 @@ export async function editarUsuarioAdmin(
   data: UsuarioEditarInput,
 ): Promise<{ reactivada: boolean }> {
   requirePermiso(ctx, "GESTIONAR_ESCUELAS");
-  const user = await obtenerUserSeguro(data.userId);
+  const user = await obtenerCuentaAdmin(data.userId);
   if (!user) throw new NotFoundError("Usuario no encontrado.");
   if (user.id === ctx.userId && !data.activo) {
     throw new ValidationError("No puedes desactivar tu propia cuenta.");
@@ -133,19 +134,18 @@ export async function editarUsuarioAdmin(
   if (cambiaEmail && (await emailExisteGlobal(data.email))) {
     throw new ValidationError("Ya existe un usuario con ese email.");
   }
-  // Nadie probó todavía el buzón nuevo: la verificación y los códigos enviados
-  // al anterior dejan de valer.
-  if (cambiaEmail) await invalidarTodosLosTokensDe(user.id);
   const cambiaAcceso = data.activo !== user.activo;
   const reactivada = cambiaAcceso && data.activo;
   await actualizarUserDatos(user.id, {
     nombre: data.nombre,
-    email: data.email,
     ...(cambiaAcceso ? { activo: data.activo } : {}),
     ...(reactivada
       ? { passwordHash: await hashPassword(randomBytes(32).toString("hex")) }
       : {}),
-    ...(cambiaEmail ? { emailVerificado: false, emailVerificadoEn: null } : {}),
+    // Nadie probó todavía el buzón nuevo: la verificación deja de valer.
+    ...(cambiaEmail
+      ? { email: data.email, emailVerificado: false, emailVerificadoEn: null }
+      : {}),
   });
   await registrarAuditoria(ctx, {
     accion: "EDITAR_USUARIO",
@@ -162,7 +162,7 @@ export async function resetPasswordUsuarioAdmin(
   userId: string,
 ): Promise<{ email: string; passwordTemporal: string }> {
   requirePermiso(ctx, "GESTIONAR_ESCUELAS");
-  const user = await obtenerUserSeguro(userId);
+  const user = await obtenerCuentaAdmin(userId);
   if (!user) throw new NotFoundError("Usuario no encontrado.");
   if (user.id === ctx.userId) {
     throw new ValidationError("Usa 'Mi cuenta' para cambiar tu contraseña.");
@@ -177,6 +177,7 @@ export async function resetPasswordUsuarioAdmin(
     await ponerPasswordTemporal(user.id, passwordHash);
   }
   await registrarAuditoria(ctx, {
+    // Código ya escrito en registros históricos: no se renombra (`lib/auditoria.ts`).
     accion: "RESET_PASSWORD_USUARIO",
     entidad: "User",
     entidadId: user.id,

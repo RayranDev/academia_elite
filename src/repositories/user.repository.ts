@@ -1,7 +1,9 @@
 import { db } from "@/lib/db";
+import type { Prisma } from "@/generated/prisma/client";
 import { huellaDePassword } from "@/lib/auth/huella-password";
 import { esperaConfirmacion } from "@/lib/vinculo";
 import { datosDeAuditoria, type CrearAuditInput } from "@/repositories/audit.repository";
+import { gastarCodigo, type CodigoValidado } from "@/repositories/token-auth.repository";
 
 // Repositorio de usuarios (Capa 4). Nunca expone passwordHash hacia arriba.
 
@@ -43,36 +45,40 @@ export function obtenerUserSeguro(id: string) {
   });
 }
 
-/** Usuarios para el panel del Súper Admin, con filtros opcionales. */
-export function listarUsersAdmin(filtros: {
-  rol?: string;
-  escuelaId?: string;
-  search?: string;
-  skip?: number;
-  take?: number;
-}) {
-  const searchFilter = filtros.search?.trim()
-    ? {
-        OR: [
-          { nombre: { contains: filtros.search.trim() } },
-          { email: { contains: filtros.search.trim() } },
-        ],
-      }
-    : {};
+/** Cuenta que edita la plataforma: sin documento ni dirección, que no necesita. */
+export function obtenerCuentaAdmin(id: string) {
+  // tenant-global: panel del SUPER_ADMIN; la barrera de rol vive en el servicio.
+  return db.user.findUnique({ where: { id }, select: SELECT_SEGURO });
+}
 
+interface FiltrosCuentasAdmin {
+  rol?: string;
+  /** "__sin__" = cuentas sin escuela. */
+  escuelaId?: string;
+  busqueda?: string;
+}
+
+/** Un solo armado para el listado y su conteo: si difieren, la paginación miente. */
+function filtroCuentasAdmin(filtros: FiltrosCuentasAdmin): Prisma.UserWhereInput {
+  const busqueda = filtros.busqueda?.trim();
+  const contiene = { contains: busqueda, mode: "insensitive" as const };
+  return {
+    ...(filtros.rol ? { rol: filtros.rol } : {}),
+    ...(filtros.escuelaId
+      ? { escuelaId: filtros.escuelaId === "__sin__" ? null : filtros.escuelaId }
+      : {}),
+    ...(busqueda ? { OR: [{ nombre: contiene }, { email: contiene }] } : {}),
+  };
+}
+
+/** Usuarios para el panel del Súper Admin, con filtros opcionales. */
+export function listarCuentasAdmin(
+  filtros: FiltrosCuentasAdmin & { skip?: number; take?: number },
+) {
   // tenant-global: panel del SUPER_ADMIN; lista usuarios de TODAS las escuelas a
-  // propósito. El filtro por escuela es opcional ("__sin__" = sin escuela). La
-  // barrera de rol vive en el servicio, no acá.
+  // propósito. La barrera de rol vive en el servicio, no acá.
   return db.user.findMany({
-    where: {
-      ...(filtros.rol ? { rol: filtros.rol } : {}),
-      ...(filtros.escuelaId === "__sin__"
-        ? { escuelaId: null }
-        : filtros.escuelaId
-        ? { escuelaId: filtros.escuelaId }
-        : {}),
-      ...searchFilter,
-    },
+    where: filtroCuentasAdmin(filtros),
     select: { ...SELECT_SEGURO, escuela: { select: { nombre: true } } },
     skip: filtros.skip,
     take: filtros.take,
@@ -80,36 +86,17 @@ export function listarUsersAdmin(filtros: {
   });
 }
 
-export function contarUsersAdmin(filtros: {
-  rol?: string;
-  escuelaId?: string;
-  search?: string;
-}) {
-  const searchFilter = filtros.search?.trim()
-    ? {
-        OR: [
-          { nombre: { contains: filtros.search.trim() } },
-          { email: { contains: filtros.search.trim() } },
-        ],
-      }
-    : {};
-
-  // tenant-global: contraparte de `listarUsersAdmin` para la paginación del panel
+export function contarCuentasAdmin(filtros: FiltrosCuentasAdmin) {
+  // tenant-global: contraparte de `listarCuentasAdmin` para la paginación del panel
   // del SUPER_ADMIN; mismo alcance cross-tenant deliberado.
-  return db.user.count({
-    where: {
-      ...(filtros.rol ? { rol: filtros.rol } : {}),
-      ...(filtros.escuelaId === "__sin__"
-        ? { escuelaId: null }
-        : filtros.escuelaId
-        ? { escuelaId: filtros.escuelaId }
-        : {}),
-      ...searchFilter,
-    },
-  });
+  return db.user.count({ where: filtroCuentasAdmin(filtros) });
 }
 
-export function actualizarUserDatos(
+/**
+ * Datos de una cuenta. Mandar `email` solo cuando cambia: los códigos enviados al
+ * buzón anterior dejan de valer en la misma transacción.
+ */
+export async function actualizarUserDatos(
   id: string,
   data: {
     nombre?: string;
@@ -126,8 +113,8 @@ export function actualizarUserDatos(
     emailVerificado?: false;
     emailVerificadoEn?: null;
   },
-) {
-  return db.user.update({
+): Promise<void> {
+  const escribir = db.user.update({
     where: { id },
     // Una decisión de la plataforma sobre el acceso (`activo` en la escritura)
     // reemplaza a la del rechazo: la cuenta ya no puede volver sola. Quien llama
@@ -135,6 +122,17 @@ export function actualizarUserDatos(
     data: data.activo === undefined ? data : { ...data, desactivadaPorRechazoEn: null },
     select: { id: true },
   });
+  if (data.email === undefined) {
+    await escribir;
+    return;
+  }
+  await db.$transaction([
+    db.tokenAuth.updateMany({
+      where: { userId: id, usadoEn: null },
+      data: { usadoEn: new Date() },
+    }),
+    escribir,
+  ]);
 }
 
 /**
@@ -165,7 +163,11 @@ export function sellarAceptacionPolitica(
   });
 }
 
-/** Aplica (o levanta) el bloqueo de acceso a un conjunto de usuarios. */
+/**
+ * Aplica (o levanta) el bloqueo de acceso a un conjunto de usuarios.
+ */
+// tenant-global: los ids no salen del pedido, sino de las cuentas vinculadas a un
+// jugador que el servicio ya leyó y comprobó con `assertTenant`.
 export function actualizarBloqueoUsers(
   ids: string[],
   data: {
@@ -329,33 +331,50 @@ export function buscarUserPorEmail(email: string) {
 }
 
 /**
- * Aplica el nuevo email tras confirmarlo por código. El email queda verificado
- * en el acto: el usuario probó que tiene acceso a ese buzón (recibió el código).
+ * Aplica el correo nuevo gastando su código, todo o nada; `false` si otro pedido ya
+ * lo gastó. Queda verificado: el usuario probó que tiene acceso a ese buzón.
+ *
+ * Invalida además los códigos que hayan salido hacia el buzón anterior: con uno de
+ * esos se podría fijar la clave de la cuenta ya con el correo nuevo.
  */
-export function actualizarEmailUser(id: string, email: string) {
-  return db.user.update({
-    where: { id },
-    data: { email, emailVerificado: true, emailVerificadoEn: new Date() },
-    select: { id: true },
+export function cambiarEmailConCodigo(
+  codigo: CodigoValidado,
+  email: string,
+): Promise<boolean> {
+  return db.$transaction(async (tx) => {
+    if (!(await gastarCodigo(tx, codigo))) return false;
+    const ahora = new Date();
+    await tx.tokenAuth.updateMany({
+      where: { userId: codigo.userId, usadoEn: null },
+      data: { usadoEn: ahora },
+    });
+    await tx.user.update({
+      where: { id: codigo.userId },
+      data: { email, emailVerificado: true, emailVerificadoEn: ahora },
+      select: { id: true },
+    });
+    return true;
   });
 }
 
 /**
- * Fijar la contraseña con el código del correo (recuperación o alta): la contraseña
- * nueva, la verificación del correo, el gasto del código (de todos, si la cuenta
- * estaba desactivada por un rechazo) y la auditoría son una sola transacción.
+ * Fijar la contraseña con el código del correo (recuperación o alta): el gasto del
+ * código (de todos, si la cuenta estaba desactivada por un rechazo), la contraseña
+ * nueva, la verificación del correo y la auditoría son una sola transacción.
+ * `false` si otro pedido ya gastó el código: no se escribe nada.
  */
 export function aplicarPasswordConCodigo(input: {
-  userId: string;
+  codigo: CodigoValidado;
   passwordHash: string;
-  tokenId: string;
   invalidarTodosLosCodigos: boolean;
   auditoria: CrearAuditInput;
-}) {
-  const ahora = new Date();
-  return db.$transaction([
-    db.user.update({
-      where: { id: input.userId },
+}): Promise<boolean> {
+  const { userId } = input.codigo;
+  return db.$transaction(async (tx) => {
+    if (!(await gastarCodigo(tx, input.codigo))) return false;
+    const ahora = new Date();
+    await tx.user.update({
+      where: { id: userId },
       data: {
         passwordHash: input.passwordHash,
         debeCambiarClave: false,
@@ -363,49 +382,39 @@ export function aplicarPasswordConCodigo(input: {
         emailVerificadoEn: ahora,
       },
       select: { id: true },
-    }),
-    input.invalidarTodosLosCodigos
-      ? db.tokenAuth.updateMany({
-          where: { userId: input.userId, usadoEn: null },
-          data: { usadoEn: ahora },
-        })
-      : db.tokenAuth.update({ where: { id: input.tokenId }, data: { usadoEn: ahora } }),
-    db.auditLog.create({ data: datosDeAuditoria(input.auditoria) }),
-  ]);
+    });
+    if (input.invalidarTodosLosCodigos) {
+      await tx.tokenAuth.updateMany({
+        where: { userId, usadoEn: null },
+        data: { usadoEn: ahora },
+      });
+    }
+    await tx.auditLog.create({ data: datosDeAuditoria(input.auditoria) });
+    return true;
+  });
 }
 
 /**
- * Verificación de una cuenta de familia: la contraseña nueva, la verificación y el
- * gasto del código son un solo paso. Cambiar el hash cierra todas las sesiones y
- * anula la contraseña anterior (la de quien la haya puesto antes).
+ * Verifica el correo gastando su código, todo o nada; `false` si otro pedido ya lo
+ * gastó. Una cuenta de familia manda además `passwordHash`: cambiarlo cierra todas
+ * las sesiones y anula la contraseña anterior (la de quien la haya puesto antes).
  */
-export function fijarPasswordYVerificarEmail(
-  id: string,
-  passwordHash: string,
-  tokenId: string,
-) {
-  const ahora = new Date();
-  return db.$transaction([
-    db.user.update({
-      where: { id },
+export function verificarEmailConCodigo(
+  codigo: CodigoValidado,
+  passwordHash?: string,
+): Promise<boolean> {
+  return db.$transaction(async (tx) => {
+    if (!(await gastarCodigo(tx, codigo))) return false;
+    await tx.user.update({
+      where: { id: codigo.userId },
       data: {
-        passwordHash,
-        debeCambiarClave: false,
+        ...(passwordHash ? { passwordHash, debeCambiarClave: false } : {}),
         emailVerificado: true,
-        emailVerificadoEn: ahora,
+        emailVerificadoEn: new Date(),
       },
       select: { id: true },
-    }),
-    // El id sale del código ya validado; el token no pertenece a una escuela.
-    db.tokenAuth.update({ where: { id: tokenId }, data: { usadoEn: ahora } }),
-  ]);
-}
-
-export function marcarEmailVerificado(id: string) {
-  return db.user.update({
-    where: { id },
-    data: { emailVerificado: true, emailVerificadoEn: new Date() },
-    select: { id: true },
+    });
+    return true;
   });
 }
 

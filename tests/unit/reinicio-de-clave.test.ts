@@ -12,7 +12,7 @@ const m = vi.hoisted(() => ({
   },
   entrenadores: { obtenerEntrenador: vi.fn() },
   jugadores: { obtenerJugadorGestion: vi.fn() },
-  tokens: { invalidarTokensDe: vi.fn(), invalidarTodosLosTokensDe: vi.fn() },
+  tokens: { invalidarTokensDe: vi.fn() },
 }));
 vi.mock("@/lib/db", () => ({ db: m.db }));
 vi.mock("@/lib/auth/password", async (original) => ({

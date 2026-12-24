@@ -5,7 +5,7 @@ import {
   obtenerPasswordHash,
   actualizarPasswordUser,
   actualizarUserDatos,
-  actualizarEmailUser,
+  cambiarEmailConCodigo,
   obtenerUserSeguro,
 } from "@/repositories/user.repository";
 import {
@@ -16,32 +16,23 @@ import { emailExisteGlobal } from "@/repositories/escuela.repository";
 import { aGenero } from "@/lib/mappers/genero";
 import type { Genero } from "@/types";
 import {
-  crearTokenAuth,
+  emitirTokenAuth,
   buscarTokenVigenteDe,
-  marcarTokenUsado,
-  invalidarTokensDe,
-  invalidarTodosLosTokensDe,
+  consumirCodigo,
   incrementarIntentos,
+  type CodigoValidado,
 } from "@/repositories/token-auth.repository";
 import { registrarAuditoria } from "@/services/audit.service";
 import { enviarCodigoCambioEmail } from "@/services/email.service";
-import { generarOtp, hashToken } from "@/lib/tokens";
+import { generarOtp, hashCodigo, mismoHash, MAX_INTENTOS_CODIGO } from "@/lib/tokens";
 import {
   hashPassword,
   verifyPassword,
   isCommonPassword,
 } from "@/lib/auth/password";
 
-// Ventana de validez y tope de intentos del código de cambio de email. Mismos
-// valores que el OTP de login: 10 min, 5 intentos antes de invalidarlo.
+// Ventana de validez del código de cambio de email: la misma que el OTP de login.
 const TTL_CAMBIO_EMAIL = 10 * 60 * 1000;
-const MAX_INTENTOS_CAMBIO_EMAIL = 5;
-
-// El hash incluye el userId para que el tokenHash (@unique) no colisione entre
-// usuarios que reciban el mismo código de 6 dígitos.
-function hashCodigoEmail(userId: string, codigo: string): string {
-  return hashToken(`${userId}:${codigo}`);
-}
 
 /**
  * El cambio de correo propio prueba el buzón nuevo, no que quien lo pide sea el
@@ -66,7 +57,7 @@ export interface EstadoBloqueoDTO {
   bloqueoMensaje: string | null;
 }
 
-/** Estado de bloqueo del usuario (pantalla de acceso suspendido). DTO plano. */
+/** Estado de bloqueo propio (acceso suspendido). `userId` sale siempre de la sesión. */
 export async function obtenerEstadoBloqueo(
   userId: string,
 ): Promise<EstadoBloqueoDTO | null> {
@@ -219,11 +210,10 @@ export async function solicitarCambioEmail(
   }
 
   const codigo = generarOtp();
-  await invalidarTokensDe(ctx.userId, "CAMBIO_EMAIL");
-  await crearTokenAuth({
+  await emitirTokenAuth({
     userId: ctx.userId,
     tipo: "CAMBIO_EMAIL",
-    tokenHash: hashCodigoEmail(ctx.userId, codigo),
+    tokenHash: hashCodigo(ctx.userId, codigo),
     emailNuevo: nuevoEmail,
     expiraEn: new Date(Date.now() + TTL_CAMBIO_EMAIL),
   });
@@ -257,24 +247,24 @@ export async function confirmarCambioEmail(
       "No hay un cambio de correo pendiente o ya venció. Pide uno nuevo.",
     );
   }
-  if (registro.intentos >= MAX_INTENTOS_CAMBIO_EMAIL) {
+  if (registro.intentos >= MAX_INTENTOS_CODIGO) {
     throw new ValidationError("Demasiados intentos. Pide un código nuevo.");
   }
-  if (registro.tokenHash !== hashCodigoEmail(ctx.userId, codigo)) {
+  if (!mismoHash(registro.tokenHash, hashCodigo(ctx.userId, codigo))) {
     await incrementarIntentos(registro.id);
     throw new ValidationError("Código incorrecto.");
   }
 
+  const codigoValidado: CodigoValidado = { id: registro.id, userId: ctx.userId, tipo: "CAMBIO_EMAIL" };
   // El correo pudo ocuparse entre la solicitud y la confirmación: revalidamos.
   if (await emailExisteGlobal(registro.emailNuevo)) {
-    await marcarTokenUsado(registro.id);
+    await consumirCodigo(codigoValidado);
     throw new ValidationError("Ese correo quedó en uso. Prueba con otro.");
   }
 
-  // Incluye este código y los que hayan salido hacia el buzón anterior: con uno
-  // de esos se podría fijar la clave de la cuenta ya con el correo nuevo.
-  await invalidarTodosLosTokensDe(ctx.userId);
-  await actualizarEmailUser(ctx.userId, registro.emailNuevo);
+  if (!(await cambiarEmailConCodigo(codigoValidado, registro.emailNuevo))) {
+    throw new ValidationError("Ese código ya se usó. Pide uno nuevo.");
+  }
   await registrarAuditoria(ctx, {
     accion: "CAMBIAR_EMAIL",
     entidad: "User",

@@ -3019,6 +3019,29 @@ Se corrigen los 19 hallazgos del recorrido grabado para redes (tableta 820 px y 
 - Pruebas: `detalles-de-pantalla` y `auditoria-etiquetas` (unit); `05-sesion-entrenamiento`
   ampliada y `23-carta-y-ficha` (e2e).
 
+## 85. Códigos por correo, cálculo diario y documentación al día (2026-12-23)
+
+Salió de revisar los issues abiertos del repositorio (#32, #34, #35 y #41).
+
+- **Códigos por correo:** un código se gasta en la misma escritura que comprueba si sigue vigente
+  (`gastarCodigo`), dentro de la transacción que aplica su efecto (ingreso, contraseña,
+  verificación o cambio de correo). Si no se pudo gastar, no se escribe nada (DECISIONES.md §137).
+- Emitir un código nuevo y anular los anteriores es una sola transacción: un fallo a mitad ya no
+  deja a la persona sin ningún código que sirva.
+- El código de 6 dígitos sale de `randomInt` y los hashes se comparan en tiempo constante. El tope
+  de 5 intentos vive en un solo lugar (`MAX_INTENTOS_CODIGO`).
+- Si a alguien le toca un código que ya había recibido, la emisión ya no falla.
+- **Usuarios (súper admin):** la búsqueda no distingue mayúsculas y un filtro repetido en la
+  dirección ya no da error. Cambiar el correo de una cuenta anula sus códigos en la misma
+  transacción.
+- **Cálculo diario del MEN:** escribe por grupos de jugadores con el mismo bonus, no de a uno, y
+  declara `maxDuration`. El resultado de cada jugador no cambia.
+- **Documentación:** `ESTADO-DEL-PROYECTO.md` y `CURVA-DE-DESARROLLO.md` afirmaban cosas que ya no
+  eran ciertas (el rendimiento «no alimenta nada», voseo pendiente, límites en memoria, versiones
+  viejas). Se corrigieron y las cifras que envejecen se reemplazaron por dónde mirarlas.
+- Pruebas: carreras en `consentimiento-verificado`, `curva-cron`, `usuarios-filtro` (unit) y
+  `24-codigo-un-solo-uso` (e2e, contra PostgreSQL).
+
 ---
 
 ## Observaciones abiertas (no bloquean, registradas para no perderlas)

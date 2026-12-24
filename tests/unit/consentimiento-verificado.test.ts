@@ -20,6 +20,9 @@ const { db, datos, correo } = vi.hoisted(() => {
       if (v && typeof v === "object" && "gt" in v) {
         return (fila[k] as Date) > (v as { gt: Date }).gt;
       }
+      if (v && typeof v === "object" && "lt" in v) {
+        return (fila[k] as number) < (v as { lt: number }).lt;
+      }
       return fila[k] === v;
     });
   const user = (where: Fila) => datos.users.find((u) => cumple(u, where)) ?? null;
@@ -43,6 +46,10 @@ const { db, datos, correo } = vi.hoisted(() => {
     },
     tokenAuth: {
       create: vi.fn(async ({ data }: { data: Fila }) => {
+        // Igual que la base: `tokenHash` es único entre todas las filas.
+        if (datos.tokens.some((t) => t.tokenHash === data.tokenHash)) {
+          throw new Error("P2002");
+        }
         const fila = {
           id: `t${++secuencia}`,
           intentos: 0,
@@ -52,6 +59,12 @@ const { db, datos, correo } = vi.hoisted(() => {
         };
         datos.tokens.push(fila);
         return fila;
+      }),
+      deleteMany: vi.fn(async ({ where }: { where: Fila }) => {
+        const quedan = datos.tokens.filter((t) => !cumple(t, where));
+        const count = datos.tokens.length - quedan.length;
+        datos.tokens.splice(0, datos.tokens.length, ...quedan);
+        return { count };
       }),
       findFirst: vi.fn(
         async ({ where }: { where: Fila }) =>
@@ -89,8 +102,11 @@ const { db, datos, correo } = vi.hoisted(() => {
     auditLog: {
       create: vi.fn(async ({ data }: { data: Fila }) => datos.audit.push(data)),
     },
-    // Forma de arreglo: las operaciones ya corrieron al armarlas.
-    $transaction: vi.fn(async (operaciones: Promise<unknown>[]) => Promise.all(operaciones)),
+    // Con función, corre contra esta misma base; con arreglo, ya corrieron al armarlas.
+    $transaction: vi.fn(
+      async (trabajo: Promise<unknown>[] | ((tx: unknown) => Promise<unknown>)) =>
+        typeof trabajo === "function" ? trabajo(db) : Promise.all(trabajo),
+    ),
   };
 
   const correo = {
@@ -141,6 +157,9 @@ import {
   cambiarMiPassword,
   obtenerMiCuenta,
 } from "@/services/cuenta.service";
+import { solicitarOtp, verificarOtp } from "@/services/otp.service";
+import { emitirTokenAuth } from "@/repositories/token-auth.repository";
+import { hashCodigo } from "@/lib/tokens";
 import { huellaDePassword } from "@/lib/auth/huella-password";
 import {
   emitirSetPassword,
@@ -582,13 +601,100 @@ describe("fijar la contraseña con el código del correo", () => {
     expect(datos.audit.at(-1)).toMatchObject({ accion: "FIJAR_PASSWORD" });
   });
 
-  it("agrupa las tres escrituras y, si la transacción falla, el error sale", async () => {
+  it("si la transacción falla, el error sale y nada se escribió por fuera de ella", async () => {
     familia().emailVerificado = false;
     const codigo = await pedirRecuperacion();
     db.$transaction.mockClear();
     db.$transaction.mockRejectedValueOnce(new Error("caída"));
     await expect(fijarPasswordConCodigo(FAMILIA, codigo, CLAVE_NUEVA)).rejects.toThrow("caída");
-    // Contraseña + verificación, código gastado y auditoría viajan juntos.
-    expect(db.$transaction.mock.calls[0][0]).toHaveLength(3);
+    expect(familia()).toMatchObject({ passwordHash: "hash:original", emailVerificado: false });
+    expect(datos.tokens.every((t) => t.usadoEn === null)).toBe(true);
+    expect(datos.audit).toHaveLength(0);
+  });
+});
+
+describe("un código sirve una sola vez, aunque lleguen dos pedidos juntos", () => {
+  const ganadores = (r: PromiseSettledResult<unknown>[]) =>
+    r.filter((x) => x.status === "fulfilled").length;
+
+  it("fijar la contraseña: gana una y la otra no escribe", async () => {
+    await solicitarRecuperacion(FAMILIA);
+    const codigo = ultimoCodigo(correo.enviarRecuperacion, 1);
+    const claves = ["Clave-uno-91", "Clave-dos-92"];
+    const res = await Promise.allSettled(
+      claves.map((clave) => fijarPasswordConCodigo(FAMILIA, codigo, clave)),
+    );
+    expect(ganadores(res)).toBe(1);
+    const ganadora = claves[res.findIndex((r) => r.status === "fulfilled")];
+    expect(familia().passwordHash).toBe(`hash:${ganadora}`);
+    expect(datos.audit.filter((a) => a.accion === "FIJAR_PASSWORD")).toHaveLength(1);
+  });
+
+  it.each([
+    ["una familia", "fam1", CLAVE_NUEVA],
+    ["otro rol", "dtu1", undefined],
+  ] as const)("verificar el correo de %s", async (_quien, id, clave) => {
+    datos.users.find((u) => u.id === id)!.emailVerificado = false;
+    await reenviarVerificacion(id);
+    const codigo = ultimoCodigo(correo.enviarVerificacion, 2);
+    const res = await Promise.allSettled([
+      verificarMiEmailConCodigo(id, codigo, clave),
+      verificarMiEmailConCodigo(id, codigo, clave),
+    ]);
+    expect(ganadores(res)).toBe(1);
+    expect(datos.audit.filter((a) => a.accion === "VERIFICAR_EMAIL")).toHaveLength(1);
+  });
+
+  it("cambiar el correo", async () => {
+    await solicitarCambioEmail(ctxFamilia, "nuevo@correo.co");
+    const codigo = ultimoCodigo(correo.enviarCodigoCambioEmail, 1);
+    const res = await Promise.allSettled([
+      confirmarCambioEmail(ctxFamilia, codigo),
+      confirmarCambioEmail(ctxFamilia, codigo),
+    ]);
+    expect(ganadores(res)).toBe(1);
+    expect(datos.audit.filter((a) => a.accion === "CAMBIAR_EMAIL")).toHaveLength(1);
+  });
+
+  it("entrar con el código", async () => {
+    await solicitarOtp(FAMILIA);
+    const codigo = ultimoCodigo(correo.enviarOtp, 1);
+    const res = await Promise.all([verificarOtp(FAMILIA, codigo), verificarOtp(FAMILIA, codigo)]);
+    expect(res.filter(Boolean)).toHaveLength(1);
+  });
+
+  it("no se gasta si agotó los intentos mientras se validaba", async () => {
+    await solicitarOtp(FAMILIA);
+    const codigo = ultimoCodigo(correo.enviarOtp, 1);
+    const vigente = datos.tokens.at(-1)!;
+    db.tokenAuth.findFirst.mockResolvedValueOnce({ ...vigente });
+    vigente.intentos = 5;
+    await expect(verificarOtp(FAMILIA, codigo)).resolves.toBeNull();
+    expect(vigente.usadoEn).toBeNull();
+  });
+
+  it("si toca un código que ya se había recibido, se emite y sirve igual", async () => {
+    const emitir = () =>
+      emitirTokenAuth({
+        userId: "fam1",
+        tipo: "OTP",
+        tokenHash: hashCodigo("fam1", "482915"),
+        expiraEn: new Date(Date.now() + 60_000),
+      });
+    await emitir();
+    await expect(verificarOtp(FAMILIA, "482915")).resolves.toMatchObject({ id: "fam1" });
+    await emitir();
+    expect(datos.tokens).toHaveLength(1);
+    await expect(verificarOtp(FAMILIA, "482915")).resolves.toMatchObject({ id: "fam1" });
+  });
+
+  it("pedir uno nuevo deja sin efecto el anterior", async () => {
+    await solicitarOtp(FAMILIA);
+    const viejo = ultimoCodigo(correo.enviarOtp, 1);
+    await solicitarOtp(FAMILIA);
+    expect(datos.tokens.map((t) => t.usadoEn === null)).toEqual([false, true]);
+    const nuevo = ultimoCodigo(correo.enviarOtp, 1);
+    if (viejo !== nuevo) await expect(verificarOtp(FAMILIA, viejo)).resolves.toBeNull();
+    await expect(verificarOtp(FAMILIA, nuevo)).resolves.toMatchObject({ id: "fam1" });
   });
 });

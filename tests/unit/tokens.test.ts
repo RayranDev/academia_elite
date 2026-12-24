@@ -1,17 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { generarToken, generarOtp, hashToken } from "@/lib/tokens";
-
-describe("generarToken", () => {
-  it("es url-safe (base64url, sin +/= )", () => {
-    const muestra = Array.from({ length: 100 }, () => generarToken()).join("");
-    expect(muestra).toMatch(/^[A-Za-z0-9_-]+$/);
-  });
-
-  it("no colisiona en una muestra grande", () => {
-    const set = new Set(Array.from({ length: 1000 }, () => generarToken()));
-    expect(set.size).toBe(1000);
-  });
-});
+import { generarOtp, hashToken, mismoHash } from "@/lib/tokens";
 
 describe("generarOtp", () => {
   it("siempre devuelve 6 dígitos (con padding)", () => {
@@ -22,9 +10,17 @@ describe("generarOtp", () => {
   });
 });
 
+describe("mismoHash", () => {
+  it("compara por contenido y no falla con largos distintos", () => {
+    expect(mismoHash(hashToken("a"), hashToken("a"))).toBe(true);
+    expect(mismoHash(hashToken("a"), hashToken("b"))).toBe(false);
+    expect(mismoHash(hashToken("a"), "corto")).toBe(false);
+  });
+});
+
 describe("hashToken", () => {
   it("es determinista: mismo token -> mismo hash", () => {
-    const t = generarToken();
+    const t = generarOtp();
     expect(hashToken(t)).toBe(hashToken(t));
   });
 
@@ -37,7 +33,7 @@ describe("hashToken", () => {
   });
 
   it("no expone el token original", () => {
-    const t = generarToken();
+    const t = "codigo-de-prueba";
     expect(hashToken(t)).not.toContain(t);
   });
 });

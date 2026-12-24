@@ -68,10 +68,9 @@ const { capturado, auth, signIn, redirect, mundo, db, registro, sesionActivaDe, 
       sesionActivaDe: vi.fn(),
       token: {
         buscarTokenVigenteDe: vi.fn(),
-        marcarTokenUsado: vi.fn(),
+        consumirCodigo: vi.fn(async () => true),
         incrementarIntentos: vi.fn(),
-        invalidarTokensDe: vi.fn(),
-        crearTokenAuth: vi.fn(),
+        emitirTokenAuth: vi.fn(),
       },
     };
   });

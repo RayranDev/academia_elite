@@ -1,4 +1,6 @@
 import { db } from "@/lib/db";
+import { MAX_INTENTOS_CODIGO } from "@/lib/tokens";
+import type { Prisma } from "@/generated/prisma/client";
 
 /**
  * Repositorio de tokens de autenticación por correo (Capa 4). TokenAuth no es un
@@ -13,22 +15,31 @@ export type TipoTokenAuth =
   | "OTP"
   | "CAMBIO_EMAIL";
 
-export function crearTokenAuth(input: {
+/**
+ * Guarda un código nuevo y deja sin efecto los anteriores del mismo tipo, todo o
+ * nada: si la emisión falla a mitad, el código que ya tenía sigue sirviendo.
+ *
+ * Con 6 dígitos, tarde o temprano a alguien le toca un código que ya recibió: la fila
+ * vieja con ese hash se borra para que `tokenHash` (@unique) no rechace la nueva.
+ */
+export async function emitirTokenAuth(input: {
   userId: string;
   tipo: TipoTokenAuth;
   tokenHash: string;
   expiraEn: Date;
   // Solo para CAMBIO_EMAIL: correo nuevo a aplicar al confirmar el código.
   emailNuevo?: string;
-}) {
-  return db.tokenAuth.create({ data: input });
-}
-
-/** Token vigente (no usado, no vencido) por su hash y tipo. */
-export function buscarTokenVigente(tokenHash: string, tipo: TipoTokenAuth) {
-  return db.tokenAuth.findFirst({
-    where: { tokenHash, tipo, usadoEn: null, expiraEn: { gt: new Date() } },
-  });
+}): Promise<void> {
+  await db.$transaction([
+    db.tokenAuth.updateMany({
+      where: { userId: input.userId, tipo: input.tipo, usadoEn: null },
+      data: { usadoEn: new Date() },
+    }),
+    db.tokenAuth.deleteMany({
+      where: { userId: input.userId, tokenHash: input.tokenHash },
+    }),
+    db.tokenAuth.create({ data: input }),
+  ]);
 }
 
 /**
@@ -42,11 +53,46 @@ export function buscarTokenVigenteDe(userId: string, tipo: TipoTokenAuth) {
   });
 }
 
-export function marcarTokenUsado(id: string) {
-  return db.tokenAuth.update({
-    where: { id },
-    data: { usadoEn: new Date() },
+/** Un código ya validado, con lo que hace falta para gastarlo. */
+export interface CodigoValidado {
+  id: string;
+  userId: string;
+  tipo: TipoTokenAuth;
+}
+
+/**
+ * Gasta un código dentro de una transacción. La condición va en la propia
+ * escritura: si dos pedidos llegan juntos con el mismo código, la base deja pasar a
+ * uno solo y el otro recibe `false`. Llamarla ANTES de aplicar cualquier efecto.
+ *
+ * También gasta los hermanos del mismo tipo: dos emisiones simultáneas pueden dejar
+ * dos códigos vivos, y usar uno no debe dejar servible al otro.
+ */
+export async function gastarCodigo(
+  tx: Pick<Prisma.TransactionClient, "tokenAuth">,
+  codigo: CodigoValidado,
+): Promise<boolean> {
+  const ahora = new Date();
+  const { count } = await tx.tokenAuth.updateMany({
+    where: {
+      id: codigo.id,
+      usadoEn: null,
+      expiraEn: { gt: ahora },
+      intentos: { lt: MAX_INTENTOS_CODIGO },
+    },
+    data: { usadoEn: ahora },
   });
+  if (count !== 1) return false;
+  await tx.tokenAuth.updateMany({
+    where: { userId: codigo.userId, tipo: codigo.tipo, usadoEn: null },
+    data: { usadoEn: ahora },
+  });
+  return true;
+}
+
+/** Gasta un código que no va acompañado de otra escritura (el ingreso por OTP). */
+export function consumirCodigo(codigo: CodigoValidado): Promise<boolean> {
+  return db.$transaction((tx) => gastarCodigo(tx, codigo));
 }
 
 export function incrementarIntentos(id: string) {
@@ -56,18 +102,7 @@ export function incrementarIntentos(id: string) {
   });
 }
 
-/**
- * Invalida TODOS los códigos vigentes de la cuenta. Se usa al cambiar el correo:
- * los que se enviaron al buzón anterior no prueban nada sobre el nuevo.
- */
-export function invalidarTodosLosTokensDe(userId: string) {
-  return db.tokenAuth.updateMany({
-    where: { userId, usadoEn: null },
-    data: { usadoEn: new Date() },
-  });
-}
-
-/** Invalida los tokens vigentes del mismo tipo antes de emitir uno nuevo. */
+/** Invalida los códigos vigentes de un tipo (p. ej. un cambio de correo a medio hacer). */
 export function invalidarTokensDe(userId: string, tipo: TipoTokenAuth) {
   return db.tokenAuth.updateMany({
     where: { userId, tipo, usadoEn: null },

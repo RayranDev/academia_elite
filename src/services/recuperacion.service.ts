@@ -3,20 +3,18 @@ import {
   buscarUserPorEmail,
   obtenerUserSeguro,
   obtenerPasswordHash,
-  marcarEmailVerificado,
-  fijarPasswordYVerificarEmail,
+  verificarEmailConCodigo,
   aplicarPasswordConCodigo,
 } from "@/repositories/user.repository";
 import {
-  crearTokenAuth,
+  emitirTokenAuth,
   buscarTokenVigenteDe,
-  marcarTokenUsado,
-  invalidarTokensDe,
   incrementarIntentos,
+  type CodigoValidado,
   type TipoTokenAuth,
 } from "@/repositories/token-auth.repository";
 import { crearAuditGlobal } from "@/repositories/audit.repository";
-import { generarOtp, hashToken } from "@/lib/tokens";
+import { generarOtp, hashCodigo, mismoHash, MAX_INTENTOS_CODIGO } from "@/lib/tokens";
 import { hashPassword, isCommonPassword, verifyPassword } from "@/lib/auth/password";
 import { firmarPruebaDeClave } from "@/lib/auth/prueba-de-clave";
 import {
@@ -41,23 +39,13 @@ const TTL: Record<TipoCodigo, number> = {
   VERIFICACION_EMAIL: 48 * 60 * 60 * 1000, // 48 h
 };
 
-// Intentos fallidos por código antes de invalidarlo de facto (anti-fuerza-bruta,
-// persistido en el token; la primera barrera es el rate limit de la acción).
-const MAX_INTENTOS = 5;
-
+const MENSAJE_CODIGO_INVALIDO = "El código no es válido o venció. Pide uno nuevo.";
 const MENSAJE_CLAVE_NUEVA = "Para verificar tu correo crea una contraseña nueva.";
-
-// El hash incluye el userId para que el tokenHash (@unique) no colisione entre
-// usuarios que reciban el mismo código de 6 dígitos.
-function hashCodigo(userId: string, codigo: string): string {
-  return hashToken(`${userId}:${codigo}`);
-}
 
 /** Emite un código (invalidando los previos del mismo tipo). Devuelve el código. */
 async function emitirCodigo(userId: string, tipo: TipoCodigo): Promise<string> {
-  await invalidarTokensDe(userId, tipo);
   const codigo = generarOtp();
-  await crearTokenAuth({
+  await emitirTokenAuth({
     userId,
     tipo,
     tokenHash: hashCodigo(userId, codigo),
@@ -164,18 +152,21 @@ export async function verificarMiEmailConCodigo(
   passwordNueva?: string,
 ): Promise<{ claveCambiada: boolean }> {
   const registro = await buscarTokenVigenteDe(userId, "VERIFICACION_EMAIL");
-  if (!registro || registro.intentos >= MAX_INTENTOS) {
-    throw new ValidationError(
-      "El código no es válido o venció. Pide uno nuevo.",
-    );
+  if (!registro || registro.intentos >= MAX_INTENTOS_CODIGO) {
+    throw new ValidationError(MENSAJE_CODIGO_INVALIDO);
   }
-  if (registro.tokenHash !== hashCodigo(userId, codigo)) {
+  if (!mismoHash(registro.tokenHash, hashCodigo(userId, codigo))) {
     await incrementarIntentos(registro.id);
     throw new ValidationError("Código incorrecto.");
   }
   const user = await obtenerUserSeguro(userId);
   if (!user) throw new ValidationError("Sesión inválida.");
 
+  const codigoValidado: CodigoValidado = {
+    id: registro.id,
+    userId: user.id,
+    tipo: "VERIFICACION_EMAIL",
+  };
   const auditar = (accion: string) =>
     crearAuditGlobal({
       actorId: user.id,
@@ -187,8 +178,9 @@ export async function verificarMiEmailConCodigo(
     });
 
   if (user.rol !== "JUGADOR") {
-    await marcarEmailVerificado(user.id);
-    await marcarTokenUsado(registro.id);
+    if (!(await verificarEmailConCodigo(codigoValidado))) {
+      throw new ValidationError(MENSAJE_CODIGO_INVALIDO);
+    }
     await auditar("VERIFICAR_EMAIL");
     return { claveCambiada: false };
   }
@@ -209,11 +201,9 @@ export async function verificarMiEmailConCodigo(
     );
   }
 
-  await fijarPasswordYVerificarEmail(
-    user.id,
-    await hashPassword(passwordNueva),
-    registro.id,
-  );
+  if (!(await verificarEmailConCodigo(codigoValidado, await hashPassword(passwordNueva)))) {
+    throw new ValidationError(MENSAJE_CODIGO_INVALIDO);
+  }
   await auditar("VERIFICAR_EMAIL");
   await auditar("CAMBIAR_PASSWORD");
   return { claveCambiada: true };
@@ -236,9 +226,7 @@ export async function fijarPasswordConCodigo(
   const user = await buscarUserPorEmail(email);
   // Mensaje genérico e idéntico en todos los caminos: no revela si el correo
   // existe ni por qué falla (anti-enumeración / anti-fuerza-bruta).
-  const invalido = new ValidationError(
-    "El código no es válido o venció. Pide uno nuevo.",
-  );
+  const invalido = new ValidationError(MENSAJE_CODIGO_INVALIDO);
   if (!user || !admiteRecuperacion(user)) throw invalido;
 
   // Los códigos vigentes de los dos tipos: el que se presenta puede ser de
@@ -249,9 +237,9 @@ export async function fijarPasswordConCodigo(
   const vigentes = [];
   for (const tipo of tipos) {
     const reg = await buscarTokenVigenteDe(user.id, tipo);
-    if (reg && reg.intentos < MAX_INTENTOS) vigentes.push(reg);
+    if (reg && reg.intentos < MAX_INTENTOS_CODIGO) vigentes.push({ ...reg, tipo });
   }
-  const registro = vigentes.find((reg) => reg.tokenHash === hash);
+  const registro = vigentes.find((reg) => mismoHash(reg.tokenHash, hash));
   if (!registro) {
     for (const reg of vigentes) await incrementarIntentos(reg.id);
     throw invalido;
@@ -271,10 +259,9 @@ export async function fijarPasswordConCodigo(
   // Todo en una transacción. Cuenta rechazada: ningún código pedido por quien la
   // tenía antes sigue vivo (sus sesiones ya cayeron con la contraseña). Fijarla con
   // un código prueba el buzón → el correo queda verificado.
-  await aplicarPasswordConCodigo({
-    userId: user.id,
+  const aplicada = await aplicarPasswordConCodigo({
+    codigo: { id: registro.id, userId: user.id, tipo: registro.tipo },
     passwordHash,
-    tokenId: registro.id,
     invalidarTodosLosCodigos: !user.activo,
     auditoria: {
       actorId: user.id,
@@ -285,5 +272,6 @@ export async function fijarPasswordConCodigo(
       escuelaId: user.escuelaId,
     },
   });
+  if (!aplicada) throw invalido;
   return user.activo ? {} : { pruebaDeClave: firmarPruebaDeClave(user.id, passwordHash) };
 }

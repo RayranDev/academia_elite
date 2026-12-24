@@ -120,7 +120,10 @@ Son datos de menores. Esto manda sobre cualquier atajo de conveniencia.
     No pide sesión de soporte ni motivo; exige `requirePermiso(ctx,
     "GESTIONAR_ESCUELAS")` y queda en `AuditLog`. No muestra por sí misma datos
     deportivos, de salud ni fotos, aunque un reinicio de clave entrega la temporal a
-    quien lo hace (DECISIONES.md §95). La excepción no se extiende a otros servicios.
+    quien lo hace (DECISIONES.md §95). Cubre también, en `escuela.service.ts`, listar
+    las escuelas (con sus conteos), ver su ficha básica (nombre, dirección, código,
+    color y si está activa) y crearlas (§136). La excepción no se extiende a otros
+    servicios ni a los datos de los jugadores.
   - `assertOwnPlayer(ctx, jugadorId, propios)` — el padre/jugador solo opera
     sobre sus jugadores.
   - `requireEscuela(ctx)` — devuelve el `escuelaId` garantizado para acotar
@@ -241,6 +244,9 @@ haga, por pequeño que sea:
 ---
 
 ## 8. Mapa de documentación
+
+`AGENTS.md`, `CLAUDE.md` y `README.md` están en la raíz; **todo lo demás, dentro de
+`docs/`** (las rutas de la tabla son relativas a esa carpeta).
 
 | Archivo | Para qué |
 |---|---|

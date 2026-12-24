@@ -980,3 +980,19 @@ cada adaptación, regla 0.8.)
     pantallas, avisos y el Excel. Antes el detalle usaba el orden local–visitante y el listado no:
     el mismo partido se leía ganado en uno y perdido en el otro. El detalle lo aclara con una
     frase, y el formulario para cargar el resultado sigue pidiendo «Local» y «Visitante».
+
+## Ficha básica de las escuelas (2026-12-23)
+
+136. **El súper admin lista, crea y ve la ficha básica de una escuela sin sesión de soporte.** Amplía
+    la excepción de §95 a `escuela.service.ts`, solo para eso: nombre, dirección, código, color, si
+    está activa y los conteos de jugadores, categorías y usuarios. No incluye datos de ningún
+    jugador; esos siguen exigiendo sesión de soporte y motivo. Exige `GESTIONAR_ESCUELAS`, y crear
+    una escuela queda en `AuditLog`. Ya funcionaba así; se declara para que regla y código coincidan.
+
+## Códigos de un solo uso (2026-12-23)
+
+137. **Un código por correo se gasta antes de aplicar su efecto y en la misma transacción.** La
+    condición (sin usar, vigente y con intentos) va en el `WHERE` de la escritura: decide la base,
+    no una lectura previa. Quien no logra gastarlo recibe el mismo mensaje que con un código
+    inválido o vencido. Al gastarlo se anulan sus hermanos del mismo tipo. Todo flujo nuevo con
+    código usa `gastarCodigo` o `consumirCodigo`; no se marca usado por separado.

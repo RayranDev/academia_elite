@@ -3,13 +3,12 @@ import {
   obtenerEstadoDeSesion,
 } from "@/repositories/user.repository";
 import {
-  crearTokenAuth,
+  emitirTokenAuth,
   buscarTokenVigenteDe,
-  marcarTokenUsado,
-  invalidarTokensDe,
+  consumirCodigo,
   incrementarIntentos,
 } from "@/repositories/token-auth.repository";
-import { generarOtp, hashToken } from "@/lib/tokens";
+import { generarOtp, hashCodigo, mismoHash, MAX_INTENTOS_CODIGO } from "@/lib/tokens";
 import { enviarOtp } from "@/services/email.service";
 
 /**
@@ -21,14 +20,6 @@ import { enviarOtp } from "@/services/email.service";
  */
 
 const TTL_OTP = 10 * 60 * 1000; // 10 min
-// Intentos fallidos permitidos por código antes de invalidarlo de facto.
-// Segunda barrera anti-fuerza-bruta, persistida en DB (la primera es el rate
-// limit del `authorize` del provider `otp`).
-const MAX_INTENTOS_OTP = 5;
-
-function hashOtp(userId: string, codigo: string): string {
-  return hashToken(`${userId}:${codigo}`);
-}
 
 /**
  * Genera y envía un OTP. NO revela si el correo existe (anti-enumeración): el
@@ -39,11 +30,10 @@ export async function solicitarOtp(email: string): Promise<void> {
   if (!user || !user.activo) return;
 
   const codigo = generarOtp();
-  await invalidarTokensDe(user.id, "OTP");
-  await crearTokenAuth({
+  await emitirTokenAuth({
     userId: user.id,
     tipo: "OTP",
-    tokenHash: hashOtp(user.id, codigo),
+    tokenHash: hashCodigo(user.id, codigo),
     expiraEn: new Date(Date.now() + TTL_OTP),
   });
   await enviarOtp(user.email, codigo);
@@ -71,7 +61,7 @@ export interface UsuarioOtp {
  * Valida un OTP. Devuelve el usuario si el código es correcto y vigente (y lo
  * marca usado), o null. Anti-fuerza-bruta en dos capas: el tope de intentos del
  * `authorize` del provider `otp` (`src/auth.ts`, por IP+correo y por correo) +
- * contador de intentos persistido en el token — al agotar `MAX_INTENTOS_OTP` el
+ * contador de intentos persistido en el token — al agotar `MAX_INTENTOS_CODIGO` el
  * código deja de aceptarse aunque sea correcto.
  */
 export async function verificarOtp(
@@ -85,9 +75,9 @@ export async function verificarOtp(
   // cuentan intentos contra el token vigente.
   const registro = await buscarTokenVigenteDe(user.id, "OTP");
   if (!registro) return null;
-  if (registro.intentos >= MAX_INTENTOS_OTP) return null;
+  if (registro.intentos >= MAX_INTENTOS_CODIGO) return null;
 
-  if (registro.tokenHash !== hashOtp(user.id, codigo)) {
+  if (!mismoHash(registro.tokenHash, hashCodigo(user.id, codigo))) {
     await incrementarIntentos(registro.id);
     return null;
   }
@@ -95,7 +85,8 @@ export async function verificarOtp(
   const estado = await obtenerEstadoDeSesion(user.id);
   if (!estado) return null;
 
-  await marcarTokenUsado(registro.id);
+  // Dos ingresos a la vez con el mismo código: entra uno solo.
+  if (!(await consumirCodigo({ id: registro.id, userId: user.id, tipo: "OTP" }))) return null;
   return {
     id: user.id,
     email: user.email,
