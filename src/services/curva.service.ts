@@ -1,6 +1,6 @@
 import {
   idsJugadoresActivos,
-  actualizarMenBonus,
+  fijarMenBonus,
 } from "@/repositories/jugador.repository";
 import {
   asistenciasRecientesGlobal,
@@ -16,6 +16,9 @@ import {
 } from "@/lib/curva";
 import { resolverCurvaEscuela } from "@/services/parametro-escuela.service";
 
+/** Jugadores por escritura: acota los parámetros de cada consulta. */
+const TAMANO_LOTE = 1000;
+
 /**
  * Recalcula el bonus de MEN de TODOS los jugadores activos a partir de su
  * asistencia Y rendimiento en cancha (goles, asistencias, rojas) recientes
@@ -23,6 +26,10 @@ import { resolverCurvaEscuela } from "@/services/parametro-escuela.service";
  * Idempotente: el bonus se recalcula desde cero, así que correrlo varias
  * veces no desvía. Resuelve la curva UNA VEZ por escuela (pesos de la curva
  * overrideables) para no repetir la lectura de parámetros por jugador.
+ *
+ * Escribe por grupos con el mismo bonus: son pocos valores distintos, así que el
+ * trabajo no crece con la cantidad de jugadores. Si se corta a mitad, volver a
+ * correrlo deja a todos bien.
  */
 export async function recalcularMenDiario(): Promise<{ actualizados: number }> {
   const ahora = new Date();
@@ -51,7 +58,7 @@ export async function recalcularMenDiario(): Promise<{ actualizados: number }> {
     ),
   );
 
-  let actualizados = 0;
+  const idsPorBonus = new Map<number, string[]>();
   for (const j of activos) {
     const curvaEscuela = curvasPorEscuela.get(j.escuelaId) ?? CURVA;
     const entrada = insumos.get(j.id);
@@ -63,8 +70,17 @@ export async function recalcularMenDiario(): Promise<{ actualizados: number }> {
       entrada?.rendimiento ?? { goles: 0, asistenciasGol: 0, rojas: 0 },
       curvaEscuela,
     );
-    await actualizarMenBonus(j.id, bonusAsistencia + bonusRendimiento, ahora);
-    actualizados++;
+    const bonus = bonusAsistencia + bonusRendimiento;
+    const ids = idsPorBonus.get(bonus);
+    if (ids) ids.push(j.id);
+    else idsPorBonus.set(bonus, [j.id]);
+  }
+
+  let actualizados = 0;
+  for (const [bonus, ids] of idsPorBonus) {
+    for (let i = 0; i < ids.length; i += TAMANO_LOTE) {
+      actualizados += await fijarMenBonus(ids.slice(i, i + TAMANO_LOTE), bonus, ahora);
+    }
   }
   return { actualizados };
 }

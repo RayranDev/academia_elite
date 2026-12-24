@@ -411,13 +411,18 @@ export function idsJugadoresActivos() {
   });
 }
 
-/** Persiste el bonus de MEN calculado por la curva de desarrollo. */
-export function actualizarMenBonus(jugadorId: string, menBonus: number, ahora: Date) {
+/** Fija el mismo bonus de MEN a un grupo de jugadores. Devuelve cuántos escribió. */
+export async function fijarMenBonus(
+  jugadorIds: string[],
+  menBonus: number,
+  ahora: Date,
+): Promise<number> {
   // tenant-global: cron diario de MEN; escribe por id de jugador (cross-tenant)
-  return db.jugador.update({
-    where: { id: jugadorId },
+  const { count } = await db.jugador.updateMany({
+    where: { id: { in: jugadorIds } },
     data: { menBonus, menBonusActualizado: ahora },
   });
+  return count;
 }
 
 /**
