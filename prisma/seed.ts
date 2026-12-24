@@ -20,6 +20,7 @@ import {
   type GrupoEdad,
   type MedidasEvaluacion,
 } from "@/lib/stats-engine";
+import { columnasStats } from "@/lib/reglas-evaluacion";
 import { CATALOGO_LOGROS } from "./seed-logros";
 import { DEMO_PASSWORD } from "./seed-credenciales";
 import { generarCodigoInvitacion, generarCodigoRef } from "../src/lib/codes";
@@ -438,9 +439,7 @@ async function main() {
           escuelaId: escuela.id,
           jugadorId: jug.id,
           evaluacionId: ev.id,
-          rit: r.rit, tir: r.tir, pas: r.pas, reg: r.reg, def: r.def, fis: r.fis,
-          men: r.men, ovr: r.ovr, nivel: r.nivel,
-          bonusAplicado: r.bonusAplicado, versionFormula: r.versionFormula,
+          ...columnasStats(r),
           createdAt: fecha,
         },
       });

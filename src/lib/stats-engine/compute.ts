@@ -1,4 +1,9 @@
-import type { MedidasEvaluacion, OpcionesComputo, ResultadoStats } from "./types";
+import type {
+  BonusSumado,
+  MedidasEvaluacion,
+  OpcionesComputo,
+  ResultadoStats,
+} from "./types";
 import { VERSION_FORMULA } from "./types";
 import { RANGOS_POR_GRUPO } from "./ranges";
 import { normalizaFisica, normalizaNota, TECHO, PISO_TECNICA } from "./normalize";
@@ -7,7 +12,7 @@ import {
   PESOS_POSICION,
   type MedidasNormalizadas,
 } from "./weights";
-import { nivelPorOvr } from "./levels";
+import { nivelPorOvr, UMBRALES_DEFECTO } from "./levels";
 import type { StatCarta, Posicion } from "@/types";
 
 export const PESO_MEN_DEFECTO = 0.1;
@@ -68,6 +73,7 @@ export function computeStats(
   if (!rangos) throw new Error("computeStats: falta `rangos` o `grupoEdad`.");
   const pesoMen = opts.pesoMenEnOvr ?? PESO_MEN_DEFECTO;
   const tope = opts.topeBonus ?? TOPE_BONUS_DEFECTO;
+  const umbrales = opts.umbrales ?? UMBRALES_DEFECTO;
 
   // 1) Normalización
   const norm: MedidasNormalizadas = {
@@ -104,18 +110,25 @@ export function computeStats(
 
   // 4) Bonus de logros (tope acumulado). Se aplica antes del OVR.
   let bonusAplicado = 0;
+  const bonusDetalle: BonusSumado[] = [];
   for (const b of opts.bonus ?? []) {
     if (bonusAplicado >= tope) break;
     const disponible = tope - bonusAplicado;
     const aplicar = Math.min(b.valor, disponible);
     if (aplicar <= 0) continue;
+    let sumado: number;
     if (b.stat === "MEN") {
+      const antes = men;
       men = clamp(men + aplicar, PISO_TECNICA, TECHO);
+      sumado = men - antes;
     } else {
       const k = b.stat.toLowerCase() as Lowercase<StatCarta>;
-      stats[k] = clamp(stats[k] + aplicar, PISO_TECNICA, TECHO);
+      const antes = stats[k];
+      stats[k] = clamp(antes + aplicar, PISO_TECNICA, TECHO);
+      sumado = stats[k] - antes;
     }
     bonusAplicado += aplicar;
+    bonusDetalle.push({ ...b, valor: aplicar, sumado });
   }
 
   // 5) OVR = (1 - pesoMen) × (suma ponderada por posición) + pesoMen × MEN
@@ -133,8 +146,16 @@ export function computeStats(
     ...stats,
     men,
     ovr,
-    nivel: nivelPorOvr(ovr, opts.umbrales),
+    nivel: nivelPorOvr(ovr, umbrales),
     bonusAplicado,
+    bonusDetalle,
     versionFormula: VERSION_FORMULA,
+    reglas: {
+      posicion: opts.posicion,
+      rangos,
+      pesoMenEnOvr: pesoMen,
+      topeBonus: tope,
+      umbrales,
+    },
   };
 }

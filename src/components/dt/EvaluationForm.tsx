@@ -24,6 +24,7 @@ import type { ActionResult } from "@/lib/action-result";
 import type { EvaluacionInput } from "@/lib/validators/evaluacion";
 import { cn } from "@/lib/cn";
 import { textosEvaluacion } from "@/lib/evaluacion-textos";
+import { textoBonus } from "@/lib/reglas-evaluacion";
 import type { ResultadoStats } from "@/lib/stats-engine";
 import type { PlayerCardData, Posicion, Genero } from "@/types";
 
@@ -159,6 +160,7 @@ export function EvaluationForm({
       // la jugadora vería un avatar masculino.
       genero: jugador.genero,
     };
+    const bonus = textoBonus(resultado.bonusDetalle, resultado.bonusAplicado);
     return (
       <div className="flex flex-col items-center gap-6 text-center">
         <h2 className="text-2xl font-black italic uppercase">
@@ -167,11 +169,7 @@ export function EvaluationForm({
         <div className="perspective-[1000px]">
           <PlayerCard data={card} size="hero" interactive />
         </div>
-        {resultado.bonusAplicado > 0 && (
-          <p className="text-sm text-pitch">
-            Incluye +{resultado.bonusAplicado} por logros.
-          </p>
-        )}
+        {bonus && <p className="text-sm text-pitch">Incluye {bonus} por logros.</p>}
         <div className="flex gap-3">
           <Link href={`/dt/jugadores/${jugador.id}`}>
             <Button>Ver ficha del jugador</Button>

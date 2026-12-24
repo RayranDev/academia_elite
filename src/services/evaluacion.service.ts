@@ -112,7 +112,7 @@ export async function evaluarJugadorCore(
     const stat = lj.logro.statBonus;
     if (!stat || valor <= 0) continue;
     const aplicar = Math.min(valor, tope - acumulado);
-    bonus.push({ stat: stat as BonusLogro["stat"], valor: aplicar });
+    bonus.push({ stat: stat as BonusLogro["stat"], valor: aplicar, logro: lj.logro.nombre });
     consumidos.push(lj.id);
     acumulado += aplicar;
   }

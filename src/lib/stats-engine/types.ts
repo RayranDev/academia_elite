@@ -44,6 +44,22 @@ export type StatsBase = Record<Lowercase<StatCarta>, number>;
 export interface BonusLogro {
   stat: StatCarta | "MEN";
   valor: number;
+  /** Nombre del logro que lo dio, para poder explicarlo después. */
+  logro?: string;
+}
+
+/** Bonus ya aplicado: `valor` es lo que se gastó y `sumado`, lo que subió el stat. */
+export interface BonusSumado extends BonusLogro {
+  sumado: number;
+}
+
+/** Reglas con que se calculó una carta, con los valores por defecto ya resueltos. */
+export interface ReglasAplicadas {
+  posicion: Posicion;
+  rangos: RangosFisicos;
+  pesoMenEnOvr: number;
+  topeBonus: number;
+  umbrales: UmbralesNivel;
 }
 
 export interface ResultadoStats {
@@ -57,7 +73,9 @@ export interface ResultadoStats {
   ovr: number;
   nivel: Nivel;
   bonusAplicado: number;
+  bonusDetalle: BonusSumado[];
   versionFormula: string;
+  reglas: ReglasAplicadas;
 }
 
 export interface OpcionesComputo {

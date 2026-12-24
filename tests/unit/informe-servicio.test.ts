@@ -125,6 +125,38 @@ describe("contenido del informe", () => {
     expect(informe.fisicas[0]).toMatchObject({ antes: 5.4, ahora: 5.1, mejoro: true });
   });
 
+  it("dice qué sumaron los logros y avisa si las dos cartas usaron otras reglas", async () => {
+    const tabla = (max: number) => ({ min: 4, max, inverso: true });
+    const reglas = (max: number) => ({
+      posicion: "MED",
+      rangos: {
+        sprint30mSeg: tabla(max),
+        saltoVerticalCm: tabla(max),
+        agilidadIllinoisSeg: tabla(max),
+        resistenciaYoyoNivel: tabla(max),
+      },
+      pesoMenEnOvr: 0.1,
+      topeBonus: 3,
+      umbrales: { plata: 65, oro: 75, heroe: 85 },
+    });
+    const con = (e: ReturnType<typeof evaluacion>, extra: object) => ({
+      ...e,
+      statsCalculados: { ...e.statsCalculados, versionFormula: "v1.1", bonusAplicado: 0, ...extra },
+    });
+    listarEvaluaciones.mockResolvedValue([
+      con(evaluacion("2026-03-10T15:00:00Z", 5.4, 60), { reglas: reglas(7), bonusDetalle: [] }),
+      con(evaluacion("2026-09-10T15:00:00Z", 5.1, 66), {
+        reglas: reglas(6),
+        bonusAplicado: 2,
+        bonusDetalle: [{ stat: "PAS", valor: 2, sumado: 2, logro: "Goleador" }],
+      }),
+    ]);
+    const informe = await obtenerInforme(familia, "j1", rango);
+    expect(informe.cartaInicio?.bonus).toBeNull();
+    expect(informe.cartaFin?.bonus).toBe("+2 en PAS");
+    expect(informe.cambiosDeReglas).toEqual(["la tabla de las pruebas físicas"]);
+  });
+
   it("nunca incluye las notas internas de la evaluación", async () => {
     const informe = await obtenerInforme(familia, "j1", rango);
     expect(JSON.stringify(informe)).not.toContain("Nota interna");

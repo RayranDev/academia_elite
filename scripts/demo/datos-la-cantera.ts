@@ -15,6 +15,7 @@ import {
   RANGOS_POR_GRUPO,
   type MedidasEvaluacion,
 } from "@/lib/stats-engine";
+import { columnasStats } from "@/lib/reglas-evaluacion";
 import { diaEscuelaDe } from "@/lib/fecha-calendario";
 import { periodoDe } from "@/lib/cobranza";
 import { CONCEPTOS_SISTEMA } from "@/lib/validators/concepto-cobro";
@@ -243,17 +244,7 @@ export function construirDemo(ahora: Date) {
       escuelaId: ESCUELA_ID,
       jugadorId: p.id,
       evaluacionId: e.id,
-      rit: r.rit,
-      tir: r.tir,
-      pas: r.pas,
-      reg: r.reg,
-      def: r.def,
-      fis: r.fis,
-      men: r.men,
-      ovr: r.ovr,
-      nivel: r.nivel,
-      bonusAplicado: r.bonusAplicado,
-      versionFormula: r.versionFormula,
+      ...columnasStats(r),
       createdAt: e.fecha,
     };
   });

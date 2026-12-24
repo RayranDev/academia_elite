@@ -48,5 +48,7 @@ export type {
   ResultadoStats,
   GrupoEdad,
   BonusLogro,
+  BonusSumado,
+  ReglasAplicadas,
   RangosFisicos,
 } from "./types";

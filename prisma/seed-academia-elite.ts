@@ -8,6 +8,7 @@ import {
   filaDesdeRangos,
   type MedidasEvaluacion,
 } from "@/lib/stats-engine";
+import { columnasStats } from "@/lib/reglas-evaluacion";
 import { generarCodigoInvitacion, generarCodigoRef } from "../src/lib/codes";
 import { TERMINOS_VERSION } from "../src/lib/legal";
 import { MEDIOS_PAGO } from "@/lib/validators/membresia";
@@ -278,9 +279,7 @@ export async function crearAcademiaElite(
           escuelaId: escuela.id,
           jugadorId: id,
           evaluacionId: ev.id,
-          rit: r.rit, tir: r.tir, pas: r.pas, reg: r.reg, def: r.def, fis: r.fis,
-          men: r.men, ovr: r.ovr, nivel: r.nivel,
-          bonusAplicado: r.bonusAplicado, versionFormula: r.versionFormula,
+          ...columnasStats(r),
           createdAt: fecha,
         },
       });

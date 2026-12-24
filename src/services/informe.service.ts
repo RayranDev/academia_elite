@@ -28,6 +28,7 @@ import {
   rangoPedido,
   type Comparacion,
 } from "@/lib/informe-progreso";
+import { cambiosDeReglas, leerBonus, textoBonus } from "@/lib/reglas-evaluacion";
 import { LIMITES_MEDIDAS } from "@/lib/limites-medidas";
 import { INVERSO_PRUEBA, PRUEBAS_FISICAS } from "@/lib/stats-engine/ranges";
 import type { PieHabil, PlayerCardData } from "@/types";
@@ -36,6 +37,8 @@ export interface CartaInformeDTO {
   /** Día de la escuela en que se evaluó. */
   dia: string;
   card: PlayerCardData;
+  /** Lo que sumaron los logros ("+2 en PAS"); null si la carta es solo lo medido. */
+  bonus: string | null;
 }
 
 export interface InformeDTO {
@@ -56,6 +59,8 @@ export interface InformeDTO {
   /** No hubo evaluación dentro del período: se muestra la última anterior. */
   sinEvaluacionNueva: boolean;
   carta: Comparacion[];
+  /** Qué cambió en el cálculo entre las dos cartas; vacío si se comparan bien. */
+  cambiosDeReglas: string[];
   /** La media en cada evaluación hasta el cierre del período (máximo 8). */
   evolucion: { dia: string; ovr: number }[];
   fisicas: (Comparacion & { unidad: string; serie: number[]; menorEsMejor: boolean })[];
@@ -165,6 +170,10 @@ export async function obtenerInforme(
     e && {
       dia: e.dia,
       card: aPlayerCardData(jugador, e.statsCalculados!, fotoCartaUrl(jugador), escudo),
+      bonus: textoBonus(
+        leerBonus(e.statsCalculados!.bonusDetalle),
+        e.statsCalculados!.bonusAplicado,
+      ),
     };
 
   const entrenos = asistencias.filter((a) => a.evento.tipo === "ENTRENAMIENTO");
@@ -209,6 +218,8 @@ export async function obtenerInforme(
           ),
         )
       : [],
+    cambiosDeReglas:
+      antes && ahora ? cambiosDeReglas(antes.statsCalculados!, ahora.statsCalculados!) : [],
     evolucion: historia.map((e) => ({ dia: e.dia, ovr: e.statsCalculados!.ovr })),
     fisicas: ahora
       ? PRUEBAS_FISICAS.map((p) => ({

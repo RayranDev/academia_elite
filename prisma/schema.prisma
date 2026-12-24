@@ -409,6 +409,10 @@ model StatsCalculados {
   nivel          String // enum: BRONCE | PLATA | ORO | HEROE
   bonusAplicado  Int        @default(0) // suma de bonus incluida en esta carta
   versionFormula String     @default("v1.1")
+  // Con qué reglas se calculó y qué bonus incluye, uno por uno. Se escriben y se
+  // leen con `src/lib/reglas-evaluacion.ts`. Null = evaluación anterior al registro.
+  reglas         Json?
+  bonusDetalle   Json?
   createdAt      DateTime   @default(now())
 
   @@index([escuelaId, jugadorId])

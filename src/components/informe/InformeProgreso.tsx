@@ -4,6 +4,7 @@ import { Barra, CurvaMedia, FichaPrueba, Puntos, Radar } from "@/components/info
 import { diaAFormatoLatino } from "@/lib/fecha-calendario";
 import { mayoresSubas } from "@/lib/informe-graficos";
 import { textoCambio } from "@/lib/informe-progreso";
+import { enumerar } from "@/lib/reglas-evaluacion";
 import { cn } from "@/lib/cn";
 import { ETIQUETA_PIE_HABIL } from "@/types";
 import type { CartaInformeDTO, InformeDTO } from "@/services/informe.service";
@@ -31,7 +32,9 @@ export function InformeProgreso({ informe }: { informe: InformeDTO }) {
   const hayComparacion = !!cartaInicio;
   const media = informe.carta.find((f) => f.etiqueta === "OVR");
   const stats = informe.carta.filter((f) => f.etiqueta !== "OVR");
-  const subas = mayoresSubas(stats);
+  // Con otras reglas, un punto de más puede no ser una mejora: no se festeja.
+  const comparable = informe.cambiosDeReglas.length === 0;
+  const subas = comparable ? mayoresSubas(stats) : [];
   const entrenos = asistencia.entrenamientos;
   const conAsistencia = entrenos.total + asistencia.partidos.total > 0;
 
@@ -62,7 +65,10 @@ export function InformeProgreso({ informe }: { informe: InformeDTO }) {
           <div className="sm:text-right print:text-right">
             <p className="text-xs font-bold uppercase text-muted">Media</p>
             <p className="text-6xl font-black leading-none">{media.ahora}</p>
-            {media.antes !== null && (
+            {media.antes !== null && !comparable && (
+              <p className="text-sm font-semibold text-muted">Antes: {media.antes}</p>
+            )}
+            {media.antes !== null && comparable && (
               <p className={cn("text-sm font-semibold", media.mejoro ? "text-pitch" : "text-muted")}>
                 {media.cambio === 0
                   ? "Igual que antes"
@@ -102,6 +108,13 @@ export function InformeProgreso({ informe }: { informe: InformeDTO }) {
                 </p>
               )}
               <Radar filas={stats} />
+              {!comparable && (
+                <p className="mt-3 text-sm text-muted">
+                  Entre estas dos evaluaciones cambió {enumerar(informe.cambiosDeReglas)}, así que
+                  los puntos no se comparan uno a uno. Para ver el progreso, conviene mirar las
+                  pruebas físicas y las notas.
+                </p>
+              )}
             </Card>
           </div>
 
@@ -258,6 +271,7 @@ function Carta({ titulo, carta }: { titulo: string; carta: CartaInformeDTO }) {
       <figcaption className="text-center text-xs text-muted">
         <span className="font-bold uppercase">{titulo}</span> ·{" "}
         {diaAFormatoLatino(carta.dia)}
+        {carta.bonus && <span className="block">Incluye {carta.bonus} por logros</span>}
       </figcaption>
     </figure>
   );

@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { columnasStats } from "@/lib/reglas-evaluacion";
 import type { MedidasEvaluacion, ResultadoStats } from "@/lib/stats-engine";
 
 // Repositorio de evaluaciones (Capa 4). Las evaluaciones son INMUTABLES.
@@ -19,6 +20,7 @@ export function bonusPendientes(escuelaId: string, jugadorId: string) {
     include: {
       logro: {
         select: {
+          nombre: true,
           statBonus: true,
           valorBonus: true,
           activo: true,
@@ -75,17 +77,7 @@ export function crearEvaluacionConStats(
         escuelaId,
         jugadorId,
         evaluacionId: evaluacion.id,
-        rit: stats.rit,
-        tir: stats.tir,
-        pas: stats.pas,
-        reg: stats.reg,
-        def: stats.def,
-        fis: stats.fis,
-        men: stats.men,
-        ovr: stats.ovr,
-        nivel: stats.nivel,
-        bonusAplicado: stats.bonusAplicado,
-        versionFormula: stats.versionFormula,
+        ...columnasStats(stats),
         createdAt: fecha,
       },
     });
