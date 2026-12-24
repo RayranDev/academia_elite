@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { CalendarCheck, CheckCircle2 } from "lucide-react";
 import { requireAuthContext } from "@/lib/auth/session";
-import { eventosDeHoyDt, obtenerProximoEventoDt } from "@/services/evento.service";
+import { obtenerEventosDeHoyDt, obtenerProximoEventoDt } from "@/services/evento.service";
 import {
   listarPlantillaDt,
   listarSolicitudesDt,
@@ -35,7 +35,7 @@ function diaLegible(): string {
 export default async function DtHoyPage() {
   const ctx = await requireAuthContext();
   const [eventos, proximo, plantilla, solicitudes] = await Promise.all([
-    eventosDeHoyDt(ctx),
+    obtenerEventosDeHoyDt(ctx),
     obtenerProximoEventoDt(ctx),
     listarPlantillaDt(ctx),
     listarSolicitudesDt(ctx),

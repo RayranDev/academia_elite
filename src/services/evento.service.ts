@@ -91,7 +91,7 @@ export interface EventoCalendarioDTO {
   cancelado: boolean;
 }
 
-async function userIdsDePadres(jugadorIds: string[]): Promise<string[]> {
+async function idsUsuariosDePadres(jugadorIds: string[]): Promise<string[]> {
   return (await padresDeJugadores(jugadorIds)).flatMap(cuentasDelJugador);
 }
 
@@ -192,7 +192,7 @@ export async function crearEventoDt(
   }
 
   if (convocados.length > 0) {
-    const padres = await userIdsDePadres(convocados);
+    const padres = await idsUsuariosDePadres(convocados);
     await notificar(padres, {
       tipo: "CONVOCATORIA",
       titulo: "Nueva convocatoria",
@@ -264,7 +264,7 @@ export interface EventoHoyDTO {
  * servidor (UTC) `setHours(0,0,0,0)` corría el rango cinco horas y los
  * entrenamientos de la tarde-noche desaparecían del home.
  */
-export async function eventosDeHoyDt(ctx: AuthContext): Promise<EventoHoyDTO[]> {
+export async function obtenerEventosDeHoyDt(ctx: AuthContext): Promise<EventoHoyDTO[]> {
   const { escuelaId, categoriaIds } = await categoriasDelDt(ctx);
   const { desde, hasta } = rangoDelDiaEscuela();
 
@@ -752,7 +752,7 @@ export async function publicarResultadoYNotificar(
   });
 
   const jugadorIds = evento.convocados.map((c) => c.jugadorId);
-  const padres = await userIdsDePadres(jugadorIds);
+  const padres = await idsUsuariosDePadres(jugadorIds);
   await notificar(padres, {
     tipo: "SISTEMA",
     titulo: "Resultado del partido",
@@ -962,7 +962,7 @@ export async function cancelarEventoDt(
   }
   const { count } = await cancelarEvento(escuelaId, eventoId);
   if (count === 0) throw new ValidationError(MENSAJE_CANCELACION_CON_DATOS);
-  const padres = await userIdsDePadres(e.convocados.map((c) => c.jugadorId));
+  const padres = await idsUsuariosDePadres(e.convocados.map((c) => c.jugadorId));
   if (padres.length > 0) {
     await notificar(padres, {
       tipo: "SISTEMA",
@@ -1111,7 +1111,7 @@ export interface ResumenPartidosDTO {
  * Interna entre servicios: no comprueba permisos. Quien la llama ya aplicó los
  * guards y pasa la escuela de su sesión; no exponerla en una action.
  */
-export async function resumenPartidosJugador(
+export async function obtenerResumenPartidosJugador(
   escuelaId: string,
   jugadorId: string,
 ): Promise<ResumenPartidosDTO> {
@@ -1149,7 +1149,7 @@ export interface ProximoEventoDTO {
  * Interna entre servicios: no comprueba permisos. Quien la llama ya aplicó los
  * guards y pasa la escuela de su sesión; no exponerla en una action.
  */
-export async function proximosEventosJugador(
+export async function listarProximosEventosJugador(
   escuelaId: string,
   categoriaId: string,
   jugadorId: string,
@@ -1184,7 +1184,7 @@ export interface UltimoPartidoDTO {
  * Interna entre servicios: no comprueba permisos. Quien la llama ya aplicó los
  * guards y pasa la escuela de su sesión; no exponerla en una action.
  */
-export async function ultimoPartidoJugador(
+export async function obtenerUltimoPartidoJugador(
   escuelaId: string,
   categoriaId: string,
 ): Promise<UltimoPartidoDTO | null> {

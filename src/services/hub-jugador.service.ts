@@ -12,9 +12,9 @@ import { obtenerEscuela } from "@/repositories/escuela.repository";
 import { obtenerParametroGlobal } from "@/repositories/parametro.repository";
 import { contarAsistenciasJugador } from "@/repositories/evento.repository";
 import {
-  proximosEventosJugador,
-  ultimoPartidoJugador,
-  resumenPartidosJugador,
+  listarProximosEventosJugador,
+  obtenerUltimoPartidoJugador,
+  obtenerResumenPartidosJugador,
   type ProximoEventoDTO,
   type UltimoPartidoDTO,
   type ResumenPartidosDTO,
@@ -140,9 +140,9 @@ export async function obtenerHub(
       obtenerJugadorHub(elegido.escuelaId, elegido.id),
       listarEvaluacionesJugador(elegido.escuelaId, elegido.id),
       listarInsignias(elegido.escuelaId),
-      proximosEventosJugador(elegido.escuelaId, elegido.categoriaId, elegido.id),
-      ultimoPartidoJugador(elegido.escuelaId, elegido.categoriaId),
-      resumenPartidosJugador(elegido.escuelaId, elegido.id),
+      listarProximosEventosJugador(elegido.escuelaId, elegido.categoriaId, elegido.id),
+      obtenerUltimoPartidoJugador(elegido.escuelaId, elegido.categoriaId),
+      obtenerResumenPartidosJugador(elegido.escuelaId, elegido.id),
       noticiasDeJugador(elegido.escuelaId, elegido.categoriaId),
       obtenerEscuela(elegido.escuelaId),
       obtenerParametroGlobal("PESO_MEN_EN_OVR"),
