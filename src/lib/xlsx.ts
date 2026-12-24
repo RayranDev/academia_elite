@@ -1,4 +1,5 @@
 import ExcelJS from "exceljs";
+import { ValidationError } from "@/lib/errors";
 
 /**
  * Lectura/escritura de Excel (.xlsx) con exceljs, en servidor. Se usa para la
@@ -35,15 +36,41 @@ export function protegerCelda(valor: string): string {
   return /^[=+\-@\t\r]/.test(valor) ? `'${valor}` : valor;
 }
 
+/** Tope del contenido ya descomprimido; una importación real no llega a 1 MB. */
+const MAX_DESCOMPRIMIDO = 30 * 1024 * 1024;
+/** Ninguna plantilla se acerca; Excel admite 16.384 y se leerían en cada fila. */
+const MAX_COLUMNAS = 100;
+
+/**
+ * Suma lo que el índice del .zip declara que ocupa cada archivo descomprimido
+ * (un .xlsx es un .zip). Sirve para rechazar un archivo chico que se expande a
+ * cientos de MB antes de abrirlo. Sin índice devuelve 0: exceljs dirá que está roto.
+ */
+export function tamanoDescomprimido(zip: Buffer): number {
+  const fin = zip.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
+  if (fin < 0 || fin + 20 > zip.length) return 0;
+  let pos = zip.readUInt32LE(fin + 16);
+  let total = 0;
+  while (pos + 46 <= zip.length && zip.readUInt32LE(pos) === 0x02014b50) {
+    total += zip.readUInt32LE(pos + 24);
+    pos +=
+      46 + zip.readUInt16LE(pos + 28) + zip.readUInt16LE(pos + 30) + zip.readUInt16LE(pos + 32);
+  }
+  return total;
+}
+
 /** Lee la primera hoja de un .xlsx como matriz de filas/columnas (texto). */
 export async function parseXlsx(buffer: Buffer): Promise<string[][]> {
+  if (tamanoDescomprimido(buffer) > MAX_DESCOMPRIMIDO) {
+    throw new ValidationError("El archivo es demasiado grande. Usa la plantilla y vuelve a intentar.");
+  }
   const wb = new ExcelJS.Workbook();
   // exceljs tipa su propio Buffer; el Buffer de Node encaja en runtime.
   await wb.xlsx.load(buffer as unknown as Parameters<typeof wb.xlsx.load>[0]);
   const ws = wb.worksheets[0];
   if (!ws) return [];
 
-  const colCount = Math.max(ws.columnCount, 1);
+  const colCount = Math.min(Math.max(ws.columnCount, 1), MAX_COLUMNAS);
   const filas: string[][] = [];
   ws.eachRow({ includeEmpty: false }, (row) => {
     const cols: string[] = [];

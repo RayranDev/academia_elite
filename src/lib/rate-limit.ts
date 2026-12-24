@@ -42,6 +42,12 @@ const redis =
     ? Redis.fromEnv()
     : null;
 
+// No se corta el arranque: sin Redis el sitio funciona, pero cada instancia
+// cuenta por su lado y los topes dejan de ser reales. Que quede dicho en el log.
+if (!redis && process.env.VERCEL_ENV === "production") {
+  console.error("[rate-limit] falta Upstash: los límites de intentos no se comparten.");
+}
+
 // Upstash fija limit+ventana por instancia de Ratelimit: memoizamos una por
 // par (limit, windowMs). Los pares distintos no comparten contadores.
 const limiters = new Map<string, Ratelimit>();

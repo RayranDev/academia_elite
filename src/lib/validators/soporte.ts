@@ -6,7 +6,6 @@ import { textoSeguro } from "@/lib/validators/sanitizar";
 export const iniciarSoporteSchema = z.object({
   escuelaId: z.string().min(1, "Falta la escuela."),
   motivo: textoSeguro({ min: 1, max: 500, error: "El soporte requiere un motivo." }),
-  soloLectura: z.boolean(),
 });
 export type IniciarSoporteInput = z.infer<typeof iniciarSoporteSchema>;
 

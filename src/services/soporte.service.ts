@@ -9,6 +9,7 @@ import {
   habilitarEscritura,
 } from "@/repositories/soporte.repository";
 import { obtenerEscuela } from "@/repositories/escuela.repository";
+import { venceSoporte } from "@/lib/soporte";
 import { registrarAuditoria } from "@/services/audit.service";
 
 // Modo soporte (ROL-SUPER-ADMIN.md M2): puerta explícita, temporal y auditada por
@@ -20,6 +21,8 @@ export interface SoporteSesionDTO {
   escuelaNombre: string;
   motivo: string;
   soloLectura: boolean;
+  /** Instante en que se corta sola. */
+  venceEn: string;
 }
 
 /** Sesión de soporte activa del SA (con nombre de escuela), para el banner. */
@@ -36,16 +39,18 @@ export async function obtenerSesionSoporteActual(
     escuelaNombre: escuela?.nombre ?? "Escuela",
     motivo: sesion.motivo,
     soloLectura: sesion.soloLectura,
+    venceEn: venceSoporte(sesion.iniciadaEn).toISOString(),
   };
 }
 
 /**
  * Inicia una sesión de soporte sobre una escuela. Cierra cualquier sesión previa
- * del mismo SA (solo una activa a la vez) y la deja registrada en AuditLog.
+ * del mismo SA (solo una activa a la vez) y la deja registrada en AuditLog. Nace
+ * en solo-lectura: escribir pasa siempre por `habilitarEscrituraSoporte`.
  */
 export async function iniciarSoporte(
   ctx: AuthContext,
-  input: { escuelaId: string; motivo: string; soloLectura: boolean },
+  input: { escuelaId: string; motivo: string },
 ): Promise<void> {
   requirePermiso(ctx, "SOPORTE_TENANT");
   const motivo = input.motivo.trim();
@@ -58,7 +63,6 @@ export async function iniciarSoporte(
     superAdminId: ctx.userId,
     escuelaId: input.escuelaId,
     motivo,
-    soloLectura: input.soloLectura,
   });
   await registrarAuditoria(ctx, {
     accion: "INICIAR_SOPORTE",

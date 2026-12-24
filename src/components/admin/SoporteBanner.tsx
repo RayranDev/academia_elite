@@ -7,7 +7,9 @@ import {
   habilitarEscrituraSoporteAction,
 } from "@/actions/soporte.actions";
 import { Button } from "@/components/ui/Button";
+import { FechaLocal } from "@/components/ui/FechaLocal";
 import { Modal } from "@/components/ui/Modal";
+import { MINUTOS_SOPORTE } from "@/lib/soporte";
 import type { ActionResult } from "@/lib/action-result";
 import type { SoporteSesionDTO } from "@/services/soporte.service";
 
@@ -35,7 +37,36 @@ export function SoporteBanner({ sesion }: { sesion: SoporteSesionDTO | null }) {
     }
   }, [finState, habState, router]);
 
-  if (!sesion) return null;
+  // Al vencer, el servidor ya no la acepta: se recarga para que la pantalla lo diga.
+  const [vencida, setVencida] = useState<SoporteSesionDTO | null>(null);
+  useEffect(() => {
+    if (!sesion) return;
+    const espera = Math.max(0, new Date(sesion.venceEn).getTime() - Date.now()) + 1000;
+    const reloj = setTimeout(() => {
+      setHabOpen(false);
+      setVencida(sesion);
+      router.refresh();
+    }, espera);
+    return () => clearTimeout(reloj);
+  }, [sesion, router]);
+
+  if (!sesion) {
+    if (!vencida) return null;
+    return (
+      <div
+        role="status"
+        className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border-2 border-alerta bg-alerta/15 px-4 py-2 text-sm"
+      >
+        <span>
+          La sesión de soporte de <b>{vencida.escuelaNombre}</b> se cerró a los {MINUTOS_SOPORTE}{" "}
+          minutos. Si todavía la necesitas, abre otra desde la ficha de la escuela.
+        </span>
+        <Button size="sm" variant="ghost" onClick={() => setVencida(null)}>
+          Entendido
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <div className="sticky top-0 z-40 mb-4 rounded-lg border-2 border-alerta bg-alerta/15 px-4 py-2 text-sm">
@@ -47,7 +78,7 @@ export function SoporteBanner({ sesion }: { sesion: SoporteSesionDTO | null }) {
           <span className="font-semibold">Escuela {sesion.escuelaNombre}</span>
           <span className="text-muted">
             · {sesion.soloLectura ? "solo lectura" : "escritura habilitada"} ·{" "}
-            {sesion.motivo}
+            {sesion.motivo} · se cierra a las <FechaLocal iso={sesion.venceEn} formato="HH:mm" />
           </span>
         </div>
         <div className="flex items-center gap-2">

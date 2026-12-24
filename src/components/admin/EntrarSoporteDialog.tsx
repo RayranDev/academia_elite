@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { iniciarSoporteAction } from "@/actions/soporte.actions";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
+import { MINUTOS_SOPORTE } from "@/lib/soporte";
 import type { ActionResult } from "@/lib/action-result";
 
 const campo =
@@ -48,7 +49,7 @@ export function EntrarSoporteDialog({
           <input type="hidden" name="escuelaId" value={escuelaId} />
           <p className="text-sm text-muted">
             Abres una sesión de soporte sobre esta escuela. Queda registrada en la
-            auditoría. Por defecto es solo lectura.
+            auditoría, empieza en solo lectura y se cierra sola a los {MINUTOS_SOPORTE} minutos.
           </p>
           <input
             name="motivo"
@@ -56,15 +57,6 @@ export function EntrarSoporteDialog({
             placeholder="Motivo (ej: ticket #42)"
             className={campo}
           />
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              name="soloLectura"
-              defaultChecked
-              className="accent-[color:var(--brand)]"
-            />
-            Solo lectura
-          </label>
           {state && !state.ok && (
             <p className="text-sm text-alerta">{state.error}</p>
           )}

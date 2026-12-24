@@ -1,8 +1,32 @@
 import sharp from "sharp";
+import { ValidationError } from "@/lib/errors";
 
 // Alineado con serverActions.bodySizeLimit (4mb) y el tope duro de Vercel (4.5 MB).
 export const MAX_FOTO_BYTES = 4 * 1024 * 1024; // 4 MB
 const MAX_LADO = 800;
+
+/**
+ * Tope de píxeles al abrir una imagen. Un archivo de pocos KB puede declarar
+ * medidas enormes y agotar la memoria al descomprimirse; el tope propio de sharp
+ * (268 millones) es demasiado para una función serverless. 50 millones cubre las
+ * cámaras de celular habituales.
+ */
+export const MAX_PIXELES = 50_000_000;
+
+/** Abre, transforma y devuelve la imagen; si no se puede, lo dice sin tecnicismos. */
+async function procesar(
+  buf: Buffer,
+  pasos: (imagen: ReturnType<typeof sharp>) => ReturnType<typeof sharp>,
+): Promise<Buffer> {
+  try {
+    return await pasos(sharp(buf, { limitInputPixels: MAX_PIXELES })).toBuffer();
+  } catch (e) {
+    console.error("[imagen] no se pudo procesar:", e instanceof Error ? e.message : e);
+    throw new ValidationError(
+      "No se pudo leer la imagen: está dañada o es demasiado grande. Prueba con otra.",
+    );
+  }
+}
 
 /**
  * Valida el tipo real por *magic bytes* (no por extensión ni Content-Type).
@@ -37,11 +61,12 @@ export function detectarTipoImagen(
  * cualquier payload incrustado). Devuelve el buffer WebP listo para guardar.
  */
 export async function procesarFoto(buf: Buffer): Promise<Buffer> {
-  return sharp(buf)
-    .rotate() // respeta orientación EXIF antes de descartar metadatos
-    .resize(MAX_LADO, MAX_LADO, { fit: "inside", withoutEnlargement: true })
-    .webp({ quality: 80 })
-    .toBuffer();
+  return procesar(buf, (imagen) =>
+    imagen
+      .rotate() // respeta orientación EXIF antes de descartar metadatos
+      .resize(MAX_LADO, MAX_LADO, { fit: "inside", withoutEnlargement: true })
+      .webp({ quality: 80 }),
+  );
 }
 
 export const MAX_COMPROBANTE_BYTES = 4 * 1024 * 1024; // 4 MB
@@ -55,14 +80,15 @@ const MAX_LADO_COMPROBANTE = 1600;
  * verificar contra el banco.
  */
 export async function procesarComprobante(buf: Buffer): Promise<Buffer> {
-  return sharp(buf)
-    .rotate()
-    .resize(MAX_LADO_COMPROBANTE, MAX_LADO_COMPROBANTE, {
-      fit: "inside",
-      withoutEnlargement: true,
-    })
-    .webp({ quality: 90 })
-    .toBuffer();
+  return procesar(buf, (imagen) =>
+    imagen
+      .rotate()
+      .resize(MAX_LADO_COMPROBANTE, MAX_LADO_COMPROBANTE, {
+        fit: "inside",
+        withoutEnlargement: true,
+      })
+      .webp({ quality: 90 }),
+  );
 }
 
 export const MAX_ESCUDO_BYTES = 1 * 1024 * 1024; // 1 MB
@@ -72,8 +98,9 @@ export const MAX_ESCUDO_BYTES = 1 * 1024 * 1024; // 1 MB
  * transparencia**. Sin metadatos. Dimensiones acotadas para no romper la UI.
  */
 export async function procesarEscudo(buf: Buffer): Promise<Buffer> {
-  return sharp(buf)
-    .resize(256, 256, { fit: "inside", withoutEnlargement: true })
-    .png({ compressionLevel: 9 })
-    .toBuffer();
+  return procesar(buf, (imagen) =>
+    imagen
+      .resize(256, 256, { fit: "inside", withoutEnlargement: true })
+      .png({ compressionLevel: 9 }),
+  );
 }

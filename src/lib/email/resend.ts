@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import { correoEnConsola } from "@/lib/email/salida-consola";
 
 /**
  * Cliente de correo de bajo nivel (Capa lib). No tiene lógica de dominio: solo
@@ -7,7 +8,8 @@ import { Resend } from "resend";
  *
  * Modo dev/prueba:
  * - Sin `RESEND_API_KEY` → NO envía nada; loguea el contenido en consola para
- *   poder copiar links/códigos y completar el flujo localmente.
+ *   poder copiar links/códigos y completar el flujo localmente. En producción no
+ *   se loguea el contenido (ver `salida-consola.ts`): solo que faltó la clave.
  * - Con `EMAIL_DEV_TO` → redirige TODO el correo a esa casilla. Útil porque el
  *   dominio de pruebas de Resend (`onboarding@resend.dev`) solo entrega al correo
  *   dueño de la cuenta.
@@ -32,6 +34,10 @@ export async function enviarEmail(params: EmailParams): Promise<void> {
   const destino = DEV_TO || params.to;
 
   if (!cliente) {
+    if (!correoEnConsola(process.env)) {
+      console.error("[email] correo NO enviado: falta RESEND_API_KEY.");
+      return;
+    }
     console.info(
       `\n[email:dev] (sin RESEND_API_KEY) → ${destino}\n` +
         `  asunto: ${params.subject}\n` +

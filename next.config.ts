@@ -91,7 +91,8 @@ const nextConfig: NextConfig = {
     // request de más de 4.5 MB a nivel plataforma — ofrecer más sería mentir.
     serverActions: {
       bodySizeLimit: "4mb",
-      allowedOrigins: ["*.ngrok-free.dev", "*.ngrok.io"],
+      // Solo en desarrollo: cualquiera puede abrir un túnel en esos dominios.
+      allowedOrigins: isDev ? ["*.ngrok-free.dev", "*.ngrok.io"] : [],
     },
   },
   // La dirección vieja de Vercel servía el mismo sitio y Google lo veía

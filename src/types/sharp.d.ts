@@ -12,6 +12,9 @@ declare module "sharp" {
     png(opts?: { compressionLevel?: number }): SharpInstance;
     toBuffer(): Promise<Buffer>;
   }
-  function sharp(input: Buffer | Uint8Array): SharpInstance;
+  function sharp(
+    input: Buffer | Uint8Array,
+    opts?: { limitInputPixels?: number },
+  ): SharpInstance;
   export default sharp;
 }

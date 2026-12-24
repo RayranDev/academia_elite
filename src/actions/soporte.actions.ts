@@ -26,7 +26,6 @@ export async function iniciarSoporteAction(
     const parsed = iniciarSoporteSchema.safeParse({
       escuelaId: formData.get("escuelaId"),
       motivo: formData.get("motivo"),
-      soloLectura: formData.get("soloLectura") === "on",
     });
     if (!parsed.success) {
       throw new ValidationError(parsed.error.issues[0]?.message ?? "Datos inválidos.");

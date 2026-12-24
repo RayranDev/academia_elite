@@ -220,6 +220,8 @@ async function main() {
     NEXTAUTH_URL: baseUrl,
     // Correo en modo consola: sin clave Resend no se envía nada.
     RESEND_API_KEY: "",
+    // Build de producción en este equipo: los códigos se leen en la consola.
+    EMAIL_EN_CONSOLA: "1",
     EMAIL_DEV_TO: "",
     EMAIL_EQUIPO: "",
     // Rate limit en memoria (el de Upstash es distribuido y persistente).
