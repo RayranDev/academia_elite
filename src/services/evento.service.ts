@@ -196,7 +196,7 @@ export async function crearEventoDt(
     await notificar(padres, {
       tipo: "CONVOCATORIA",
       titulo: "Nueva convocatoria",
-      cuerpo: `Tu hijo/a fue convocado para "${input.titulo}".`,
+      cuerpo: `Tu hijo/a está en la convocatoria de "${input.titulo}".`,
       url: "/jugador/calendario",
       prioridad: "alta",
     });

@@ -3059,6 +3059,16 @@ Cierra el issue #42: hasta ahora los E2E dependían de que alguien los corriera 
   marcar como leído, lo dice en lugar de cerrarse en silencio. Prueba: `25-avisos-largos` (e2e).
 - Queda pendiente que Vercel espere a las pruebas antes de publicar (`PENDIENTES.md`).
 
+## 87. Avisos que sirven para niñas y niños (2026-12-24)
+
+El aviso de convocatoria decía «Julieta fue convocado». El género es opcional en la ficha, así que
+los textos dejan de depender de él:
+
+- Convocatoria nueva o editada: «Julieta está en la convocatoria de …».
+- Solicitud aprobada, en la pantalla del entrenador: «Se aprobó la solicitud de …. Ya está en la
+  plantilla.»
+- Las notificaciones que ya se enviaron conservan el texto anterior.
+
 ---
 
 ## Observaciones abiertas (no bloquean, registradas para no perderlas)

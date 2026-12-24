@@ -79,7 +79,7 @@ test("DT suma y quita convocados, y la familia se entera de cada cambio", async 
     // 3) La familia recibe el aviso, que abre el partido, y confirma.
     await login(pf, "jugador@demo.app", "Demo1234!");
     await pf.getByRole("button", { name: /Notificaciones/ }).click();
-    await pf.getByText(`Lucas fue convocado para "${titulo}"`).click();
+    await pf.getByText(`Lucas está en la convocatoria de "${titulo}"`).click();
     await expect(pf).toHaveURL(/\/jugador\/eventos\//);
     await pf.getByRole("button", { name: "Confirmar asistencia" }).click();
     await expect(pf.getByText("Listo, confirmaste la asistencia.")).toBeVisible();

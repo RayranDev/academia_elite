@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
-import { CheckCircle2, AlertCircle } from "lucide-react";
+import { CheckCircle2 } from "lucide-react";
 import {
   aprobarSolicitudAction,
   rechazarSolicitudAction,
@@ -10,6 +10,7 @@ import {
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { FechaCalendario } from "@/components/ui/FechaCalendario";
+import { MensajeAccion } from "@/components/ui/MensajeAccion";
 import type { SolicitudDTO } from "@/services/jugador.service";
 
 interface Aviso {
@@ -56,7 +57,7 @@ export function SolicitudesLista({ solicitudes }: { solicitudes: SolicitudDTO[] 
             tono: "ok",
             texto:
               accion === "aprobar"
-                ? `${nombre} fue aprobado y ya está activo.`
+                ? `Se aprobó la solicitud de ${nombre}. Ya está en la plantilla.`
                 : `Se rechazó la solicitud de ${nombre}.`,
             evaluarJugadorId: accion === "aprobar" ? s.id : undefined,
           },
@@ -100,7 +101,7 @@ export function SolicitudesLista({ solicitudes }: { solicitudes: SolicitudDTO[] 
           const ocupada = enProceso === s.id;
           const error = erroresFila[s.id];
           return (
-            <Card key={s.id} className="space-y-3">
+            <Card key={s.id}>
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <p className="text-lg font-bold">
@@ -161,12 +162,7 @@ export function SolicitudesLista({ solicitudes }: { solicitudes: SolicitudDTO[] 
                   </div>
                 )}
               </div>
-              {error && (
-                <p role="alert" className="flex items-start gap-1.5 text-sm font-semibold text-alerta">
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-                  <span>{error}</span>
-                </p>
-              )}
+              <MensajeAccion error={error} reservarAltura={false} className="not-empty:mt-3" />
             </Card>
           );
         })

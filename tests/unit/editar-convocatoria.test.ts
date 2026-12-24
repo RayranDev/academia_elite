@@ -224,7 +224,7 @@ describe("avisos", () => {
       expect.objectContaining({
         cuentas: ["f-sol"],
         titulo: "Nueva convocatoria",
-        cuerpo: expect.stringContaining("Sol fue convocado"),
+        cuerpo: expect.stringContaining("Sol está en la convocatoria"),
         url: "/jugador/eventos/ev1",
       }),
       expect.objectContaining({

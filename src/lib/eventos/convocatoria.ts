@@ -49,11 +49,14 @@ export function convocatoriaEditable(
   );
 }
 
-/** Aviso a la familia de quien entra a la convocatoria de un evento ya creado. */
+/**
+ * Aviso a la familia de quien entra a la convocatoria de un evento ya creado. No dice
+ * «convocado»: el género es opcional en la ficha y la frase tiene que servir para todos.
+ */
 export function avisoConvocado(nombre: string, tituloEvento: string) {
   return {
     titulo: "Nueva convocatoria",
-    cuerpo: `${nombre} fue convocado para "${tituloEvento}". Confirma si puede asistir.`,
+    cuerpo: `${nombre} está en la convocatoria de "${tituloEvento}". Confirma si puede asistir.`,
   };
 }
 
