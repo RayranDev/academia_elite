@@ -28,7 +28,7 @@ acceso ambiental que se cerraron el 2026-07-31:
 | `requireRole(ctx, [roles])` | **quién sos** | `ForbiddenError` (403) |
 | `requirePermiso(ctx, permiso)` | **qué podés hacer en la plataforma** — permisos de `PERMISOS_POR_ROL` (hoy todos en el SUPER_ADMIN): catálogos globales, parámetros, gestión de escuelas. **No dice nada sobre a qué tenant podés entrar.** | `ForbiddenError` (403) |
 | `assertTenant(ctx, escuelaId)` | **a qué escuela podés entrar**. Para el SUPER_ADMIN exige **sesión de soporte activa para esa escuela** | `ForbiddenError` sin sesión; `TenantMismatchError` (→ **404**) contra otra |
-| `assertSoportePuedeEscribir(ctx)` | si la sesión de soporte **puede escribir** (nace en solo-lectura) | `ForbiddenError` |
+| `assertSoportePuedeEscribir(ctx)` | si la sesión de soporte **puede escribir** (nace siempre en solo-lectura y vence a los 60 minutos) | `ForbiddenError` |
 | `assertMotivoSoporte(ctx, motivo)` | si el SA declaró **por qué** entra (solo escrituras, M1) | `ValidationError` |
 | `requireEscuela(ctx)` | devuelve el `escuelaId` garantizado del actor | `ForbiddenError` |
 | `assertOwnPlayer(ctx, id, propios)` | si el padre/jugador opera sobre **su** jugador | `TenantMismatchError` |

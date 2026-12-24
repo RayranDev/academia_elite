@@ -996,3 +996,18 @@ cada adaptación, regla 0.8.)
     no una lectura previa. Quien no logra gastarlo recibe el mismo mensaje que con un código
     inválido o vencido. Al gastarlo se anulan sus hermanos del mismo tipo. Todo flujo nuevo con
     código usa `gastarCodigo` o `consumirCodigo`; no se marca usado por separado.
+
+## Reglas de cada evaluación (2026-12-24)
+
+138. **La evaluación guarda las reglas que usó, y las viejas no se completan.** Se guardan como JSON
+    en `StatsCalculados`, se escriben solo con `columnasStats` y se leen solo con `leerReglas` y
+    `leerBonus` (`src/lib/reglas-evaluacion.ts`), que devuelven `null` si falta o no se entiende. No
+    se rellenan las anteriores con las reglas de hoy: sería inventar un dato. Los pesos por posición
+    y los coeficientes no se guardan porque viven en el código: si cambian, sube `VERSION_FORMULA`.
+
+## Sesión de soporte (2026-12-24)
+
+139. **La sesión de soporte vence a los 60 minutos y no se prorroga.** Se calcula desde `iniciadaEn`, sin
+    columna nueva: quien necesita más tiempo abre otra, con su motivo y su registro. Una sesión vencida
+    conserva `finalizadaEn` en null: ponerle fecha al abrir la siguiente diría que el acceso duró más de
+    lo que duró. Escribir pasa solo por «Habilitar escritura», que pide motivo y se audita aparte.

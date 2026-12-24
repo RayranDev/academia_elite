@@ -3071,6 +3071,42 @@ los textos dejan de depender de él:
 
 ---
 
+## 88. Cada evaluación guarda sus reglas y sus bonus (2026-12-24)
+
+De cada carta se guardaba el resultado, el total de bonus y la versión de la fórmula. Si la escuela
+cambiaba después una tabla de pruebas físicas, ya no se sabía con cuál se había calculado.
+
+- `StatsCalculados` suma dos columnas opcionales: `reglas` (posición, tabla de pruebas físicas, peso
+  de MEN, tope de bonus y cortes de nivel) y `bonusDetalle` (atributo, puntos y logro de cada bonus).
+  Las devuelve el propio motor, así que no pueden diferir de lo calculado.
+- La evaluación recién guardada y el informe dicen qué sumaron los logros: «Incluye +2 en PAS por
+  logros».
+- El informe avisa cuando entre las dos cartas cambió la tabla de pruebas físicas, la posición, el
+  peso de la mentalidad o la fórmula: ahí los puntos no se comparan uno a uno, y no aparece «Donde
+  más creció» ni la suba de la media.
+- Las evaluaciones anteriores quedan sin registro y no se rellenan (DECISIONES §138).
+
+---
+
+## 89. Tanda de seguridad (2026-12-24)
+
+Cierra los puntos de la auditoría #64 que se podían resolver en el código:
+
+- **La sesión de soporte del súper admin dura 60 minutos.** Lo decide el servidor en cada petición;
+  la pantalla muestra la hora de cierre y avisa cuando venció. Nace siempre en solo lectura: se quitó
+  la casilla que permitía abrirla con escritura.
+- **Las Server Actions no aceptan túneles de ngrok en producción,** solo en desarrollo.
+- **Imágenes:** tope de 50 millones de píxeles (sharp permite 268) y un mensaje claro si la imagen no
+  se puede leer. **Planillas:** se rechazan antes de abrirlas si se expanden a más de 30 MB, y se leen
+  como mucho 100 columnas.
+- **Sin `RESEND_API_KEY` en producción** ya no se escribe el correo (con su código) en el log, solo que
+  faltó la clave. El entorno de QA lo pide a propósito con `EMAIL_EN_CONSOLA=1`.
+- **Sin Upstash en producción** queda un error en el log. No se corta el arranque: el sitio funciona,
+  pero los topes de intentos dejan de compartirse entre instancias.
+- `PENDIENTES.md` se depuró: salieron los puntos ya resueltos y quedó un orden de trabajo.
+
+---
+
 ## Observaciones abiertas (no bloquean, registradas para no perderlas)
 
 > Sin observaciones abiertas. La de `auth.ts` (mover el provider Credentials a

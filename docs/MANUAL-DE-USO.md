@@ -29,7 +29,8 @@ deja de servir; después se inicia sesión de nuevo.
    configuración) necesitás abrir una **sesión de soporte**: elegís un motivo
    (queda auditado) y arranca en **solo lectura**. Si necesitás escribir, la
    habilitás con otro motivo — no es un simple toggle, cada paso queda
-   registrado. El Súper Admin **no** tiene acceso ambiental a los datos de un
+   registrado. Se cierra sola a los **60 minutos**; el aviso de arriba muestra la
+   hora. El Súper Admin **no** tiene acceso ambiental a los datos de un
    tenant fuera de esa sesión.
 3. **Usuarios**: gestión global de cuentas (de cualquier escuela): edición,
    activar/desactivar, resetear contraseña.
@@ -285,6 +286,10 @@ defecto muestra los últimos 90 días; se puede elegir otro rango.
   rango, con el punto vacío). La línea de cada prueba física aparece desde la
   tercera evaluación, y en ella **más arriba es mejor**.
 - Compara al jugador **solo consigo mismo**: no hay promedios ni rankings.
+- Debajo de cada carta dice qué puntos vienen de logros ("Incluye +2 en PAS por
+  logros"). Si no dice nada, la carta es solo lo medido.
+- Si entre las dos evaluaciones cambió la forma de calcular (por ejemplo, al pasar
+  de categoría), el informe lo avisa: ahí conviene mirar las pruebas y las notas.
 - "Antes" es la última evaluación anterior al rango (o la primera dentro de él) y
   "Ahora", la última hasta la fecha final. Las mejoras van en verde; una baja no
   se pinta de rojo.

@@ -16,11 +16,27 @@
 > Si un paquete queda parcialmente hecho, se recorta a lo que falta — no se
 > deja una tarea marcada "lista" a medio hacer.
 >
-> Última actualización: 2026-10-19 (auditoría QA externa verificada y corregida,
-> protección contra tráfico abusivo, `robots.txt` y políticas de QA y manuales —
-> ver TRAZABILIDAD.md #57-58). **Gateado: vigencia y bloqueo automático. Lo que
-> depende de una persona (paneles externos, datos legales, decisiones) está en los
-> paquetes de abajo marcados con 👤.**
+> Última actualización: 2026-12-24 (se sacaron los puntos ya resueltos). Lo que
+> depende de una persona (paneles externos, datos legales, decisiones) está marcado
+> con 👤.
+
+## ▶️ Orden de trabajo (acordado el 2026-12-24)
+
+**No se suman funciones nuevas hasta cerrar las tres tandas.** Cada punto terminado se
+borra de este archivo y se resume en TRAZABILIDAD.
+
+1. ~~Seguridad~~: hecho lo acordado (TRAZABILIDAD #89). En la auditoría de más abajo quedan el
+   segundo factor del súper admin, la auditoría de ingresos y la enumeración de cuentas.
+2. **Lo que la gente nota:**
+   - Los 8 avisos `window.confirm` pasan a un diálogo propio.
+   - Partido en vivo: cerrar la hoja «¿Asistencia?» no debe guardar el gol.
+   - Parámetros de la fórmula: validar los valores y confirmar que se guardaron.
+   - Simulador: avisar antes de descargar si la escuela no tiene categorías.
+   - Títulos de página y etiquetas de «Crear evento», unificados.
+3. **Velocidad:** pantallas de carga, consultas repetidas por petición y gráficos en
+   carga diferida (detalle en la auditoría de rendimiento, más abajo).
+
+Después: [Valor en siete días y carta como guía](#paquete--valor-en-siete-días-y-carta-como-guía-propuesto-2026-12-24).
 
 ---
 
@@ -43,9 +59,6 @@
 
 - Anotar cada mes los números de Search Console en la tabla de [SEO.md](SEO.md)
   (la primera lectura útil es a mediados de enero de 2027).
-- El dominio quedó verificado en Resend (2026-12-21) y el correo de confirmación
-  llega a un buzón real. Falta cargar `EMAIL_EQUIPO` en Vercel: sin esa variable
-  no se envía el aviso interno de un contacto nuevo.
 
 ---
 
@@ -53,6 +66,7 @@
 
 | Paquete | Tamaño | Qué resuelve |
 |---|---|---|
+| [Valor en siete días y carta como guía](#paquete--valor-en-siete-días-y-carta-como-guía-propuesto-2026-12-24) | Medio | Guiar a la escuela nueva hasta que una familia vea la carta, y que el informe diga qué entrenar |
 | [Política en el primer ingreso: lo que queda](#paquete--política-en-el-primer-ingreso-lo-que-queda) | Chico | Pantalla hecha; falta el abogado, decidir alcance (DT/escuela) y re-aceptación por versión |
 | [Vigencia y bloqueo automático](#paquete--vigencia-y-bloqueo-automático) | Medio | **Gateado** — no arrancar todavía |
 | 👤 [Hallazgos de la auditoría QA](#paquete--hallazgos-de-la-auditoría-qa-2026-10-18) | Chico | Datos legales, `.env.example` y los hallazgos menores ya verificados |
@@ -61,6 +75,23 @@
 | [Auditoría de seguridad y rendimiento](#paquete--auditoría-de-seguridad-y-rendimiento-2026-11-16) | Medio | Lo que quedó tras cerrar los cuatro hallazgos graves (TRAZABILIDAD #64) |
 | 👤 [Entorno de pruebas separado de producción](#paquete--entorno-de-pruebas-separado-de-producción-) | Chico | Aislado por schema `qa` y con guardia de borrado; falta un proyecto Supabase aparte |
 | [Calidad: QA a ciegas y manuales por módulo](#paquete--calidad-qa-a-ciegas-y-manuales-por-módulo) | Grande | Ejecutar las políticas `politicas/POLITICA-QA.md` y `politicas/POLITICA-MANUALES.md` por primera vez |
+
+---
+
+## Paquete — Valor en siete días y carta como guía (propuesto 2026-12-24)
+
+Las piezas existen por separado. Falta unirlas:
+
+- [ ] **Recorrido de la escuela nueva:** en su inicio, el próximo paso con enlace (cargar un grupo,
+      pasar lista, primera evaluación, primera familia que ve la carta) y la guía que corresponde a
+      cada uno. Vincular una ficha no es lo mismo que registrar a un jugador.
+- [ ] **Medir el recorrido** en el panel del super admin: cuántas escuelas lo completan en siete días y
+      en qué paso se quedan. Hoy no se guarda cuándo una familia ve la carta por primera vez.
+- [ ] 👤 **Acompañar a dos o tres escuelas** hasta el primer cierre de caja: soporte que piden y qué
+      siguen haciendo en Excel.
+- [ ] **Informe que recomienda:** «Tu pase mejoró. Esta semana trabaja esto», unido a la meta y a la
+      próxima evaluación. El entrenador define o aprueba el texto. Las reglas y los bonus de cada
+      evaluación ya se guardan (TRAZABILIDAD #88).
 
 ---
 
@@ -100,9 +131,6 @@ hasta aceptar; se sellan fecha y versión y queda en `AuditLog`. Falta:
 
 ## Datos de salud y base local — por cerrar (2026-12-21)
 
-- **Al publicar:** Vercel aplica cinco migraciones aditivas (`20261221120000`, `140000`,
-  `150000`, `160000`, `170000`). Respaldar antes (`npx tsx scripts/backup-db.ts`). Las autorizaciones
-  de salud que no dio la familia dejan de valer en cuanto entra el código nuevo.
 - **Antes de volver a una versión anterior a esta:** confirmar o rechazar todos los vínculos
   pendientes (esa versión no contempla la confirmación) y comprobar que la cuenta dé cero:
 
@@ -176,8 +204,6 @@ hasta aceptar; se sellan fecha y versión y queda en `AuditLog`. Falta:
   (familia), «Crea tu contraseña», el campo «Pie hábil», «Vínculos por confirmar»
   (escuela), la pantalla de espera y las casillas del registro (familia).
 - **Carga masiva:** la importación por Excel no incluye pie hábil, estatura ni peso.
-- **`AGENTS.md` §3:** sumar `dev:local` y `db:local:iniciar|detener`, y actualizar la nota
-  de `qa:entorno` (ya no es un schema de la base de `.env`).
 
 ---
 
@@ -194,9 +220,6 @@ del cron de bloqueo (no pisa un bloqueo manual ya puesto); `bloqueoTipo:
 "VIGENCIA_VENCIDA"` en el WHERE del desbloqueo automático (no levanta un
 bloqueo puesto por otro motivo); `registrarAuditoriaSistema` con actorId
 `"SISTEMA"` para el cron, que no tiene `AuthContext` de un usuario real.
-
-(El fix previo que este paquete listaba —`statsLatest` sin filtrar
-`evaluacion.anulada`— ya está resuelto: ver TRAZABILIDAD.md #48.)
 
 ---
 
@@ -215,8 +238,6 @@ Ya se actualizó Next, next-auth, sharp y Prisma. Queda:
   compatibles.
 - **TypeScript 7** (PR #11 cerrado): typecheck, tests y e2e pasan, pero `typescript-eslint` aún no lo soporta y
   el lint sale con error. Dependabot ignora el salto mayor hasta que haya soporte.
-- **vitest 5.0.5** ya está aplicado (typecheck, lint y 719 tests en verde); se quitó su ignore de Dependabot.
-- **framer-motion 14** ya está fusionado (probado: 50 pantallas de los 4 roles y la portada, sin errores).
 - **Riesgo aceptado:** `exceljs` (→ `uuid` 8): el defecto exige pasar un búfer propio a `uuid.v3/v5/v6`, cosa
   que no hacemos; npm sugiere "arreglarlo" bajando a una versión de 2019, que no es una opción.
   `lodash` (vía imgly y las herramientas de Prisma): sin parche aplicable hoy.
@@ -260,23 +281,12 @@ Modo Sesión, revocación de sesiones, solicitudes) ya están cerrados: ver TRAZ
 - **`src/lib/auth/session.ts` todavía arma dos consultas Prisma** (`entrenador` y `jugador` por usuario en
   `getAuthContext`): son búsquedas de identidad seguras, pero saltan la capa de repositorios (AGENTS §4) y
   quedan fuera del test guardián de aislamiento. Moverlas a un repositorio.
-- **Sesiones de soporte sin vencimiento** y con escritura habilitada si el formulario llega sin la casilla de
-  solo lectura. Agregar caducidad (p. ej. 60 minutos) y solo lectura por defecto.
-- **`allowedOrigins` de las Server Actions** acepta dominios de ngrok también en producción
-  (`next.config.ts`): limitarlo a desarrollo.
 - **Huecos de auditoría:** inicio de sesión (correcto y fallido), alta de DT, CRUD de staff, códigos de
   invitación, escudo, marca y landing; `editarUsuarioAdmin` no guarda el antes/después.
-- **Contadores de intentos de códigos no atómicos** (OTP, recuperación, verificación): leer, comparar e
-  incrementar por separado deja pasar intentos en paralelo. Pasarlo a un `UPDATE … WHERE intentos < 5`.
-- **Subidas de archivos:** `sharp` sin `limitInputPixels` y `exceljs` cargando el libro completo antes del
-  tope de filas.
-- **Configuración que falla abierta:** sin `RESEND_API_KEY` los códigos se imprimen en el log; sin Upstash el
-  límite cae a memoria por instancia (casi inútil en serverless). Exigir ambas al arrancar en producción.
 - **Enumeración de cuentas:** el registro dice si el correo ya existe y el login responde más rápido cuando
   la cuenta no existe (no corre bcrypt).
 - **Historial de git:** pasar un escáner de secretos (gitleaks o trufflehog); la auditoría solo revisó los
   archivos versionados.
-- **`.gitignore`:** cubrir `/.next-*/` (hoy solo `/.next/`).
 
 **Rendimiento** (nada corregido todavía)
 
@@ -290,8 +300,7 @@ Modo Sesión, revocación de sesiones, solicitudes) ya están cerrados: ver TRAZ
 - **Librerías pesadas en la carga inicial:** gráficos (~100 KB), animaciones (~53 KB) y avatares (~36 KB);
   `/jugador` pesa ~257 KB comprimido. Cargar el gráfico con `next/dynamic` y una carta sin animación para
   los listados.
-- **Índices faltantes** (`StatsCalculados` por jugador, `AuditLog` por fecha, `Membresia` por período y
-  estado). Verificar con `EXPLAIN` antes de migrar.
+- **Índices faltantes** (`AuditLog` por fecha en toda la plataforma, `Membresia` por período y estado). Verificar con `EXPLAIN` antes de migrar.
 - **`sharp` cargado por todos los layouts** a través de `escuela.service.ts`.
 - **Importaciones masivas:** una escritura por fila, en serie y sin `maxDuration`.
 - **Cron `men-diario`:** lee los parámetros de la curva con una consulta por escuela, todas a la vez.
@@ -345,28 +354,16 @@ Verificados contra el código; el detalle completo está en
     "focus trap" que pedía el reporte no aplica a un menú no modal).
   - **`crearEvaluacionAction` sin rate limit ni clave de idempotencia**
     (QA-007, Bajo: el botón ya se deshabilita al enviar).
-  - **`ESTADO-DEL-PROYECTO.md` desactualizado** (DOC-003): conteos de tests,
-    specs, modelos y migraciones, y lista como inexistentes descuentos y staff.
   - **`MANUAL-DE-USO.md` incompleto o incorrecto** (DOC-005/006/007): omite 7
     pantallas de Escuela (Pagos, Egresos, Descuentos, Staff, Conceptos, Morosos,
-    Mi cuenta) y Pagos/Calendario/Mi cuenta de la familia; afirma que se
-    "descargan recibos" (no existe esa función) y describe la recuperación con
+    Mi cuenta) y Pagos/Calendario/Mi cuenta de la familia, y describe la recuperación con
     enlace cuando es con código de 6 dígitos. Se resuelve con los manuales por
     módulo (paquete de Calidad), no parchando este archivo.
   - **`actualizarParametroAction`** (admin) sigue como `<form action>` sin feedback visible: último ítem del antiguo paquete de feedback (el resto se cerró, TRAZABILIDAD #60).
   Descartados: QA-011 (no hay switches), DOC-009 (ya actualizado), DOC-010
   (ya conocido).
-- **"Volver a la plantilla" no vuelve a la plantilla** (Bajo, UX). En la pantalla de éxito de
-  la evaluación, ese enlace lleva a `/dt` (Hoy) y no a `/dt/plantilla`. Hallado al escribir el
-  manual de Mediciones (Notas internas de la ficha). Decidir si se corrige el destino o el texto.
 - **Recapturar las figuras 6 a 8 del manual de Entrenador** (Mediciones): muestran el indicador
   de desarrollo de Next.js (círculo "N"). Recapturar contra la app compilada.
-- **Decidir si M1 (motivo obligatorio del SUPER_ADMIN) alcanza a `editarUsuarioAdmin`,
-  `resetPasswordUsuarioAdmin` y `editarEscuelaSuperAdmin`** (Media, política).
-  Hoy auditan el cambio pero no piden `motivo` (a diferencia de editar jugador,
-  ficha médica, restaurar, bloqueo o reset de clave de familia). Señalado por el
-  revisor del pre-commit; depende de si "usuarios" y "escuela" cuentan como datos de
-  un tenant.
 
 ---
 
@@ -400,9 +397,6 @@ cuesta plata antes de que el rate limit de la app lo frene.
   Production (sin ellas el límite cae a memoria por instancia). Plan gratis: 500.000
   comandos/mes; pago por uso USD 0,20 cada 100.000 con presupuesto mensual
   configurable.
-- **Hecho:** `/e/[slug]` se sirve desde caché de 60 s y las acciones que cambian
-  la landing la invalidan al instante (TRAZABILIDAD #60). No cubre slugs al azar:
-  el Firewall sigue siendo necesario.
 - **Al migrar al VPS**: Cloudflare adelante, firewall del servidor solo para IPs
   de Cloudflare, `IP_CLIENTE_HEADER=cf-connecting-ip`, y Nginx `limit_req` +
   fail2ban como respaldo.
@@ -451,9 +445,6 @@ desde el código. Orden sugerido:
 - [ ] **Supabase**: confirmar pooler 6543; plan Pro y evaluar PITR (hoy Free: sin
       backups automáticos).
 - [ ] **Upstash**: variables en Production y presupuesto mensual si se pasa a pago.
-- [x] **Correo**: dominio verificado en Resend y `EMAIL_DEV_TO` retirado (2026-12-21).
-- [ ] **Dominio propio** (y, si se migra a VPS, Cloudflare + `IP_CLIENTE_HEADER`).
-- [x] **Auth**: `next-auth` fijado en la versión exacta `5.0.0-beta.32` (parche de seguridad de julio 2026).
 - [ ] Correr **P09** (`docs/prompts/`) y **P01/P07** sobre la rama a publicar.
 
 ---
@@ -537,9 +528,7 @@ No se tocan hasta poder reproducirlos; el código no muestra el defecto.
 
 - **Puntos de sesión que mueven la carta.** Contradice la tesis documentada en
   `ESTADO-DEL-PROYECTO.md` §0. Requiere entrada explícita en `DECISIONES.md`
-  antes de escribir código (§57). El fix previo que este ítem exigía
-  (`statsLatest` sin filtrar `evaluacion.anulada`) ya está hecho — ver
-  TRAZABILIDAD.md #48.
+  antes de escribir código (§57).
 - **Herramientas de formación/táctica.** Diferidas a una ronda de planeamiento
   propia; hoy sin ninguna definición.
 - **Mejoras propuestas por Gemini (con recomendación).** (1) **Comprobante de pago

@@ -55,14 +55,15 @@ Gestor de paquetes: **npm** (`package-lock.json`). Node **22+** (probado en 24).
 npm install                 # postinstall corre `prisma generate`
 npx prisma migrate deploy   # aplica migraciones
 npm run db:seed             # datos demo — BORRA y vuelve a crear las tablas de la base de .env (solo contra una base de pruebas)
-npm run dev                 # http://localhost:3000
+npm run dev                 # http://localhost:3000 (usa la base de .env)
+npm run dev:local           # igual, con una base local de este equipo (db:local:iniciar | db:local:detener)
 
 npm run typecheck           # tsc --noEmit  ── debe quedar LIMPIO
 npm run lint                # eslint         ── debe quedar LIMPIO
 npm run test                # vitest run (unit)
 npm run test:e2e            # playwright (build + start:e2e en :3100)
 npm run db:reset            # BORRA toda la base de .env: solo contra una base de pruebas (ver POLITICA-QA §2)
-npm run qa:entorno            # entorno de pruebas aislado (schema qa, nunca public) para QA y manuales
+npm run qa:entorno            # entorno de pruebas aislado (base local, schema qa) para QA y manuales
 npm run qa:detener             # lo apaga
 ```
 
@@ -110,7 +111,7 @@ Son datos de menores. Esto manda sobre cualquier atajo de conveniencia.
     confirmamos la existencia del recurso. El `SUPER_ADMIN` **NO** tiene acceso
     ambiental: solo accede al detalle de un tenant a través de una **sesión de
     soporte** activa para esa escuela (M2). Sin sesión lanza `ForbiddenError`;
-    contra otra escuela, `TenantMismatchError`.
+    contra otra escuela, `TenantMismatchError`. La sesión vence a los 60 minutos.
   - `assertSoportePuedeEscribir(ctx)` — la sesión de soporte nace en solo-lectura;
     escribir requiere habilitarla (acción consciente y auditada).
   - `assertMotivoSoporte(ctx, motivo)` — toda escritura del `SUPER_ADMIN` sobre
