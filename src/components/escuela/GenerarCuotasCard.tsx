@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/Button";
 import type { ActionResult } from "@/lib/action-result";
 import type { GeneracionCuotasDTO } from "@/services/membresia.service";
 import type { ConceptoCobroDTO } from "@/services/concepto-cobro.service";
+import { sinReiniciar } from "@/components/ui/sin-reiniciar";
 
 const input =
   "w-full rounded-lg border border-subtle bg-surface-2 px-3 py-2 text-sm outline-none focus:border-brand";
@@ -129,7 +130,7 @@ export function GenerarCuotasCard({
         </p>
       )}
 
-      <form action={formAction} className="grid gap-3 sm:grid-cols-4">
+      <form onSubmit={sinReiniciar(formAction)} className="grid gap-3 sm:grid-cols-4">
         <div>
           <label className="mb-1 block text-xs text-muted" htmlFor="periodo-gen">
             Período

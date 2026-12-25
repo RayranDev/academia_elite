@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { agregarNotaLeadAction } from "@/actions/admin.actions";
 import { Button } from "@/components/ui/Button";
 import type { ActionResult } from "@/lib/action-result";
+import { sinReiniciar } from "@/components/ui/sin-reiniciar";
 
 const campo =
   "w-full rounded-lg border border-subtle bg-surface-2 px-3 py-2 text-sm text-foreground outline-none focus:border-pitch";
@@ -26,7 +27,7 @@ export function AgregarNotaForm({ leadId }: { leadId: string }) {
   }, [state, router]);
 
   return (
-    <form ref={formRef} action={action} className="space-y-2">
+    <form ref={formRef} onSubmit={sinReiniciar(action)} className="space-y-2">
       <input type="hidden" name="leadId" value={leadId} />
       <textarea
         name="comentario"

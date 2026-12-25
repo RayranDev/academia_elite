@@ -8,6 +8,7 @@ import { HEROES_LANDING, HERO_LANDING_DEFAULT_ID } from "@/lib/landing-heroes";
 import { cn } from "@/lib/cn";
 import type { ActionResult } from "@/lib/action-result";
 import type { LandingAdminDTO } from "@/services/landing.service";
+import { sinReiniciar } from "@/components/ui/sin-reiniciar";
 
 const input =
   "w-full rounded-lg border border-subtle bg-surface-2 px-3 py-2 text-sm outline-none focus:border-brand";
@@ -24,7 +25,7 @@ export function LandingForm({
   const heroActual = landing.heroId ?? HERO_LANDING_DEFAULT_ID;
 
   return (
-    <form action={action} className="space-y-5">
+    <form onSubmit={sinReiniciar(action)} className="space-y-5">
       <label className="flex items-center gap-2 text-sm font-semibold">
         <input
           type="checkbox"

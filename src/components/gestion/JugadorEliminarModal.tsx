@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import type { JugadorGestionDTO } from "@/services/gestion-jugadores.service";
 import type { ActionResult } from "@/lib/action-result";
+import { sinReiniciar } from "@/components/ui/sin-reiniciar";
 
 const input =
   "w-full rounded-lg border border-subtle bg-surface-2 px-3 py-2 text-sm outline-none focus:border-brand";
@@ -31,7 +32,7 @@ export function JugadorEliminarModal({
 
   return (
     <Modal open onClose={() => onClose(false)} title="Eliminar jugador">
-      <form action={action} className="space-y-3">
+      <form onSubmit={sinReiniciar(action)} className="space-y-3">
         <input type="hidden" name="jugadorId" value={jugador.id} />
         <div className="flex items-start gap-2 rounded-lg border border-alerta/40 bg-alerta/10 p-3 text-sm">
           <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-alerta" aria-hidden />

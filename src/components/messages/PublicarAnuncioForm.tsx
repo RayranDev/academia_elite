@@ -4,6 +4,7 @@ import { useActionState, useEffect, useRef } from "react";
 import { publicarAnuncioAction } from "@/actions/mensaje.actions";
 import type { ActionResult } from "@/lib/action-result";
 import { Button } from "@/components/ui/Button";
+import { sinReiniciar } from "@/components/ui/sin-reiniciar";
 
 const input =
   "w-full rounded-lg border border-subtle bg-surface-2 px-3 py-2 text-sm outline-none focus:border-brand";
@@ -36,7 +37,7 @@ export function PublicarAnuncioForm({
   }, [state]);
 
   return (
-    <form ref={formRef} action={formAction} className="space-y-3">
+    <form ref={formRef} onSubmit={sinReiniciar(formAction)} className="space-y-3">
       <div>
         <label className="mb-1 block text-xs text-muted">
           {categoriaOpcional ? "Alcance" : "Categoría"}

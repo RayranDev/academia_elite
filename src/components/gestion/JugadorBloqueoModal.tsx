@@ -11,6 +11,7 @@ import { ETIQUETA_BLOQUEO } from "@/lib/bloqueo";
 import { TIPOS_BLOQUEO } from "@/types";
 import type { JugadorGestionDTO } from "@/services/gestion-jugadores.service";
 import type { ActionResult } from "@/lib/action-result";
+import { sinReiniciar } from "@/components/ui/sin-reiniciar";
 
 const input =
   "w-full rounded-lg border border-subtle bg-surface-2 px-3 py-2 text-sm outline-none focus:border-brand";
@@ -42,7 +43,7 @@ export function JugadorBloqueoModal({
       onClose={() => onClose(false)}
       title={desbloquear ? "Desbloquear acceso" : "Bloquear acceso"}
     >
-      <form action={action} className="space-y-3">
+      <form onSubmit={sinReiniciar(action)} className="space-y-3">
         <input type="hidden" name="jugadorId" value={jugador.id} />
         {desbloquear ? (
           <p className="text-sm text-muted">

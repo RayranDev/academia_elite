@@ -11,6 +11,7 @@ import {
 } from "@/actions/otp.actions";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { sinReiniciar } from "@/components/ui/sin-reiniciar";
 
 const input =
   "w-full rounded-lg border border-subtle bg-surface-2 px-3 py-2 text-foreground outline-none focus:border-pitch";
@@ -61,7 +62,7 @@ export function OtpLoginForm() {
         </div>
 
         {paso === "email" ? (
-          <form action={accionPedir} className="space-y-4">
+          <form onSubmit={sinReiniciar(accionPedir)} className="space-y-4">
             <p className="text-sm text-muted">
               Te enviamos un código de 6 dígitos a tu correo para entrar sin
               contraseña.
@@ -84,14 +85,19 @@ export function OtpLoginForm() {
                 className={input}
               />
             </div>
+            {pedir && !pedir.ok && (
+              <p className="text-sm text-alerta" role="alert">
+                {pedir.error}
+              </p>
+            )}
             <Button type="submit" size="lg" className="w-full" disabled={pidiendo}>
               {pidiendo ? "Enviando…" : "Enviarme el código"}
             </Button>
           </form>
         ) : (
-          <form action={accionEntrar} className="space-y-4">
+          <form onSubmit={sinReiniciar(accionEntrar)} className="space-y-4">
             <p className="text-sm text-muted">
-              Si el correo está registrado, te llegó un código. Ingresalo abajo
+              Si el correo está registrado, te llegó un código. Ingrésalo abajo
               (vence en 10 minutos).
             </p>
             <input type="hidden" name="email" value={email} />

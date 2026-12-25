@@ -12,6 +12,7 @@ import { Modal } from "@/components/ui/Modal";
 import { MINUTOS_SOPORTE } from "@/lib/soporte";
 import type { ActionResult } from "@/lib/action-result";
 import type { SoporteSesionDTO } from "@/services/soporte.service";
+import { sinReiniciar } from "@/components/ui/sin-reiniciar";
 
 const campo =
   "w-full rounded-lg border border-subtle bg-surface-2 px-3 py-2 text-sm text-foreground outline-none focus:border-pitch";
@@ -100,7 +101,7 @@ export function SoporteBanner({ sesion }: { sesion: SoporteSesionDTO | null }) {
         onClose={() => setHabOpen(false)}
         title="Habilitar escritura"
       >
-        <form action={habilitar} className="space-y-3">
+        <form onSubmit={sinReiniciar(habilitar)} className="space-y-3">
           <p className="text-sm text-muted">
             Pasar a escritura queda auditado como una acción aparte. Indica el motivo.
           </p>

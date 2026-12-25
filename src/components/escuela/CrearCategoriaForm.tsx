@@ -5,6 +5,7 @@ import { crearCategoriaAction } from "@/actions/escuela.actions";
 import { SelectorAnioCategoria } from "@/components/escuela/SelectorAnioCategoria";
 import { Button } from "@/components/ui/Button";
 import type { ActionResult } from "@/lib/action-result";
+import { sinReiniciar } from "@/components/ui/sin-reiniciar";
 
 const input =
   "w-full rounded-lg border border-subtle bg-surface-2 px-3 py-2 text-sm outline-none focus:border-brand";
@@ -20,12 +21,8 @@ export function CrearCategoriaForm({ anioActual }: { anioActual: number }) {
     undefined,
   );
 
-  // React 19 limpia SOLO los campos no controlados del form cuando la action
-  // termina: el nombre se vacía, pero el `useState` del checkbox "sin edad"
-  // sobrevivía. Quedaba un estado imposible — checkbox destildado y selects de
-  // año deshabilitados a la vez — del que solo se salía recargando la página.
-  // Remontar el selector con una `key` nueva por cada alta exitosa lo devuelve
-  // a su estado inicial, igual que hace React con el resto del formulario.
+  // Una `key` nueva por cada alta exitosa vacía el formulario entero, incluido el
+  // estado propio del selector de años. Ante un error queda como estaba.
   const [ultimoResultado, setUltimoResultado] = useState(state);
   const [altas, setAltas] = useState(0);
   if (state !== ultimoResultado) {
@@ -34,7 +31,7 @@ export function CrearCategoriaForm({ anioActual }: { anioActual: number }) {
   }
 
   return (
-    <form action={action} className="space-y-3">
+    <form key={altas} onSubmit={sinReiniciar(action)} className="space-y-3">
       <div>
         <label htmlFor="cat-nombre" className="mb-1 block text-xs text-muted">
           Nombre
@@ -47,7 +44,7 @@ export function CrearCategoriaForm({ anioActual }: { anioActual: number }) {
           className={input}
         />
       </div>
-      <SelectorAnioCategoria key={altas} anioActual={anioActual} />
+      <SelectorAnioCategoria anioActual={anioActual} />
       {state && !state.ok && (
         <p className="text-sm text-alerta" role="alert">
           {state.error}

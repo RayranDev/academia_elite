@@ -6,6 +6,7 @@ import { crearCodigoAction } from "@/actions/escuela.actions";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import type { ActionResult } from "@/lib/action-result";
+import { sinReiniciar } from "@/components/ui/sin-reiniciar";
 
 const input =
   "w-full rounded-lg border border-subtle bg-surface-2 px-3 py-2 text-sm outline-none focus:border-brand";
@@ -55,7 +56,7 @@ export function CrearCodigoDialog({
             </Button>
           </div>
         ) : (
-          <form action={action} className="space-y-3">
+          <form onSubmit={sinReiniciar(action)} className="space-y-3">
             <div>
               <label className="mb-1 block text-xs text-muted">Categoría</label>
               <select name="categoriaId" required className={input}>

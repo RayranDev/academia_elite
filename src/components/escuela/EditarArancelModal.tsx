@@ -9,6 +9,7 @@ import { Modal } from "@/components/ui/Modal";
 import type { ActionResult } from "@/lib/action-result";
 import type { ArancelDTO } from "@/services/arancel.service";
 import type { ConceptoCobroDTO } from "@/services/concepto-cobro.service";
+import { sinReiniciar } from "@/components/ui/sin-reiniciar";
 
 const input =
   "w-full rounded-lg border border-subtle bg-surface-2 px-3 py-2 text-sm outline-none focus:border-brand";
@@ -40,7 +41,7 @@ export function EditarArancelModal({
 
   return (
     <Modal open onClose={() => onClose(false)} title="Editar precio">
-      <form action={action} className="space-y-3">
+      <form onSubmit={sinReiniciar(action)} className="space-y-3">
         <input type="hidden" name="id" value={arancel.id} />
         <div>
           <label className="mb-1 block text-xs text-muted" htmlFor="categoriaId-editar">

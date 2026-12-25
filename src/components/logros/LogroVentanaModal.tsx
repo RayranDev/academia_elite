@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import type { LogroCatalogoDTO } from "@/services/logro.service";
 import type { ActionResult } from "@/lib/action-result";
+import { sinReiniciar } from "@/components/ui/sin-reiniciar";
 
 const input =
   "w-full rounded-lg border border-subtle bg-surface-2 px-3 py-2 text-sm outline-none focus:border-brand";
@@ -29,7 +30,7 @@ export function LogroVentanaModal({
 
   return (
     <Modal open onClose={() => onClose(false)} title={`Programar: ${logro.nombre}`}>
-      <form action={action} className="space-y-3">
+      <form onSubmit={sinReiniciar(action)} className="space-y-3">
         <input type="hidden" name="logroId" value={logro.id} />
         <label className="flex items-center gap-2 text-sm">
           <input

@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import { subirEscudoAction } from "@/actions/escuela.actions";
 import { Button } from "@/components/ui/Button";
 import type { ActionResult } from "@/lib/action-result";
+import { sinReiniciar } from "@/components/ui/sin-reiniciar";
 
 export function EscudoUpload({
   escuelaId,
@@ -16,6 +17,12 @@ export function EscudoUpload({
     ActionResult | undefined,
     FormData
   >(subirEscudoAction, undefined);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  // Subido: se suelta el archivo para que no parezca pendiente.
+  useEffect(() => {
+    if (state?.ok) formRef.current?.reset();
+  }, [state]);
 
   return (
     <div className="space-y-3">
@@ -38,7 +45,7 @@ export function EscudoUpload({
         </p>
       </div>
 
-      <form action={action} className="space-y-2">
+      <form ref={formRef} onSubmit={sinReiniciar(action)} className="space-y-2">
         <input
           type="file"
           name="escudo"

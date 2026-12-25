@@ -48,7 +48,7 @@ const CAMPOS: {
  * Los 8 campos min/max de calibración física de una categoría (4 pruebas ×
  * min/max). Presentacional puro: sin `useActionState` ni guards, se comparte
  * entre el modal self-service (ESCUELA_ADMIN) y el modal del SUPER_ADMIN en
- * soporte — cada uno lo envuelve en su propio `<form action=…>`.
+ * soporte — cada uno lo envuelve en su propio `<form>`.
  */
 export function CamposRangosFisicos({
   defaultValues,

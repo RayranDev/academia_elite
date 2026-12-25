@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import type { ActionResult } from "@/lib/action-result";
 import type { DescuentoReglaDTO } from "@/services/descuento.service";
+import { sinReiniciar } from "@/components/ui/sin-reiniciar";
 
 const input =
   "w-full rounded-lg border border-subtle bg-surface-2 px-3 py-2 text-sm outline-none focus:border-brand";
@@ -36,7 +37,7 @@ export function EditarDescuentoReglaModal({
 
   return (
     <Modal open onClose={() => onClose(false)} title="Editar regla de descuento">
-      <form action={action} className="space-y-3">
+      <form onSubmit={sinReiniciar(action)} className="space-y-3">
         <input type="hidden" name="id" value={regla.id} />
         <div>
           <label className="mb-1 block text-xs text-muted" htmlFor="categoriaId-editar">

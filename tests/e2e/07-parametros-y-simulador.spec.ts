@@ -58,6 +58,22 @@ test("los parámetros globales se validan y dicen si se guardaron", async ({ pag
   await expect(fondo.getByText("Ya existe un fondo con ese código.")).toBeVisible({ timeout: 15000 });
   await expect(fondo.locator('[name="nombre"]')).toHaveValue("Fondo de prueba");
   await expect(fondo.locator('[name="descripcion"]')).toHaveValue("No se tiene que perder");
+
+  // Lo mismo al crear una escuela con un identificador que ya existe.
+  const [{ slug }] = await ejecutar(`SELECT "slug" FROM "e2e"."Escuela" LIMIT 1`);
+  await page.goto("/admin/escuelas");
+  await page.getByRole("button", { name: "Nueva escuela" }).click();
+  const escuela = page.getByRole("dialog");
+  await escuela.locator("#ne-slug").fill(slug);
+  await escuela.locator('[name="nombreEscuela"]').fill("Escuela repetida");
+  await escuela.locator("#ne-admin").fill("Ana Pérez");
+  await escuela.locator("#ne-email").fill("ana.perez@example.com");
+  await escuela.getByRole("button", { name: /^Crear/ }).click();
+  await expect(escuela.getByRole("alert").or(escuela.locator("p.text-alerta"))).toBeVisible({
+    timeout: 15000,
+  });
+  await expect(escuela.locator("#ne-admin")).toHaveValue("Ana Pérez");
+  await expect(escuela.locator("#ne-email")).toHaveValue("ana.perez@example.com");
 });
 
 test("el simulador de una escuela sin categorías lo dice y no ofrece la planilla", async ({

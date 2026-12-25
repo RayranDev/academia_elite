@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { POSICIONES, STATS_CARTA } from "@/types";
 import type { ActionResult } from "@/lib/action-result";
+import { sinReiniciar } from "@/components/ui/sin-reiniciar";
 
 const input =
   "w-full rounded-lg border border-subtle bg-surface-2 px-3 py-2 text-sm outline-none focus:border-brand";
@@ -33,7 +34,7 @@ export function LogroFormModal({
 
   return (
     <Modal open onClose={() => onClose(false)} title={titulo}>
-      <form action={formAction} className="space-y-3">
+      <form onSubmit={sinReiniciar(formAction)} className="space-y-3">
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="mb-1 block text-xs text-muted">Código (único)</label>

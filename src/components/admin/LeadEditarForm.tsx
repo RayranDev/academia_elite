@@ -8,6 +8,7 @@ import { LABEL_ESTADO_LEAD } from "@/components/admin/EstadoLeadBadge";
 import { ESTADOS_LEAD } from "@/types";
 import type { ActionResult } from "@/lib/action-result";
 import type { LeadDetalleDTO } from "@/services/lead.service";
+import { sinReiniciar } from "@/components/ui/sin-reiniciar";
 
 const campo =
   "w-full rounded-lg border border-subtle bg-surface-2 px-3 py-2 text-sm text-foreground outline-none focus:border-pitch";
@@ -65,7 +66,7 @@ export function LeadEditarForm({ lead }: { lead: LeadDetalleDTO }) {
   }, [state, router]);
 
   return (
-    <form action={action} className="space-y-3">
+    <form onSubmit={sinReiniciar(action)} className="space-y-3">
       <input type="hidden" name="leadId" value={lead.id} />
       <div>
         <label htmlFor="le-estado" className={etiqueta}>

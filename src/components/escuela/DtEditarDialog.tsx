@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import type { DtDTO } from "@/services/entrenador.service";
 import type { ActionResult } from "@/lib/action-result";
+import { sinReiniciar } from "@/components/ui/sin-reiniciar";
 
 const input =
   "w-full rounded-lg border border-subtle bg-surface-2 px-3 py-2 text-sm outline-none focus:border-brand";
@@ -42,7 +43,7 @@ export function DtEditarDialog({
       </Button>
 
       <Modal open={open} onClose={() => setOpen(false)} title="Editar DT">
-        <form action={action} className="space-y-3">
+        <form onSubmit={sinReiniciar(action)} className="space-y-3">
           <input type="hidden" name="entrenadorId" value={dt.id} />
           <div>
             <label className="mb-1 block text-xs text-muted">Nombre</label>

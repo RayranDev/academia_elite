@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { MINUTOS_SOPORTE } from "@/lib/soporte";
 import type { ActionResult } from "@/lib/action-result";
+import { sinReiniciar } from "@/components/ui/sin-reiniciar";
 
 const campo =
   "w-full rounded-lg border border-subtle bg-surface-2 px-3 py-2 text-sm text-foreground outline-none focus:border-pitch";
@@ -45,7 +46,7 @@ export function EntrarSoporteDialog({
         onClose={() => setOpen(false)}
         title={`Soporte · ${escuelaNombre}`}
       >
-        <form action={action} className="space-y-3">
+        <form onSubmit={sinReiniciar(action)} className="space-y-3">
           <input type="hidden" name="escuelaId" value={escuelaId} />
           <p className="text-sm text-muted">
             Abres una sesión de soporte sobre esta escuela. Queda registrada en la

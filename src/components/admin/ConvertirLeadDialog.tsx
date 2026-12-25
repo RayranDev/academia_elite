@@ -6,6 +6,7 @@ import { convertirLeadAction } from "@/actions/admin.actions";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import type { ActionResult } from "@/lib/action-result";
+import { sinReiniciar } from "@/components/ui/sin-reiniciar";
 
 type ConvertirLeadData = { adminEmail: string; passwordTemporal: string };
 
@@ -98,7 +99,7 @@ export function ConvertirLeadDialog({
             </Button>
           </div>
         ) : (
-          <form action={action} className="space-y-3">
+          <form onSubmit={sinReiniciar(action)} className="space-y-3">
             <input type="hidden" name="leadId" value={leadId} />
             <Field
               name="nombreEscuela"

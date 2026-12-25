@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { enviarCodigoInvitacionAction } from "@/actions/escuela.actions";
 import type { ActionResult } from "@/lib/action-result";
+import { sinReiniciar } from "@/components/ui/sin-reiniciar";
 
 export function EnviarCodigoForm({ codigoId }: { codigoId: string }) {
   const [state, action, pending] = useActionState<
@@ -16,7 +17,7 @@ export function EnviarCodigoForm({ codigoId }: { codigoId: string }) {
 
   return (
     <div className="mt-3">
-      <form action={action} className="flex gap-2">
+      <form onSubmit={sinReiniciar(action)} className="flex gap-2">
         <input type="hidden" name="codigoId" value={codigoId} />
         <input
           name="email"

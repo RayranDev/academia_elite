@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import type { JugadorGestionDTO } from "@/services/gestion-jugadores.service";
 import type { ActionResult } from "@/lib/action-result";
+import { sinReiniciar } from "@/components/ui/sin-reiniciar";
 
 const input =
   "w-full rounded-lg border border-subtle bg-surface-2 px-3 py-2 text-sm outline-none focus:border-brand";
@@ -34,7 +35,7 @@ export function JugadorEstadoModal({
       onClose={() => onClose(false)}
       title={reactivar ? "Reactivar jugador" : "Inactivar jugador"}
     >
-      <form action={action} className="space-y-3">
+      <form onSubmit={sinReiniciar(action)} className="space-y-3">
         <input type="hidden" name="jugadorId" value={jugador.id} />
         <input type="hidden" name="estado" value={reactivar ? "ACTIVO" : "INACTIVO"} />
         <p className="text-sm text-muted">

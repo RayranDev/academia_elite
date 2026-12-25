@@ -7,6 +7,7 @@ import { Modal } from "@/components/ui/Modal";
 import { logroAplicaAPosicion } from "@/lib/logros";
 import type { LogroCatalogoDTO } from "@/services/logro.service";
 import type { ActionResult } from "@/lib/action-result";
+import { sinReiniciar } from "@/components/ui/sin-reiniciar";
 
 export interface JugadorOtorgable {
   id: string;
@@ -43,7 +44,7 @@ export function LogroOtorgarModal({
 
   return (
     <Modal open onClose={() => onClose(false)} title={`Otorgar: ${logro.nombre}`}>
-      <form action={action} className="space-y-3">
+      <form onSubmit={sinReiniciar(action)} className="space-y-3">
         <input type="hidden" name="logroId" value={logro.id} />
         <p className="text-sm text-muted">
           {logro.tipo === "BONUS"

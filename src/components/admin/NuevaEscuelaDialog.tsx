@@ -6,6 +6,7 @@ import { crearEscuelaAction } from "@/actions/admin.actions";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import type { ActionResult } from "@/lib/action-result";
+import { sinReiniciar } from "@/components/ui/sin-reiniciar";
 
 type CrearData = { adminEmail: string; passwordTemporal: string };
 
@@ -76,7 +77,7 @@ export function NuevaEscuelaDialog() {
             </Button>
           </div>
         ) : (
-          <form action={action} className="space-y-3">
+          <form onSubmit={sinReiniciar(action)} className="space-y-3">
             <div>
               <label htmlFor="ne-nombre" className="mb-1 block text-xs text-muted">
                 Nombre de la escuela

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import type { ActionResult } from "@/lib/action-result";
 import type { RangosCategoriaDTO } from "@/services/categoria-rango.service";
+import { sinReiniciar } from "@/components/ui/sin-reiniciar";
 
 /**
  * Edita la calibración física (4 pruebas × min/max) de UNA categoría de la
@@ -31,7 +32,7 @@ export function EditarRangosCategoriaModal({
 
   return (
     <Modal open onClose={() => onClose(false)} title={`Rangos físicos · ${rangos.categoriaNombre}`}>
-      <form action={action} className="space-y-3">
+      <form onSubmit={sinReiniciar(action)} className="space-y-3">
         <input type="hidden" name="categoriaId" value={rangos.categoriaId} />
         <p className="text-xs text-muted">
           La peor marca normaliza a 40 y la mejor a 99. Solo afecta a evaluaciones
