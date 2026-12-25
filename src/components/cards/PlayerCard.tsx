@@ -1,12 +1,6 @@
 "use client";
 
 import { useRef } from "react";
-import {
-  motion,
-  useMotionValue,
-  useSpring,
-  useTransform,
-} from "framer-motion";
 import { cn } from "@/lib/cn";
 import { useMovimientoReducido } from "@/lib/use-movimiento-reducido";
 import { CountUp } from "@/components/cards/CountUp";
@@ -74,6 +68,15 @@ function lineasNombre(data: PlayerCardData): [string, string | null] {
   return [data.nombre, null];
 }
 
+/** Hasta 10° hacia donde apunta el cursor; centrada (0.5) queda recta. */
+const TILT: React.CSSProperties = {
+  transform:
+    "perspective(900px) rotateX(calc((0.5 - var(--py, 0.5)) * 20deg)) rotateY(calc((var(--px, 0.5) - 0.5) * 20deg))",
+  transition: "transform 180ms ease-out",
+};
+const BRILLO_CURSOR =
+  "radial-gradient(circle at calc(var(--px, 0.5) * 100%) calc(var(--py, 0.5) * 100%), rgba(255,255,255,0.5), transparent 42%)";
+
 export function PlayerCard({
   data,
   size = "md",
@@ -109,36 +112,27 @@ export function PlayerCard({
   const [linea1, linea2] = lineasNombre(data);
   const seedAvatar = `${data.nombre} ${data.apellido ?? ""}`.trim();
 
-  // Tilt 3D + brillo holográfico que sigue el cursor.
-  const px = useMotionValue(0.5);
-  const py = useMotionValue(0.5);
-  const rotX = useSpring(useTransform(py, [0, 1], [10, -10]), { stiffness: 200, damping: 20 });
-  const rotY = useSpring(useTransform(px, [0, 1], [-10, 10]), { stiffness: 200, damping: 20 });
-  const holoX = useTransform(px, [0, 1], ["0%", "100%"]);
-  const holoY = useTransform(py, [0, 1], ["0%", "100%"]);
-  const holoBg = useTransform(
-    [holoX, holoY] as const,
-    ([x, y]: string[]) =>
-      `radial-gradient(circle at ${x} ${y}, rgba(255,255,255,0.5), transparent 42%)`,
-  );
-
+  // Tilt 3D + brillo holográfico que sigue el cursor (`--px`/`--py`, de 0 a 1). Va en
+  // CSS y sin librería de animación: esta carta se carga en casi todas las pantallas.
+  function apuntar(x: number, y: number) {
+    ref.current?.style.setProperty("--px", String(x));
+    ref.current?.style.setProperty("--py", String(y));
+  }
   function onMove(e: React.MouseEvent) {
     if (!enableTilt || !ref.current) return;
     const r = ref.current.getBoundingClientRect();
-    px.set((e.clientX - r.left) / r.width);
-    py.set((e.clientY - r.top) / r.height);
+    apuntar((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
   }
   function onLeave() {
-    px.set(0.5);
-    py.set(0.5);
+    if (enableTilt) apuntar(0.5, 0.5);
   }
 
   return (
-    <motion.div
+    <div
       ref={ref}
       onMouseMove={onMove}
       onMouseLeave={onLeave}
-      style={enableTilt ? { rotateX: rotX, rotateY: rotY, transformPerspective: 900 } : undefined}
+      style={enableTilt ? TILT : undefined}
       className={cn(
         s.w,
         "relative aspect-3/4 select-none rounded-carta p-3",
@@ -215,10 +209,10 @@ export function PlayerCard({
       )}
       {/* Brillo holográfico que sigue el cursor */}
       {enableTilt && (
-        <motion.div
+        <div
           aria-hidden
           className="pointer-events-none absolute inset-0 rounded-carta mix-blend-soft-light"
-          style={{ background: holoBg }}
+          style={{ background: BRILLO_CURSOR }}
         />
       )}
 
@@ -332,6 +326,6 @@ export function PlayerCard({
           ))}
         </div>
       </div>
-    </motion.div>
+    </div>
   );
 }
