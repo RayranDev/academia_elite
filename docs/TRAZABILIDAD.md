@@ -3130,6 +3130,35 @@ Cierra los puntos de la auditoría #64 que se podían resolver en el código:
 
 ---
 
+## 91. Tanda de velocidad (2026-12-25)
+
+Medido antes y después en 25 pantallas de los cuatro paneles, con la app compilada, la base local y 20 ms
+de demora por consulta para imitar la red:
+
+| | Antes | Después |
+|---|---|---|
+| Consultas a la base (suma) | 636 | 478 |
+| Consultas repetidas en una misma pantalla | 162 | 19 |
+| Tiempo de respuesta (suma) | 6,6 s | 5,3 s |
+| Inicio de la familia: tiempo | 455 ms | 293 ms |
+| Inicio de la familia: JavaScript | 403 KB | 253 KB |
+
+- **Una lectura por render.** Los hijos de la cuenta, la escuela, las categorías y la identidad de quien
+  entró se leen una vez con `cache()` de React, y todos los componentes reciben el mismo `AuthContext`.
+  Las acciones y las rutas de API siguen consultando siempre. Las dos consultas de `session.ts` pasaron a
+  repositorios.
+- **El menú ya no frena la página:** las notificaciones se piden en paralelo con el contenido.
+- **Pantallas de carga.** Las secciones de cada panel viven en un grupo `(secciones)` (no cambia ninguna
+  dirección) con un solo `loading.tsx`. Los detalles quedan fuera **a propósito**: con pantalla de carga, un
+  recurso ajeno respondería 200 en vez de 404. Ahí avisa una barra fina (`BarraNavegacion`). Una prueba
+  guardiana cuida la separación. Precargar los enlaces no suma consultas a la base.
+- **Gráfico diferido:** su librería se descarga cuando el gráfico está por verse.
+- **La carta ya no usa librería de animación:** la inclinación y el conteo son CSS y JavaScript propios.
+- **29 formularios conservan lo escrito** cuando el servidor los rechaza (`sinReiniciar`), con una prueba
+  que detecta los nuevos. «Entrar con código» ahora muestra el error si no se pudo pedir el código.
+
+---
+
 ## Observaciones abiertas (no bloquean, registradas para no perderlas)
 
 > Sin observaciones abiertas. La de `auth.ts` (mover el provider Credentials a

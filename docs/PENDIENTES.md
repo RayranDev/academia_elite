@@ -28,8 +28,8 @@ borra de este archivo y se resume en TRAZABILIDAD.
 1. ~~Seguridad~~: hecho lo acordado (TRAZABILIDAD #89). En la auditoría de más abajo quedan el
    segundo factor del súper admin, la auditoría de ingresos y la enumeración de cuentas.
 2. ~~Lo que la gente nota~~: hecho (TRAZABILIDAD #90).
-3. **Velocidad:** pantallas de carga, consultas repetidas por petición y gráficos en
-   carga diferida (detalle en la auditoría de rendimiento, más abajo).
+3. ~~Velocidad~~: hecho lo acordado (TRAZABILIDAD #91). Lo que sigue está en la auditoría de
+   rendimiento, más abajo.
 
 Después: [Valor en siete días y carta como guía](#paquete--valor-en-siete-días-y-carta-como-guía-propuesto-2026-12-24).
 
@@ -41,10 +41,6 @@ Después: [Valor en siete días y carta como guía](#paquete--valor-en-siete-dí
   `useAsistenciaOptimista` en camelCase, frente a la regla de `kebab-case`).
 - La mayoría de las pantallas no tiene título propio en la pestaña del navegador: todas dicen el nombre
   del sitio. Definirlo por pantalla con la plantilla de `metadata` de cada sección.
-- Formularios de carga que siguen con `<form action>`: si el servidor rechaza el envío, React borra lo
-  escrito en los campos no controlados. Pasarlos a `useEnvioAccion`, como ya se hizo en `FondosAdmin`.
-  Revisar los de `admin/` (lead, convertir lead, nueva escuela, rangos), `escuela/` (categoría, código,
-  entrenador, arancel, descuento, staff, landing), `gestion/`, `logros/` y `PublicarAnuncioForm`.
 - Decidir dónde viven los tipos de los DTO: hoy unos 80 componentes hacen `import type` desde `src/services/`. O se
   mueven a `src/types/`, o se escribe la excepción en AGENTS.md §4 (solo tipos, sin código en ejecución).
 
@@ -273,9 +269,6 @@ Modo Sesión, revocación de sesiones, solicitudes) ya están cerrados: ver TRAZ
   ese paso; falta decidir si se extiende.
 - **`rol` y `escuelaId` salen del token, no de la base:** un usuario cambiado de rol o escuela conserva los
   datos viejos hasta volver a iniciar sesión. Hoy ningún flujo cambia el rol de un usuario existente.
-- **`src/lib/auth/session.ts` todavía arma dos consultas Prisma** (`entrenador` y `jugador` por usuario en
-  `getAuthContext`): son búsquedas de identidad seguras, pero saltan la capa de repositorios (AGENTS §4) y
-  quedan fuera del test guardián de aislamiento. Moverlas a un repositorio.
 - **Huecos de auditoría:** inicio de sesión (correcto y fallido), alta de DT, CRUD de staff, códigos de
   invitación, escudo, marca y landing; `editarUsuarioAdmin` no guarda el antes/después.
 - **Enumeración de cuentas:** el registro dice si el correo ya existe y el login responde más rápido cuando
@@ -283,18 +276,15 @@ Modo Sesión, revocación de sesiones, solicitudes) ya están cerrados: ver TRAZ
 - **Historial de git:** pasar un escáner de secretos (gitleaks o trufflehog); la auditoría solo revisó los
   archivos versionados.
 
-**Rendimiento** (nada corregido todavía)
+**Rendimiento** (lo ya corregido: TRAZABILIDAD #91)
 
-- **Consultas de sesión repetidas en cada carga** (usuario y jugador leídos 4–5 veces en el panel del
-  jugador; categorías del DT 5 veces en `/dt`). Memoizar por petición con `cache()`.
-- **Sin `loading.tsx` ni `Suspense` en ningún segmento:** cada navegación muestra la pantalla anterior hasta
-  que llega todo.
+- **Las pantallas de la familia siguen haciendo entre 14 y 38 consultas**, ya sin repetidas: el inicio, el
+  perfil y los logros son los más cargados. Lo que sigue es pedir menos datos, no memoizar más.
 - **Fotos de jugadores:** una petición autenticada con descarga completa por foto, `no-store` y sin carga
   diferida. Requiere decidir si se permite caché privada de unos minutos en el dispositivo (una foto
   retirada tardaría ese tiempo en desaparecer de quien ya la vio) o solo `ETag` con revalidación.
-- **Librerías pesadas en la carga inicial:** gráficos (~100 KB), animaciones (~53 KB) y avatares (~36 KB);
-  `/jugador` pesa ~257 KB comprimido. Cargar el gráfico con `next/dynamic` y una carta sin animación para
-  los listados.
+- **Avatares (~36 KB) en la carga inicial** de toda pantalla con cartas, y unos 190 KB comunes a todos los
+  paneles (medido sin caché, con la app compilada).
 - **Índices faltantes** (`AuditLog` por fecha en toda la plataforma, `Membresia` por período y estado). Verificar con `EXPLAIN` antes de migrar.
 - **`sharp` cargado por todos los layouts** a través de `escuela.service.ts`.
 - **Importaciones masivas:** una escritura por fila, en serie y sin `maxDuration`.

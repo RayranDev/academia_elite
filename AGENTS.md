@@ -83,6 +83,11 @@ app | components  →  actions  →  services  →  repositories  →  prisma
   `src/repositories/`.
 - **Server Components por defecto.** Marcá `"use client"` solo cuando haga falta
   (estado, eventos, framer-motion, APIs de browser).
+- **Páginas de panel**: las secciones van en `src/app/<panel>/(secciones)/`, que trae la
+  pantalla de carga. Una página que puede responder 404 (`notFound()`) va **fuera** de
+  ese grupo: con pantalla de carga contestaría 200.
+- **Lecturas que piden varios servicios en una misma pantalla**: `cache()` de React en
+  el repositorio, con argumentos primitivos. Nadie modifica lo que devuelven.
 - **DTOs planos siempre.** Nunca devuelvas modelos Prisma a la UI; convertí con
   los mappers de `src/lib/mappers/`.
 - **Motor de stats puro** (`src/lib/stats-engine/`): mismas entradas → mismas
@@ -160,8 +165,8 @@ Son datos de menores. Esto manda sobre cualquier atajo de conveniencia.
   **Ojo**: React 19 reinicia el DOM de un `<form action>` al terminar la
   acción — borra lo escrito en campos no controlados ante un error y
   **desmarca visualmente** los checkbox controlados. En formularios de carga
-  enviá con `onSubmit` + transición (`useEnvioAccion`, o
-  `startTransition(() => action(formData))` con `useActionState`).
+  enviá con `onSubmit` + transición: `useEnvioAccion`, o `sinReiniciar(action)`
+  con `useActionState` (`src/components/ui/`).
 - **AuditLog** para acciones sensibles.
 
 Detalle por endpoint en **[SEGURIDAD.md](docs/SEGURIDAD.md)** y **[HABEAS-DATA.md](docs/HABEAS-DATA.md)**.
