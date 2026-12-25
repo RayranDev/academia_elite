@@ -21,7 +21,7 @@ export default async function AnunciosPage() {
       </Card>
 
       <div className="space-y-3">
-        <h1 className="text-3xl font-black italic uppercase">Anuncios</h1>
+        <h1 className="text-3xl font-display italic uppercase">Anuncios</h1>
         <ListaAnuncios anuncios={anuncios} nombreCat={Object.fromEntries(nombreCat)} />
       </div>
     </div>

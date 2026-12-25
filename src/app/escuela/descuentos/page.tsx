@@ -28,7 +28,7 @@ export default async function DescuentosPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-3xl font-black italic uppercase">Descuentos</h1>
+      <h1 className="text-3xl font-display italic uppercase">Descuentos</h1>
       <p className="max-w-2xl text-sm text-muted">
         Reglas de descuento reusables por categoría (Hermano, Beca…) que se
         aplican solas al generar la cobranza del mes. Si un jugador califica

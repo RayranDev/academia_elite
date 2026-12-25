@@ -28,7 +28,7 @@ export default async function LogrosPage() {
   }
   return (
     <div className="space-y-4">
-      <h1 className="text-3xl font-black italic uppercase">Logros</h1>
+      <h1 className="text-3xl font-display italic uppercase">Logros</h1>
       <LogrosVitrina
         insignias={hub.insignias}
         bonus={hub.bonus}

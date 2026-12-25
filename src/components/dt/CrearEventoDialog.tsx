@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { crearEventoAction } from "@/actions/evento.actions";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
+import { ETIQUETA_TIPO } from "@/components/calendar/tipos";
 import { TIPOS_EVENTO } from "@/types";
 
 const input =
@@ -33,6 +34,11 @@ export function CrearEventoDialog({
   canchas: { id: string; nombre: string }[];
 }) {
   const router = useRouter();
+  const idTipo = useId();
+  const idCategoria = useId();
+  const idTitulo = useId();
+  const idCancha = useId();
+  const idRival = useId();
   const [open, setOpen] = useState(false);
   const [tipo, setTipo] = useState("ENTRENAMIENTO");
   const [categoriaId, setCategoriaId] = useState(categorias[0]?.id ?? "");
@@ -106,8 +112,9 @@ export function CrearEventoDialog({
         <form onSubmit={onSubmit} className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1 block text-xs text-muted">Tipo</label>
+              <label htmlFor={idTipo} className="mb-1 block text-xs text-muted">Tipo</label>
               <select
+                id={idTipo}
                 name="tipo"
                 value={tipo}
                 onChange={(e) => setTipo(e.target.value)}
@@ -115,14 +122,15 @@ export function CrearEventoDialog({
               >
                 {TIPOS_EVENTO.map((t) => (
                   <option key={t} value={t}>
-                    {t}
+                    {ETIQUETA_TIPO[t]}
                   </option>
                 ))}
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs text-muted">Categoría</label>
+              <label htmlFor={idCategoria} className="mb-1 block text-xs text-muted">Categoría</label>
               <select
+                id={idCategoria}
                 name="categoriaId"
                 value={categoriaId}
                 onChange={(e) => cambiarCategoria(e.target.value)}
@@ -138,8 +146,9 @@ export function CrearEventoDialog({
           </div>
 
           <div>
-            <label className="mb-1 block text-xs text-muted">Título</label>
+            <label htmlFor={idTitulo} className="mb-1 block text-xs text-muted">Título</label>
             <input
+              id={idTitulo}
               name="titulo"
               required
               className={input}
@@ -153,8 +162,8 @@ export function CrearEventoDialog({
 
           {canchas.length > 0 && (
             <div>
-              <label className="mb-1 block text-xs text-muted">Cancha (opcional)</label>
-              <select name="canchaId" defaultValue="" className={input}>
+              <label htmlFor={idCancha} className="mb-1 block text-xs text-muted">Cancha (opcional)</label>
+              <select id={idCancha} name="canchaId" defaultValue="" className={input}>
                 <option value="">Sin cancha</option>
                 {canchas.map((c) => (
                   <option key={c.id} value={c.id}>{c.nombre}</option>
@@ -243,8 +252,8 @@ export function CrearEventoDialog({
             <>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="mb-1 block text-xs text-muted">Rival</label>
-                  <input name="rival" className={input} placeholder="vs. Academia Sur" />
+                  <label htmlFor={idRival} className="mb-1 block text-xs text-muted">Rival</label>
+                  <input id={idRival} name="rival" className={input} placeholder="vs. Academia Sur" />
                 </div>
                 <label className="flex items-center gap-2 self-end pb-2 text-sm">
                   <input type="checkbox" name="esLocal" className="accent-[color:var(--brand)]" />
@@ -311,11 +320,11 @@ export function CrearEventoDialog({
                 <input type="checkbox" name="repetirSemanal" className="accent-[color:var(--brand)]" />
                 Repetir semanal hasta
               </label>
-              <input name="repetirHasta" type="date" className={`${input} w-auto`} />
+              <input name="repetirHasta" type="date" aria-label="Repetir hasta" className={`${input} w-auto`} />
             </div>
           )}
 
-          {error && <p className="text-sm text-alerta">{error}</p>}
+          {error && <p className="text-sm text-alerta" role="alert">{error}</p>}
           <div className="flex gap-2">
             <Button type="submit" className="flex-1" disabled={pending}>
               {pending ? "Creando…" : "Crear evento"}

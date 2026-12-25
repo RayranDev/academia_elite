@@ -18,7 +18,7 @@ export default async function CalendarioJugadorPage() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-3xl font-black italic uppercase">Calendario</h1>
+        <h1 className="text-3xl font-display italic uppercase">Calendario</h1>
         <Link href="/jugador/eventos" className="text-sm font-semibold text-brand hover:underline">
           Ver todos los eventos →
         </Link>

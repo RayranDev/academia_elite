@@ -18,7 +18,7 @@ export default async function CodigosPage() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-black italic uppercase">
+        <h1 className="text-3xl font-display italic uppercase">
           Códigos de invitación
         </h1>
         <CrearCodigoDialog

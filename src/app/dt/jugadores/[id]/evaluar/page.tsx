@@ -27,7 +27,7 @@ export default async function EvaluarPage({
         <Link href={`/dt/jugadores/${id}`} className="text-sm text-muted hover:text-foreground">
           ← Volver a la ficha
         </Link>
-        <h1 className="mt-1 text-3xl font-black italic uppercase">
+        <h1 className="mt-1 text-3xl font-display italic uppercase">
           Evaluar a {detalle.nombre} {detalle.apellido}
         </h1>
         <p className="text-sm text-muted">

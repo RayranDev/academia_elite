@@ -10,7 +10,7 @@ export default async function ConceptosPage() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-3xl font-black italic uppercase">Conceptos de cobro</h1>
+        <h1 className="text-3xl font-display italic uppercase">Conceptos de cobro</h1>
         <Link
           href="/escuela/aranceles"
           className="inline-flex items-center gap-1 rounded-lg border border-subtle bg-surface-2 px-3 py-2 text-sm font-semibold hover:border-brand"

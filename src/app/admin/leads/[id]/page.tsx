@@ -34,7 +34,7 @@ export default async function LeadDetallePage({
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-3">
-          <h1 className="text-2xl font-black italic uppercase">
+          <h1 className="text-2xl font-display italic uppercase">
             {lead.nombreEscuela}
           </h1>
           <EstadoLeadBadge estado={lead.estado} />

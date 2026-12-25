@@ -33,7 +33,7 @@ export default async function EscuelaDashboardPage() {
 
   return (
     <div className="space-y-8">
-      <h1 className="text-3xl font-black italic uppercase">Dashboard</h1>
+      <h1 className="text-3xl font-display italic uppercase">Dashboard</h1>
 
       {vinculos > 0 && (
         <Link href="/escuela/jugadores" className="block">

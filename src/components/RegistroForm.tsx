@@ -41,7 +41,7 @@ export function RegistroForm({ codigo }: { codigo: string }) {
   if (state?.ok) {
     return (
       <Card className="w-full max-w-md text-center">
-        <h1 className="text-2xl font-black italic uppercase text-pitch">
+        <h1 className="text-2xl font-display italic uppercase text-pitch">
           ¡Cuenta creada!
         </h1>
         <p className="mt-3 text-muted">
@@ -58,7 +58,7 @@ export function RegistroForm({ codigo }: { codigo: string }) {
         <p className="text-xs font-bold uppercase tracking-widest text-pitch">
           Registro de familia
         </p>
-        <h1 className="mt-1 text-2xl font-black italic uppercase">Crea tu cuenta</h1>
+        <h1 className="mt-1 text-2xl font-display italic uppercase">Crea tu cuenta</h1>
         <p className="mt-1 text-xs text-muted">
           Código de invitación: <span className="font-mono">{codigo}</span>
         </p>

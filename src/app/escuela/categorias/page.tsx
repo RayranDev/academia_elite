@@ -15,7 +15,7 @@ export default async function CategoriasPage() {
   return (
     <div className="grid gap-6 lg:grid-cols-3">
       <div className="lg:col-span-2 space-y-3">
-        <h1 className="text-3xl font-black italic uppercase">Categorías</h1>
+        <h1 className="text-3xl font-display italic uppercase">Categorías</h1>
         <CategoriasPanel categorias={categorias} rangos={rangos} />
       </div>
 

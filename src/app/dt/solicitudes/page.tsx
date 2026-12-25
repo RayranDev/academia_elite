@@ -8,7 +8,7 @@ export default async function SolicitudesPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-3xl font-black italic uppercase">Solicitudes</h1>
+      <h1 className="text-3xl font-display italic uppercase">Solicitudes</h1>
       <p className="text-sm text-muted">
         Familias que se registraron con un código de invitación. Al aprobar, el
         jugador pasa a ACTIVO y ya puedes evaluarlo.

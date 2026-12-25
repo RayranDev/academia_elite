@@ -34,7 +34,7 @@ export function VincularHijoForm() {
   if (state?.ok) {
     return (
       <Card className="w-full max-w-md text-center">
-        <h1 className="text-2xl font-black italic uppercase text-pitch">
+        <h1 className="text-2xl font-display italic uppercase text-pitch">
           Cuenta creada
         </h1>
         <p className="mt-3 font-semibold" role="status">
@@ -65,7 +65,7 @@ export function VincularHijoForm() {
         <p className="text-xs font-bold uppercase tracking-widest text-pitch">
           Soy el padre / tutor
         </p>
-        <h1 className="mt-1 text-2xl font-black italic uppercase">Vincular a mi hijo</h1>
+        <h1 className="mt-1 text-2xl font-display italic uppercase">Vincular a mi hijo</h1>
         <p className="mt-1 text-xs text-muted">
           Pide a la escuela el <b>código de escuela</b> (por ejemplo{" "}
           <span className="font-mono">ESC-XXXXX</span>) y el <b>código del

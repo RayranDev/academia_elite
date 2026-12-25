@@ -6,7 +6,7 @@ import type { ConversacionDetalleDTO } from "@/services/mensaje.service";
 export function ThreadView({ conv }: { conv: ConversacionDetalleDTO }) {
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-black italic uppercase">{conv.asunto}</h1>
+      <h1 className="text-2xl font-display italic uppercase">{conv.asunto}</h1>
       <div className="space-y-3 rounded-xl border border-subtle bg-surface p-4">
         {conv.mensajes.map((m) => (
           <div

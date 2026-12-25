@@ -58,7 +58,7 @@ export default async function ReportesPage({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-3xl font-black italic uppercase">Reportes</h1>
+        <h1 className="text-3xl font-display italic uppercase">Reportes</h1>
         {hayQueDescargar && (
           <div className="flex flex-wrap gap-2 print:hidden">
             <a href={`/api/reportes-export?${descarga}`} className={BOTON}>
