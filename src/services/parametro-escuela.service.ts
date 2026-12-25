@@ -14,23 +14,16 @@ import {
   eliminarOverride,
 } from "@/repositories/parametro-escuela.repository";
 import { registrarAuditoria } from "@/services/audit.service";
+import { CLAVE_UMBRAL } from "@/lib/stats-engine";
 import {
-  PRUEBAS_FISICAS,
-  RANGOS_POR_GRUPO,
-  claveRango,
-  CLAVE_UMBRAL,
-  UMBRALES_DEFECTO,
-  type GrupoEdad,
-} from "@/lib/stats-engine";
-import {
+  PARAMETROS_DEFECTO,
+  errorDeParametro,
   mezclarParametros,
   resolverParametros,
   claveOverrideable,
   type FilaParametro,
 } from "@/lib/parametros";
 import { CURVA, type Curva } from "@/lib/curva";
-
-const GRUPOS: GrupoEdad[] = ["SUB8", "SUB10", "SUB12", "SUB14", "SUB16"];
 
 export interface MetricaUmbralDTO {
   clave: string;
@@ -39,22 +32,6 @@ export interface MetricaUmbralDTO {
 }
 export interface MetricasEscuelaDTO {
   umbrales: MetricaUmbralDTO[];
-}
-
-/** Mapa global con fallback embebido para TODAS las claves overrideables. */
-function globalConDefecto(dbGlobal: Record<string, number>): Record<string, number> {
-  const base: Record<string, number> = {};
-  for (const grupo of GRUPOS) {
-    for (const prueba of PRUEBAS_FISICAS) {
-      const r = RANGOS_POR_GRUPO[grupo][prueba];
-      base[claveRango(prueba, grupo, "MIN")] = r.min;
-      base[claveRango(prueba, grupo, "MAX")] = r.max;
-    }
-  }
-  base[CLAVE_UMBRAL.plata] = UMBRALES_DEFECTO.plata;
-  base[CLAVE_UMBRAL.oro] = UMBRALES_DEFECTO.oro;
-  base[CLAVE_UMBRAL.heroe] = UMBRALES_DEFECTO.heroe;
-  return { ...base, ...dbGlobal };
 }
 
 async function cargarValores(escuelaId: string): Promise<{
@@ -70,7 +47,7 @@ async function cargarValores(escuelaId: string): Promise<{
     [...rango, ...umbral].map((p) => [p.clave, p.valor]),
   );
   return {
-    global: globalConDefecto(dbGlobal),
+    global: { ...PARAMETROS_DEFECTO, ...dbGlobal },
     override: Object.fromEntries(overrides.map((o) => [o.clave, o.valor])),
   };
 }
@@ -110,38 +87,6 @@ export async function listarMetricasEscuelaAdmin(
   return { umbrales };
 }
 
-/** Valida que el nuevo valor mantenga la coherencia (min<max, umbrales en orden). */
-function validarCoherencia(
-  clave: string,
-  valor: number,
-  efectivo: Record<string, number>,
-): void {
-  const m = { ...efectivo, [clave]: valor };
-  if (clave.startsWith("CURVA_")) {
-    if (valor < 0) throw new ValidationError("El valor no puede ser negativo.");
-    if (clave === "CURVA_UMBRAL_AUSENCIAS" && !Number.isInteger(valor)) {
-      throw new ValidationError("El umbral de ausencias debe ser un número entero.");
-    }
-    return;
-  }
-  if (clave.startsWith("UMBRAL_")) {
-    if (!Number.isInteger(valor)) throw new ValidationError("Los umbrales deben ser enteros.");
-    if (!(m[CLAVE_UMBRAL.plata] < m[CLAVE_UMBRAL.oro] && m[CLAVE_UMBRAL.oro] < m[CLAVE_UMBRAL.heroe])) {
-      throw new ValidationError("Los umbrales deben cumplir Plata < Oro < Héroe.");
-    }
-    return;
-  }
-  // RANGO_<PRUEBA>_<GRUPO>_<MIN|MAX>: min < max numéricamente.
-  const partes = clave.split("_");
-  const extremo = partes[partes.length - 1];
-  const baseClave = clave.slice(0, clave.length - extremo.length - 1);
-  const min = extremo === "MIN" ? valor : m[`${baseClave}_MIN`];
-  const max = extremo === "MAX" ? valor : m[`${baseClave}_MAX`];
-  if (!(min < max)) {
-    throw new ValidationError("El mínimo debe ser menor que el máximo.");
-  }
-}
-
 /**
  * Fija un override de métrica para una escuela (SUPER_ADMIN, en sesión de
  * soporte). Auditado con el motivo de la sesión (capturado una vez al
@@ -163,13 +108,13 @@ export async function fijarMetricaEscuelaAdmin(
   if (!claveOverrideable(clave)) {
     throw new ValidationError("Esa métrica no se puede configurar por escuela.");
   }
-  if (!Number.isFinite(valor)) throw new ValidationError("Valor inválido.");
   assertMotivoSoporte(ctx, motivo);
   assertSoportePuedeEscribir(ctx);
 
   const { global, override } = await cargarValores(escuelaId);
   const efectivo = mezclarParametros(global, override);
-  validarCoherencia(clave, valor, efectivo);
+  const problema = errorDeParametro(clave, valor, efectivo);
+  if (problema) throw new ValidationError(problema);
 
   await upsertOverride(escuelaId, clave, valor);
   await registrarAuditoria(ctx, {
@@ -228,15 +173,6 @@ const CLAVES_CURVA_OVERRIDEABLE = [
   "CURVA_UMBRAL_AUSENCIAS",
 ] as const;
 
-/** Default embebido de las 5 claves de curva overrideables (fallback si no están sembradas). */
-const DEFECTO_CURVA: Record<string, number> = {
-  CURVA_GANANCIA_ENTRENO: CURVA.GANANCIA_ENTRENO,
-  CURVA_GANANCIA_PARTIDO: CURVA.GANANCIA_PARTIDO,
-  CURVA_TOPE_MEN_BONUS: CURVA.TOPE_MEN_BONUS,
-  CURVA_TOPE_RENDIMIENTO_BONUS: CURVA.TOPE_RENDIMIENTO_BONUS,
-  CURVA_UMBRAL_AUSENCIAS: CURVA.UMBRAL_AUSENCIAS,
-};
-
 async function cargarValoresCurva(escuelaId: string): Promise<{
   global: Record<string, number>;
   override: Record<string, number>;
@@ -247,7 +183,7 @@ async function cargarValoresCurva(escuelaId: string): Promise<{
   ]);
   const dbGlobal = Object.fromEntries(curvaGlobal.map((p) => [p.clave, p.valor]));
   return {
-    global: { ...DEFECTO_CURVA, ...dbGlobal },
+    global: { ...PARAMETROS_DEFECTO, ...dbGlobal },
     override: Object.fromEntries(overrides.map((o) => [o.clave, o.valor])),
   };
 }

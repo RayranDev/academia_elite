@@ -1,5 +1,6 @@
 import type { AuthContext } from "@/lib/auth/context";
 import { requirePermiso } from "@/lib/auth/guards";
+import { ValidationError } from "@/lib/errors";
 import { format } from "date-fns";
 import ExcelJS from "exceljs";
 import {
@@ -110,6 +111,10 @@ export async function generarPlantillaSimulador(
   let columnaCabecera: string;
   if (escuelaId) {
     const config = await obtenerConfigSimuladorCategoria(ctx, escuelaId);
+    // Sin filas de grupo, cada fórmula de la planilla saldría con error.
+    if (config.categorias.length === 0) {
+      throw new ValidationError("La escuela todavía no tiene categorías con rangos.");
+    }
     filasGrupo = config.categorias.map((c) => ({ etiqueta: c.nombre, rangos: c.rangos }));
     pesoMen = config.pesoMen;
     umbrales = config.umbrales;
@@ -195,7 +200,7 @@ export async function generarPlantillaSimulador(
   const wi = wb.addWorksheet("Instrucciones");
   wi.getColumn(1).width = 90;
   const objetivo = escuela ? `escuela "${escuela.nombre}"` : "parámetros predeterminados (global)";
-  const listaGrupos = filasGrupo.map((f) => f.etiqueta).join("/") || "(sin categorías configuradas)";
+  const listaGrupos = filasGrupo.map((f) => f.etiqueta).join("/");
   [
     `Planilla de simulación — ${objetivo}.`,
     "",

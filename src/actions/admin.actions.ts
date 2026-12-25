@@ -148,19 +148,29 @@ export async function crearEscuelaAction(
   }
 }
 
-// Acción de formulario: actualiza un parámetro de fórmula (auditado).
-export async function actualizarParametroAction(
-  formData: FormData,
-): Promise<void> {
-  const ctx = await requireAuthContext();
+function leerParametro(formData: FormData) {
   const parsed = actualizarParametroSchema.safeParse({
     clave: formData.get("clave"),
     valor: formData.get("valor"),
   });
-  if (!parsed.success) throw new ValidationError("Valor inválido.");
-  await actualizarParametro(ctx, parsed.data.clave, parsed.data.valor);
-  revalidatePath("/admin/parametros");
-  revalidatePath("/admin/auditoria");
+  if (!parsed.success) {
+    throw new ValidationError(parsed.error.issues[0]?.message ?? "Valor inválido.");
+  }
+  return parsed.data;
+}
+
+/** Actualiza un parámetro global de la fórmula (auditado). */
+export async function actualizarParametroAction(formData: FormData): Promise<ActionResult> {
+  try {
+    const ctx = await requireAuthContext();
+    const { clave, valor } = leerParametro(formData);
+    await actualizarParametro(ctx, clave, valor);
+    revalidatePath("/admin/parametros");
+    revalidatePath("/admin/auditoria");
+    return { ok: true };
+  } catch (e) {
+    return mapError(e);
+  }
 }
 
 /** Fija un override de métrica para una escuela puntual (SUPER_ADMIN). */
@@ -171,13 +181,10 @@ export async function fijarMetricaEscuelaAction(
   try {
     const ctx = await requireAuthContext();
     const escuelaId = formData.get("escuelaId");
-    const clave = formData.get("clave");
-    const valor = Number(formData.get("valor"));
     if (typeof escuelaId !== "string" || !escuelaId) {
       throw new ValidationError("Falta la escuela.");
     }
-    if (typeof clave !== "string" || !clave) throw new ValidationError("Métrica inválida.");
-    if (!Number.isFinite(valor)) throw new ValidationError("Valor inválido.");
+    const { clave, valor } = leerParametro(formData);
     // En modo soporte el motivo de la sesión justifica y audita la escritura.
     await fijarMetricaEscuelaAdmin(ctx, escuelaId, clave, valor, ctx.soporte?.motivo);
     revalidatePath("/admin/parametros");

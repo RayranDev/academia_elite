@@ -7,6 +7,8 @@ import {
   quitarMetricaEscuelaAction,
 } from "@/actions/admin.actions";
 import { Button } from "@/components/ui/Button";
+import { MensajeAccion } from "@/components/ui/MensajeAccion";
+import { useConfirmacion } from "@/components/ui/useConfirmacion";
 import type { FilaParametro } from "@/lib/parametros";
 
 const input =
@@ -21,14 +23,19 @@ export function MetricaCampoAdmin({
   escuelaId,
   clave,
   fila,
+  etiqueta,
 }: {
   escuelaId: string;
   clave: string;
   fila: FilaParametro;
+  /** Nombre legible del parámetro, para lectores de pantalla. */
+  etiqueta: string;
 }) {
   const router = useRouter();
+  const { confirmar, dialogo } = useConfirmacion();
   const [valor, setValor] = useState(String(fila.valorEfectivo ?? ""));
   const [error, setError] = useState<string | null>(null);
+  const [exito, setExito] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const tieneOverride = fila.valorOverride != null;
 
@@ -37,23 +44,34 @@ export function MetricaCampoAdmin({
     fd.set("escuelaId", escuelaId);
     fd.set("clave", clave);
     fd.set("valor", valor);
+    setError(null);
+    setExito(null);
     startTransition(async () => {
       const res = await fijarMetricaEscuelaAction(undefined, fd);
       if (res.ok) {
-        setError(null);
+        setExito("Guardado.");
         router.refresh();
       } else setError(res.error);
     });
   }
 
-  function quitar() {
+  async function quitar() {
+    const acepta = await confirmar({
+      titulo: "¿Quitar el valor propio de la escuela?",
+      detalle: `${etiqueta}: pasa de ${fila.valorOverride} al valor global (${fila.valorGlobal}).`,
+      confirmar: "Quitar",
+    });
+    if (!acepta) return;
     const fd = new FormData();
     fd.set("escuelaId", escuelaId);
     fd.set("clave", clave);
+    setError(null);
+    setExito(null);
     startTransition(async () => {
       const res = await quitarMetricaEscuelaAction(undefined, fd);
       if (res.ok) {
-        setError(null);
+        setValor(String(fila.valorGlobal ?? ""));
+        setExito("Vuelve a usar el valor global.");
         router.refresh();
       } else setError(res.error);
     });
@@ -61,13 +79,19 @@ export function MetricaCampoAdmin({
 
   return (
     <div className="flex flex-col items-end gap-1">
+      {dialogo}
       <div className="flex items-center gap-1.5">
         <input
           type="number"
           step="any"
           value={valor}
-          aria-label={clave}
-          onChange={(e) => setValor(e.target.value)}
+          aria-label={etiqueta}
+          aria-invalid={error ? true : undefined}
+          onChange={(e) => {
+            setValor(e.target.value);
+            setError(null);
+            setExito(null);
+          }}
           className={input}
         />
         <Button type="button" size="sm" variant="secondary" disabled={pending} onClick={fijar}>
@@ -86,7 +110,12 @@ export function MetricaCampoAdmin({
           <>Usando el global ({fila.valorGlobal})</>
         )}
       </span>
-      {error && <span className="text-[11px] text-alerta">{error}</span>}
+      <MensajeAccion
+        exito={exito}
+        error={error}
+        reservarAltura={false}
+        className="max-w-64 text-xs"
+      />
     </div>
   );
 }

@@ -49,7 +49,12 @@ export const agregarNotaSchema = z.object({
 
 export const actualizarParametroSchema = z.object({
   clave: z.string().min(1),
-  valor: z.coerce.number().finite({ error: "Valor numérico inválido." }),
+  // El vacío se rechaza antes de convertir: `Number("")` es 0 y se guardaría.
+  valor: z
+    .string({ error: "Escribe un número." })
+    .trim()
+    .min(1, "Escribe un número.")
+    .pipe(z.coerce.number({ error: "Escribe un número." })),
 });
 
 export type ConvertirLeadInput = z.infer<typeof convertirLeadSchema>;

@@ -10,6 +10,7 @@ import {
 import { registrarAuditoria } from "@/services/audit.service";
 import { obtenerEscuela } from "@/repositories/escuela.repository";
 import { listarRangosDeEscuela } from "@/repositories/categoria-rango.repository";
+import { errorDeParametro } from "@/lib/parametros";
 import { resolverParametrosEscuela } from "@/services/parametro-escuela.service";
 import {
   rangosDesdeParametros,
@@ -40,15 +41,6 @@ const DESC_UMBRAL: Record<string, string> = {
   [CLAVE_UMBRAL.oro]: "OVR mínimo para nivel Oro",
   [CLAVE_UMBRAL.heroe]: "OVR mínimo para nivel Héroe",
 };
-
-/** Permite editar claves nuevas (no sembradas) si pertenecen a un grupo conocido. */
-function claveEditablePermitida(clave: string): boolean {
-  return (
-    clave.startsWith("RANGO_") ||
-    clave.startsWith("UMBRAL_") ||
-    clave === "PESO_MEN_EN_OVR"
-  );
-}
 
 export interface ParametroDTO {
   clave: string;
@@ -141,19 +133,16 @@ export async function actualizarParametro(
   valor: number,
 ): Promise<void> {
   requirePermiso(ctx, "EDITAR_PARAMETROS_GLOBALES");
-  const actual = await obtenerParametroGlobal(clave);
-  // Las claves nuevas (no sembradas) solo se permiten si son de un grupo conocido.
-  if (!actual && !claveEditablePermitida(clave)) {
-    throw new NotFoundError("Parámetro no encontrado.");
-  }
-  if (clave.startsWith("UMBRAL_") && !Number.isInteger(valor)) {
-    throw new ValidationError("Los umbrales deben ser enteros.");
-  }
+  const vigentes = Object.fromEntries(
+    (await listarParametrosGlobal()).map((p) => [p.clave, p.valor]),
+  );
+  const problema = errorDeParametro(clave, valor, vigentes);
+  if (problema) throw new ValidationError(problema);
   await actualizarParametroGlobal(clave, valor, DESC_UMBRAL[clave]);
   await registrarAuditoria(ctx, {
     accion: "CAMBIO_PARAMETRO_FORMULA",
     entidad: "ParametroFormula",
     entidadId: clave,
-    motivo: `${actual?.valor ?? "(nuevo)"} → ${valor}`,
+    motivo: `${vigentes[clave] ?? "(nuevo)"} → ${valor}`,
   });
 }

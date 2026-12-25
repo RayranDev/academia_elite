@@ -1,24 +1,24 @@
 import Link from "next/link";
 import { FlaskConical } from "lucide-react";
 import { requireAuthContext } from "@/lib/auth/session";
-import { listarParametros, type ParametroDTO } from "@/services/parametro.service";
+import { listarParametros } from "@/services/parametro.service";
 import {
   listarMetricasEscuelaAdmin,
   listarMetricasCurvaEscuelaAdmin,
 } from "@/services/parametro-escuela.service";
 import { listarRangosCategoriasAdmin } from "@/services/categoria-rango.service";
 import { listarEscuelas } from "@/services/escuela.service";
-import { actualizarParametroAction } from "@/actions/admin.actions";
 import { Card } from "@/components/ui/Card";
-import { Button } from "@/components/ui/Button";
+import { ParametroCampo } from "@/components/admin/ParametroCampo";
 import { MetricaCampoAdmin } from "@/components/admin/MetricaCampoAdmin";
 import { CategoriasRangosAdminPanel } from "@/components/admin/CategoriasRangosAdminPanel";
 import { SelectorEscuelaParametros } from "@/components/admin/SelectorEscuelaParametros";
 import { EntrarSoporteDialog } from "@/components/admin/EntrarSoporteDialog";
 import { CURVA } from "@/lib/curva";
+import { PARAMETROS_DEFECTO } from "@/lib/parametros";
 import {
   PRUEBAS_FISICAS,
-  CLAVE_PRUEBA,
+  claveRango,
   ETIQUETA_PRUEBA,
   RANGOS_POR_GRUPO,
   CLAVE_UMBRAL,
@@ -34,36 +34,31 @@ const UMBRALES_UI: { clave: string; etiqueta: string; ayuda: string }[] = [
 ];
 
 /** Curva de desarrollo: solo estas 5 de las 10 constantes son overrideables por escuela. */
-const CURVA_UI: { clave: string; etiqueta: string; ayuda: string; defecto: number }[] = [
+const CURVA_UI: { clave: string; etiqueta: string; ayuda: string }[] = [
   {
     clave: "CURVA_GANANCIA_ENTRENO",
     etiqueta: "Puntos por entrenamiento asistido",
     ayuda: `Cuánto sube el MEN por cada entrenamiento asistido (def. ${CURVA.GANANCIA_ENTRENO}).`,
-    defecto: CURVA.GANANCIA_ENTRENO,
   },
   {
     clave: "CURVA_GANANCIA_PARTIDO",
     etiqueta: "Puntos por partido jugado",
     ayuda: `Cuánto sube el MEN por cada partido asistido (def. ${CURVA.GANANCIA_PARTIDO}).`,
-    defecto: CURVA.GANANCIA_PARTIDO,
   },
   {
     clave: "CURVA_TOPE_MEN_BONUS",
     etiqueta: "Tope de bonus por asistencia",
     ayuda: `Máximo de MEN que puede sumar la asistencia (def. ${CURVA.TOPE_MEN_BONUS}).`,
-    defecto: CURVA.TOPE_MEN_BONUS,
   },
   {
     clave: "CURVA_TOPE_RENDIMIENTO_BONUS",
     etiqueta: "Tope de bonus por rendimiento en cancha",
     ayuda: `Máximo de MEN que puede sumar el rendimiento en cancha (def. ${CURVA.TOPE_RENDIMIENTO_BONUS}).`,
-    defecto: CURVA.TOPE_RENDIMIENTO_BONUS,
   },
   {
     clave: "CURVA_UMBRAL_AUSENCIAS",
     etiqueta: "Faltas antes de penalizar",
     ayuda: `Ausencias permitidas antes de empezar a penalizar el MEN (def. ${CURVA.UMBRAL_AUSENCIAS}).`,
-    defecto: CURVA.UMBRAL_AUSENCIAS,
   },
 ];
 
@@ -73,28 +68,6 @@ const ETIQUETA_CURVA: Record<string, string> = Object.fromEntries(
 );
 
 const GRUPOS: GrupoEdad[] = ["SUB8", "SUB10", "SUB12", "SUB14", "SUB16"];
-
-const input =
-  "w-24 rounded-lg border border-subtle bg-surface-2 px-2 py-1.5 text-sm tabular outline-none focus:border-brand";
-
-function CampoParametro({ parametro }: { parametro: ParametroDTO }) {
-  return (
-    <form action={actualizarParametroAction} className="flex items-center gap-1.5">
-      <input type="hidden" name="clave" value={parametro.clave} />
-      <input
-        name="valor"
-        type="number"
-        step="any"
-        defaultValue={parametro.valor}
-        aria-label={parametro.clave}
-        className={input}
-      />
-      <Button type="submit" size="sm" variant="secondary">
-        Guardar
-      </Button>
-    </form>
-  );
-}
 
 export default async function ParametrosPage({
   searchParams,
@@ -181,36 +154,36 @@ export default async function ParametrosPage({
 /** Modo global: edita ParametroFormula (incluye PESO_MEN_EN_OVR). */
 async function ParametrosGlobales({ ctx }: { ctx: Awaited<ReturnType<typeof requireAuthContext>> }) {
   const parametros = await listarParametros(ctx);
-  const porClave = new Map(parametros.map((p) => [p.clave, p]));
-  const pesoMen = porClave.get("PESO_MEN_EN_OVR");
-
-  const parametroConDefecto = (clave: string, valor: number, descripcion: string): ParametroDTO =>
-    porClave.get(clave) ?? { clave, valor, descripcion, updatedAt: "" };
+  // Lo que no está guardado se muestra igual, con el valor que rige por defecto.
+  const vigentes: Record<string, number> = {
+    ...PARAMETROS_DEFECTO,
+    ...Object.fromEntries(parametros.map((p) => [p.clave, p.valor])),
+  };
+  const campo = (clave: string, etiqueta: string) => (
+    <ParametroCampo clave={clave} valor={vigentes[clave]} etiqueta={etiqueta} />
+  );
 
   return (
     <>
-      {pesoMen && (
-        <Card>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="font-bold">Peso de la mentalidad (MEN) en el OVR</h2>
-              <p className="text-xs text-muted">
-                0.10 = la mentalidad aporta el 10% del OVR. El 90% restante son
-                los stats ponderados por posición. Es global: mantiene el OVR
-                comparable entre escuelas.
-              </p>
-            </div>
-            <CampoParametro parametro={pesoMen} />
+      <Card>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-bold">Peso de la mentalidad (MEN) en el OVR</h2>
+            <p className="text-xs text-muted">
+              0.10 = la mentalidad aporta el 10% del OVR. El 90% restante son
+              los stats ponderados por posición. Es global: mantiene el OVR
+              comparable entre escuelas.
+            </p>
           </div>
-        </Card>
-      )}
+          {campo("PESO_MEN_EN_OVR", "Peso de la mentalidad en el OVR")}
+        </div>
+      </Card>
 
       <Card>
         <h2 className="mb-1 font-bold">Umbrales de nivel</h2>
         <p className="mb-3 text-xs text-muted">
           OVR a partir del cual la carta sube de nivel. Subir a Plata debería ser
-          más fácil que llegar a Héroe. Deben cumplir Plata &lt; Oro &lt; Héroe;
-          de lo contrario el motor cae a los valores por defecto.
+          más fácil que llegar a Héroe. Deben cumplir Plata &lt; Oro &lt; Héroe.
         </p>
         <div className="space-y-3">
           {UMBRALES_UI.map((u) => (
@@ -222,15 +195,7 @@ async function ParametrosGlobales({ ctx }: { ctx: Awaited<ReturnType<typeof requ
                 <p className="text-sm font-semibold">{u.etiqueta}</p>
                 <p className="text-xs text-muted">{u.ayuda}</p>
               </div>
-              <CampoParametro
-                parametro={parametroConDefecto(
-                  u.clave,
-                  UMBRALES_DEFECTO[
-                    u.etiqueta === "Plata" ? "plata" : u.etiqueta === "Oro" ? "oro" : "heroe"
-                  ],
-                  u.ayuda,
-                )}
-              />
+              {campo(u.clave, `OVR mínimo para ${u.etiqueta}`)}
             </div>
           ))}
         </div>
@@ -252,7 +217,7 @@ async function ParametrosGlobales({ ctx }: { ctx: Awaited<ReturnType<typeof requ
                 <p className="text-sm font-semibold">{c.etiqueta}</p>
                 <p className="text-xs text-muted">{c.ayuda}</p>
               </div>
-              <CampoParametro parametro={parametroConDefecto(c.clave, c.defecto, c.ayuda)} />
+              {campo(c.clave, c.etiqueta)}
             </div>
           ))}
         </div>
@@ -268,9 +233,7 @@ async function ParametrosGlobales({ ctx }: { ctx: Awaited<ReturnType<typeof requ
           <div className="space-y-3">
             {PRUEBAS_FISICAS.map((prueba: PruebaFisica) => {
               const inverso = RANGOS_POR_GRUPO[grupo][prueba].inverso;
-              const min = porClave.get(`RANGO_${CLAVE_PRUEBA[prueba]}_${grupo}_MIN`);
-              const max = porClave.get(`RANGO_${CLAVE_PRUEBA[prueba]}_${grupo}_MAX`);
-              if (!min || !max) return null;
+              const nombre = `${ETIQUETA_PRUEBA[prueba]}, ${grupo.replace("SUB", "Sub-")}`;
               return (
                 <div
                   key={prueba}
@@ -287,11 +250,11 @@ async function ParametrosGlobales({ ctx }: { ctx: Awaited<ReturnType<typeof requ
                   <div className="flex flex-wrap items-center gap-4">
                     <div>
                       <p className="mb-0.5 text-[11px] text-muted">Mínimo</p>
-                      <CampoParametro parametro={min} />
+                      {campo(claveRango(prueba, grupo, "MIN"), `${nombre}, mínimo`)}
                     </div>
                     <div>
                       <p className="mb-0.5 text-[11px] text-muted">Máximo</p>
-                      <CampoParametro parametro={max} />
+                      {campo(claveRango(prueba, grupo, "MAX"), `${nombre}, máximo`)}
                     </div>
                   </div>
                 </div>
@@ -340,7 +303,7 @@ async function ParametrosEscuela({
               className="flex flex-wrap items-center justify-between gap-3 border-t border-subtle pt-3 first:border-t-0 first:pt-0"
             >
               <p className="text-sm font-semibold">{u.etiqueta}</p>
-              <MetricaCampoAdmin escuelaId={escuelaId} clave={u.clave} fila={u.fila} />
+              <MetricaCampoAdmin escuelaId={escuelaId} clave={u.clave} fila={u.fila} etiqueta={`OVR mínimo para ${u.etiqueta}`} />
             </div>
           ))}
         </div>
@@ -359,7 +322,7 @@ async function ParametrosEscuela({
               className="flex flex-wrap items-center justify-between gap-3 border-t border-subtle pt-3 first:border-t-0 first:pt-0"
             >
               <p className="text-sm font-semibold">{ETIQUETA_CURVA[fila.clave] ?? fila.clave}</p>
-              <MetricaCampoAdmin escuelaId={escuelaId} clave={fila.clave} fila={fila} />
+              <MetricaCampoAdmin escuelaId={escuelaId} clave={fila.clave} fila={fila} etiqueta={ETIQUETA_CURVA[fila.clave] ?? fila.clave} />
             </div>
           ))}
         </div>

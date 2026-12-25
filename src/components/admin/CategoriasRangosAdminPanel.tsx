@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { MensajeAccion } from "@/components/ui/MensajeAccion";
 import { EditarRangosCategoriaAdminModal } from "@/components/admin/EditarRangosCategoriaAdminModal";
 import type { RangosCategoriaDTO } from "@/services/categoria-rango.service";
 
@@ -19,6 +20,7 @@ export function CategoriasRangosAdminPanel({
   rangos: RangosCategoriaDTO[];
 }) {
   const router = useRouter();
+  const [exito, setExito] = useState<string | null>(null);
   const [editando, setEditando] = useState<RangosCategoriaDTO | null>(null);
 
   if (rangos.length === 0) {
@@ -27,6 +29,7 @@ export function CategoriasRangosAdminPanel({
 
   return (
     <div className="space-y-3">
+      <MensajeAccion exito={exito} reservarAltura={false} />
       {rangos.map((r) => (
         <div
           key={r.categoriaId}
@@ -35,7 +38,10 @@ export function CategoriasRangosAdminPanel({
           <p className="text-sm font-semibold">{r.categoriaNombre}</p>
           <button
             type="button"
-            onClick={() => setEditando(r)}
+            onClick={() => {
+              setExito(null);
+              setEditando(r);
+            }}
             className="text-xs font-semibold text-muted hover:text-brand"
           >
             Editar rangos
@@ -49,7 +55,10 @@ export function CategoriasRangosAdminPanel({
           rangos={editando}
           onClose={(cambio) => {
             setEditando(null);
-            if (cambio) router.refresh();
+            if (cambio) {
+              setExito(`Rangos de ${editando.categoriaNombre} guardados.`);
+              router.refresh();
+            }
           }}
         />
       )}

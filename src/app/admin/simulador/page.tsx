@@ -61,6 +61,7 @@ export default async function SimuladorPage({
     "categorias" in config
       ? { modo: "CATEGORIA", categorias: config.categorias }
       : { modo: "GLOBAL", rangosPorGrupo: config.rangosPorGrupo };
+  const sinCategorias = "categorias" in config && config.categorias.length === 0;
   const exportHref = escuelaSel
     ? `/api/plantilla-simulador?escuela=${escuelaSel.id}`
     : "/api/plantilla-simulador";
@@ -79,21 +80,34 @@ export default async function SimuladorPage({
           escuelas={escuelas.map((e) => ({ id: e.id, nombre: e.nombre }))}
           actual={escuelaSel?.id ?? "GLOBAL"}
         />
-        <a
-          href={exportHref}
-          className="inline-flex items-center gap-1 rounded-lg border border-subtle bg-surface-2 px-3 py-2 text-sm font-semibold hover:border-brand"
-        >
-          Descargar planilla con fórmulas
-        </a>
+        {!sinCategorias && (
+          <a
+            href={exportHref}
+            className="inline-flex items-center gap-1 rounded-lg border border-subtle bg-surface-2 px-3 py-2 text-sm font-semibold hover:border-brand"
+          >
+            Descargar planilla con fórmulas
+          </a>
+        )}
       </div>
-      {escuelaSel && (
+      {escuelaSel && !sinCategorias && (
         <p className="text-xs text-muted">
           Usando los parámetros efectivos de <b>{escuelaSel.nombre}</b> (sus
           ajustes propios sobre el global). El peso de MEN se mantiene global.
         </p>
       )}
 
-      <SimuladorCarta fuenteRangos={fuenteRangos} pesoMen={pesoMen} umbrales={umbrales} fondos={fondos} />
+      {escuelaSel && sinCategorias ? (
+        <Card>
+          <h2 className="text-xl font-bold">Esta escuela todavía no tiene categorías</h2>
+          <p className="mt-2 text-sm text-muted">
+            El simulador y la planilla usan los rangos de cada categoría. Cuando{" "}
+            {escuelaSel.nombre} cree la primera, podrás simular con sus valores. Mientras
+            tanto, elige «Predeterminados (global)» arriba.
+          </p>
+        </Card>
+      ) : (
+        <SimuladorCarta fuenteRangos={fuenteRangos} pesoMen={pesoMen} umbrales={umbrales} fondos={fondos} />
+      )}
     </div>
   );
 }
