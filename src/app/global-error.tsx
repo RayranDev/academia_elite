@@ -1,5 +1,7 @@
 "use client"; // Los error boundaries deben ser Client Components.
 
+import { TriangleAlert } from "lucide-react";
+
 /**
  * Último recurso: un error en el propio layout raíz. Reemplaza TODO el árbol, así
  * que tiene que traer sus `<html>`/`<body>` y sus estilos propios — no puede
@@ -11,10 +13,10 @@
  */
 export default function GlobalError({
   error,
-  unstable_retry,
+  retry,
 }: {
   error: Error & { digest?: string };
-  unstable_retry: () => void;
+  retry: () => void;
 }) {
   return (
     <html lang="es">
@@ -35,9 +37,7 @@ export default function GlobalError({
         }}
       >
         <title>Algo salió mal · Academia Élite</title>
-        <p style={{ fontSize: "3rem", margin: 0 }} aria-hidden>
-          ⚠️
-        </p>
+        <TriangleAlert size={48} color="#f87171" aria-hidden />
         <h1 style={{ fontSize: "1.5rem", margin: 0, fontStyle: "italic", textTransform: "uppercase" }}>
           Algo salió mal
         </h1>
@@ -47,7 +47,7 @@ export default function GlobalError({
         </p>
         <button
           type="button"
-          onClick={() => unstable_retry()}
+          onClick={() => retry()}
           style={{
             minHeight: "2.75rem",
             padding: "0.5rem 1rem",

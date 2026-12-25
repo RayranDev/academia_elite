@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
+import { TriangleAlert } from "lucide-react";
 
 /**
  * Degradación elegante ante un error inesperado en cualquier ruta.
@@ -13,10 +14,10 @@ import Link from "next/link";
  */
 export default function Error({
   error,
-  unstable_retry,
+  retry,
 }: {
   error: Error & { digest?: string };
-  unstable_retry: () => void;
+  retry: () => void;
 }) {
   useEffect(() => {
     // Queda en la consola del navegador para diagnóstico.
@@ -25,10 +26,8 @@ export default function Error({
 
   return (
     <div className="flex min-h-[60dvh] flex-col items-center justify-center gap-4 p-6 text-center">
-      <p className="text-5xl" aria-hidden>
-        ⚠️
-      </p>
-      <h1 className="text-2xl font-black italic uppercase">Algo salió mal</h1>
+      <TriangleAlert className="h-12 w-12 text-alerta" aria-hidden />
+      <h1 className="text-2xl font-display italic uppercase">Algo salió mal</h1>
       <p className="max-w-md text-sm text-muted">
         Tuvimos un problema al cargar esta sección. Tus datos están a salvo:
         prueba de nuevo y, si sigue pasando, avísanos.
@@ -37,7 +36,7 @@ export default function Error({
       <div className="flex flex-wrap items-center justify-center gap-2">
         <button
           type="button"
-          onClick={() => unstable_retry()}
+          onClick={() => retry()}
           className="min-h-11 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-base"
         >
           Reintentar
