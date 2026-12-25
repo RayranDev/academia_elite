@@ -20,6 +20,8 @@ const eslintConfig = defineConfig([
   // olvido y el ruido tapa los avisos que sí importan.
   {
     rules: {
+      // Los avisos del navegador se reemplazan por `useConfirmacion` y `MensajeAccion`.
+      "no-alert": "error",
       "@typescript-eslint/no-unused-vars": [
         "warn",
         {

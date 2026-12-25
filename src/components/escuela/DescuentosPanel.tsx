@@ -10,6 +10,7 @@ import { TIPOS_DESCUENTO, etiquetaTipoDescuento } from "@/lib/validators/descuen
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
+import { useConfirmacion } from "@/components/ui/useConfirmacion";
 import { formatearMonto } from "@/lib/cobranza";
 import { EditarDescuentoReglaModal } from "@/components/escuela/EditarDescuentoReglaModal";
 import { AsignarJugadoresDescuentoModal } from "@/components/escuela/AsignarJugadoresDescuentoModal";
@@ -229,15 +230,25 @@ export function DescuentosPanel({
 /** Baja lógica: la regla queda en la tabla como historial, no se borra. */
 function Desactivar({ reglaId }: { reglaId: string }) {
   const router = useRouter();
+  const { confirmar, dialogo } = useConfirmacion();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
   return (
     <div className="flex flex-col gap-1">
+      {dialogo}
       <button
         type="button"
         disabled={pending}
-        onClick={() => {
+        onClick={async () => {
+          const acepta = await confirmar({
+            titulo: "¿Desactivar este descuento?",
+            detalle:
+              "Las próximas cuotas ya no lo aplican y queda en la lista como historial. " +
+              "No se puede reactivar: para volver a usarlo hay que cargarlo de nuevo.",
+            confirmar: "Desactivar",
+          });
+          if (!acepta) return;
           const fd = new FormData();
           fd.set("reglaId", reglaId);
           startTransition(async () => {

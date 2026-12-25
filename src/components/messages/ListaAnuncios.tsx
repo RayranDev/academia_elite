@@ -6,6 +6,7 @@ import { eliminarAnuncioAction } from "@/actions/mensaje.actions";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { MensajeAccion } from "@/components/ui/MensajeAccion";
+import { useConfirmacion } from "@/components/ui/useConfirmacion";
 import { FechaLocal } from "@/components/ui/FechaLocal";
 import { FechaCalendario } from "@/components/ui/FechaCalendario";
 import { diaEscuelaDe } from "@/lib/fecha-calendario";
@@ -23,14 +24,18 @@ export function ListaAnuncios({
   anuncios: AnuncioDTO[];
   nombreCat: Record<string, string>;
 }) {
+  const { confirmar, dialogo } = useConfirmacion();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [exito, setExito] = useState<string | null>(null);
 
-  function borrar(id: string, titulo: string) {
-    if (!window.confirm(`¿Borrar el anuncio "${titulo}"? No se puede deshacer.`)) {
-      return;
-    }
+  async function borrar(id: string, titulo: string) {
+    const acepta = await confirmar({
+      titulo: `¿Borrar el anuncio "${titulo}"?`,
+      detalle: "No se puede deshacer.",
+      confirmar: "Borrar",
+    });
+    if (!acepta) return;
     setError(null);
     setExito(null);
     const fd = new FormData();
@@ -44,6 +49,7 @@ export function ListaAnuncios({
 
   return (
     <div className="space-y-3">
+      {dialogo}
       <MensajeAccion exito={exito} error={error} reservarAltura={false} />
       {anuncios.length === 0 && (
         <Card>

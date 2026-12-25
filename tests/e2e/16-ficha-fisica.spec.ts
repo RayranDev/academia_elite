@@ -115,8 +115,17 @@ test("el DT registra medidas y lesiones desde el celular; la familia y la escuel
   await expect(modal.getByText("Regreso registrado.")).toBeVisible({ timeout: 15000 });
   await expect(enModal).toContainText("regresó el");
 
-  page.on("dialog", (d) => void d.accept());
-  await enModal.getByRole("button", { name: /^Eliminar lesión/ }).click();
+  const confirmacion = page.getByRole("alertdialog");
+  const eliminar = enModal.getByRole("button", { name: /^Eliminar lesión/ });
+  // Esc cierra la pregunta y nada más: la ficha sigue abierta y la lesión también.
+  await eliminar.click();
+  await expect(confirmacion.getByRole("button", { name: "Cancelar" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(confirmacion).toHaveCount(0);
+  await expect(enModal).toBeVisible();
+  await expect(eliminar).toBeFocused();
+  await eliminar.click();
+  await confirmacion.getByRole("button", { name: "Eliminar" }).click();
   await expect(modal.getByText("Lesión eliminada.")).toBeVisible({ timeout: 15000 });
   await expect(modal.getByText(lesion)).toHaveCount(0);
   await sinDesbordeHorizontal(page);
@@ -148,7 +157,6 @@ test("solo la familia autoriza y carga sus datos, y la escuela no puede revertir
   const lesion = `Torcedura en casa ${marca}`;
   await page.setViewportSize(CELULAR);
   await cerrarAvisos(page);
-  page.on("dialog", (d) => void d.accept());
   const autorizacion = page.getByRole("region", { name: /^Autorización de datos de salud/ });
   const retirar = autorizacion.getByRole("button", { name: "Retirar autorización de salud" });
   const autorizar = autorizacion.getByRole("button", { name: "Autorizar datos de salud" });
@@ -219,6 +227,7 @@ test("solo la familia autoriza y carga sus datos, y la escuela no puede revertir
 
   // Corrige lo suyo.
   await propia.getByRole("button", { name: /^Eliminar medición/ }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Eliminar" }).click();
   await expect(medidas.getByText("Medición eliminada.")).toBeVisible({ timeout: 15000 });
   await expect(propia).toHaveCount(0);
   await logout(page);

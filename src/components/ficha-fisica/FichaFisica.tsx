@@ -1,6 +1,5 @@
 "use client";
 
-import { type FormEvent } from "react";
 import { Bandage, Plus, Ruler, Trash2, Weight, type LucideIcon } from "lucide-react";
 import {
   eliminarLesionAction,
@@ -13,6 +12,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { FechaCalendario } from "@/components/ui/FechaCalendario";
 import { MensajeAccion } from "@/components/ui/MensajeAccion";
+import { useConfirmacion } from "@/components/ui/useConfirmacion";
 import { useEnvioAccion } from "@/components/ui/useEnvioAccion";
 import { diaAFormatoLatino, diaDeISO, hoyISO } from "@/lib/fecha-calendario";
 import {
@@ -190,7 +190,7 @@ function Medida({
   );
 }
 
-type Envio = { enviar: (e: FormEvent<HTMLFormElement>) => void; pendiente: boolean };
+type Envio = { enviarFormulario: (form: HTMLFormElement) => void; pendiente: boolean };
 
 function Historial({
   mediciones,
@@ -229,7 +229,8 @@ function Historial({
                 jugadorId={jugadorId}
                 registroId={m.id}
                 nombre={`Eliminar medición del ${diaAFormatoLatino(diaDeISO(m.fecha))}`}
-                pregunta="¿Eliminar esta medición? No se puede deshacer."
+                pregunta="¿Eliminar esta medición?"
+                detalle="No se puede deshacer."
                 envio={borrar}
               />
             ) : (
@@ -302,7 +303,8 @@ function Lesiones({ ficha, vista, alCambiar }: PropsSeccion) {
                     jugadorId={ficha.jugadorId}
                     registroId={l.id}
                     nombre={`Eliminar lesión: ${l.descripcion}`}
-                    pregunta="¿Eliminar esta lesión del historial? Úsalo solo si se registró por error."
+                    pregunta="¿Eliminar esta lesión del historial?"
+                    detalle="Úsalo solo si se registró por error. No se puede deshacer."
                     envio={borrar}
                   />
                 </div>
@@ -326,7 +328,8 @@ function Lesiones({ ficha, vista, alCambiar }: PropsSeccion) {
                     jugadorId={ficha.jugadorId}
                     registroId={l.id}
                     nombre={`Eliminar lesión: ${l.descripcion}`}
-                    pregunta="¿Eliminar esta lesión del historial? Úsalo solo si se registró por error."
+                    pregunta="¿Eliminar esta lesión del historial?"
+                    detalle="Úsalo solo si se registró por error. No se puede deshacer."
                     envio={borrar}
                   />
                 )}
@@ -424,21 +427,27 @@ function Eliminar({
   registroId,
   nombre,
   pregunta,
+  detalle,
   envio,
 }: {
   jugadorId: string;
   registroId: string;
   nombre: string;
   pregunta: string;
+  detalle: string;
   envio: Envio;
 }) {
+  const { confirmar, dialogo } = useConfirmacion();
   return (
     <form
-      onSubmit={(e) => {
-        if (window.confirm(pregunta)) envio.enviar(e);
-        else e.preventDefault();
+      onSubmit={async (e) => {
+        e.preventDefault();
+        const form = e.currentTarget;
+        const acepta = await confirmar({ titulo: pregunta, detalle, confirmar: "Eliminar" });
+        if (acepta) envio.enviarFormulario(form);
       }}
     >
+      {dialogo}
       <input type="hidden" name="jugadorId" value={jugadorId} />
       <input type="hidden" name="registroId" value={registroId} />
       <button

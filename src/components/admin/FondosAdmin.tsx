@@ -1,7 +1,9 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { useConfirmacion } from "@/components/ui/useConfirmacion";
+import { useEnvioAccion } from "@/components/ui/useEnvioAccion";
 import { Card } from "@/components/ui/Card";
 import { Modal } from "@/components/ui/Modal";
 import { PlayerCard } from "@/components/cards/PlayerCard";
@@ -140,23 +142,30 @@ export function FondosAdmin({
 }
 
 function EliminarFondo({ fondo }: { fondo: FondoAdminDTO }) {
-  const [state, formAction, pending] = useActionState<ActionResult | undefined, FormData>(
-    async (_prev, fd) => eliminarFondoAction(_prev, fd),
-    undefined,
+  const { confirmar, dialogo } = useConfirmacion();
+  const { enviarFormulario, pendiente, error } = useEnvioAccion((fd) =>
+    eliminarFondoAction(undefined, fd),
   );
   return (
     <form
-      action={formAction}
-      onSubmit={(e) => {
-        if (!confirm(`¿Eliminar el fondo "${fondo.nombre}"?`)) e.preventDefault();
+      onSubmit={async (e) => {
+        e.preventDefault();
+        const form = e.currentTarget;
+        const acepta = await confirmar({
+          titulo: `¿Eliminar el fondo "${fondo.nombre}"?`,
+          detalle: "Deja de estar disponible para todas las escuelas.",
+          confirmar: "Eliminar",
+        });
+        if (acepta) enviarFormulario(form);
       }}
     >
+      {dialogo}
       <input type="hidden" name="fondoId" value={fondo.id} />
-      <Button size="sm" variant="ghost" type="submit" disabled={pending}>
-        {pending ? "…" : "Eliminar"}
+      <Button size="sm" variant="ghost" type="submit" disabled={pendiente}>
+        {pendiente ? "…" : "Eliminar"}
       </Button>
-      {state && !state.ok && (
-        <p className="mt-1 text-xs text-alerta" role="alert">{state.error}</p>
+      {error && (
+        <p className="mt-1 text-xs text-alerta" role="alert">{error}</p>
       )}
     </form>
   );
@@ -210,18 +219,13 @@ function FondoFormModal({
     if (p.efectoParams?.intensidad != null) setIntensidad(String(p.efectoParams.intensidad));
   }
 
-  const [state, formAction, pending] = useActionState<ActionResult | undefined, FormData>(
-    async (prev, fd) => {
-      const res = await action(prev, fd);
-      if (res.ok) onClose();
-      return res;
-    },
-    undefined,
-  );
+  const { enviar, pendiente, error } = useEnvioAccion((fd) => action(undefined, fd), {
+    alExito: onClose,
+  });
 
   return (
     <Modal open onClose={onClose} title={titulo}>
-      <form action={formAction} className="space-y-3">
+      <form onSubmit={enviar} className="space-y-3">
         {fondo && <input type="hidden" name="fondoId" value={fondo.id} />}
 
         <div className="grid grid-cols-2 gap-3">
@@ -434,12 +438,12 @@ function FondoFormModal({
           </div>
         </div>
 
-        {state && !state.ok && (
-          <p className="text-sm text-alerta" role="alert">{state.error}</p>
+        {error && (
+          <p className="text-sm text-alerta" role="alert">{error}</p>
         )}
         <div className="flex gap-2">
-          <Button type="submit" className="flex-1" disabled={pending}>
-            {pending ? "Guardando…" : fondo ? "Guardar cambios" : "Crear fondo"}
+          <Button type="submit" className="flex-1" disabled={pendiente}>
+            {pendiente ? "Guardando…" : fondo ? "Guardar cambios" : "Crear fondo"}
           </Button>
           <Button type="button" variant="secondary" onClick={onClose}>
             Cancelar

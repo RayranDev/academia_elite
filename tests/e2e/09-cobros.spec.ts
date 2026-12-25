@@ -32,6 +32,21 @@ test("la escuela cobra, anula y vuelve a cobrar; la familia sabe a dónde pagar"
   await page.getByRole("button", { name: "Guardar datos" }).click();
   await expect(page.getByText("Datos de pago guardados.")).toBeVisible({ timeout: 15000 });
 
+  // Desactivar un precio no tiene vuelta atrás: pregunta, y cancelar lo deja como está.
+  await page.goto("/escuela/aranceles");
+  await page.getByLabel("Monto").fill("76543");
+  await page.getByRole("button", { name: "Agregar precio" }).click();
+  const precio = page.getByRole("row").filter({ hasText: "76.543" });
+  await expect(precio.getByText("Activo", { exact: true })).toBeVisible({ timeout: 15000 });
+  const pregunta = page.getByRole("alertdialog", { name: "¿Desactivar este precio?" });
+  await precio.getByRole("button", { name: "Desactivar" }).click();
+  await pregunta.getByRole("button", { name: "Cancelar" }).click();
+  await expect(pregunta).toHaveCount(0);
+  await expect(precio.getByText("Activo", { exact: true })).toBeVisible();
+  await precio.getByRole("button", { name: "Desactivar" }).click();
+  await pregunta.getByRole("button", { name: "Desactivar" }).click();
+  await expect(precio.getByText("Inactivo", { exact: true })).toBeVisible({ timeout: 15000 });
+
   // Crea la cuota.
   await page.goto("/escuela/membresias");
   await page.locator("#jugador-cobro").fill("García");

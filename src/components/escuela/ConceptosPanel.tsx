@@ -9,6 +9,7 @@ import {
 } from "@/actions/concepto-cobro.actions";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
+import { useConfirmacion } from "@/components/ui/useConfirmacion";
 import { Badge } from "@/components/ui/Badge";
 import type { ActionResult } from "@/lib/action-result";
 import type { ConceptoCobroConUsoDTO } from "@/services/concepto-cobro.service";
@@ -23,6 +24,7 @@ export function ConceptosPanel({
   conceptos: ConceptoCobroConUsoDTO[];
 }) {
   const router = useRouter();
+  const { confirmar, dialogo } = useConfirmacion();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [editandoId, setEditandoId] = useState<string | null>(null);
@@ -49,6 +51,7 @@ export function ConceptosPanel({
 
   return (
     <div className="space-y-4">
+      {dialogo}
       <Card>
         <h2 className="mb-3 text-lg font-bold">Agregar concepto</h2>
         <form
@@ -211,8 +214,13 @@ export function ConceptosPanel({
                         <button
                           type="button"
                           disabled={pending}
-                          onClick={() => {
-                            if (!window.confirm(`¿Borrar "${c.nombre}"?`)) return;
+                          onClick={async () => {
+                            const acepta = await confirmar({
+                              titulo: `¿Borrar "${c.nombre}"?`,
+                              detalle: "Nunca se usó, así que no afecta a ninguna cuota.",
+                              confirmar: "Borrar",
+                            });
+                            if (!acepta) return;
                             const fd = new FormData();
                             fd.set("conceptoId", c.id);
                             ejecutar((f) => borrarConceptoAction(undefined, f), fd);

@@ -29,6 +29,7 @@ import {
 } from "@/types";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
+import { useConfirmacion } from "@/components/ui/useConfirmacion";
 import { MensajeAccion } from "@/components/ui/MensajeAccion";
 import { CredencialesBox } from "@/components/gestion/CredencialesBox";
 import { cn } from "@/lib/cn";
@@ -64,6 +65,7 @@ export function AltaJugadorDialog({
   alcance: AlcanceAlta;
 }) {
   const router = useRouter();
+  const { confirmar: preguntar, dialogo } = useConfirmacion();
   const formRef = useRef<HTMLFormElement>(null);
   const tituloRef = useRef<HTMLHeadingElement>(null);
   const [abierto, setAbierto] = useState(false);
@@ -107,10 +109,18 @@ export function AltaJugadorDialog({
 
   /** Cierra descartando lo cargado; pide confirmar si hay algo escrito. Un clic
    *  fuera del diálogo o Esc no deben tirar a la basura una ficha a medio llenar. */
-  function intentarCerrar() {
+  async function intentarCerrar() {
     if (pendiente) return;
     if (resultado) return cerrar(true);
-    if (sucio && !window.confirm("¿Descartar los datos cargados? Se perderá lo que escribiste.")) return;
+    if (sucio) {
+      const descarta = await preguntar({
+        titulo: "¿Descartar los datos cargados?",
+        detalle: "Se perderá lo que escribiste.",
+        confirmar: "Descartar",
+        cancelar: "Seguir cargando",
+      });
+      if (!descarta) return;
+    }
     cerrar(false);
   }
 
@@ -610,6 +620,7 @@ export function AltaJugadorDialog({
           </form>
         )}
       </Modal>
+      {dialogo}
     </>
   );
 }

@@ -201,6 +201,8 @@ Detalle por endpoint en **[SEGURIDAD.md](docs/SEGURIDAD.md)** y **[HABEAS-DATA.m
     y la pantalla termina mostrando un día menos del que se cargó.
   - Para **comparar** días (¿está vencido?) usá `src/lib/fecha-calendario.ts`,
     no `new Date()`: en el servidor eso da el día UTC, no el de la escuela.
+- **Confirmar antes de borrar o descartar**: `useConfirmacion`
+  (`src/components/ui/useConfirmacion.tsx`), nunca `window.confirm` ni `alert`.
 - **Ojo con `new Date()` en el lazy initializer de un `useState`** de un client
   component: mismo modo de falla que formatear en el servidor.
 

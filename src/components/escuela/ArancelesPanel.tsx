@@ -11,6 +11,7 @@ import type { ConceptoCobroDTO } from "@/services/concepto-cobro.service";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
+import { useConfirmacion } from "@/components/ui/useConfirmacion";
 import { FechaCalendario } from "@/components/ui/FechaCalendario";
 import { diaDeISO, hoyISO } from "@/lib/fecha-calendario";
 import { formatearMonto } from "@/lib/cobranza";
@@ -30,6 +31,7 @@ export function ArancelesPanel({
   conceptos: ConceptoCobroDTO[];
 }) {
   const router = useRouter();
+  const { confirmar, dialogo } = useConfirmacion();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [editando, setEditando] = useState<ArancelDTO | null>(null);
@@ -37,8 +39,8 @@ export function ArancelesPanel({
   // El alta va por onSubmit (no `action={formAction}` de useActionState) porque
   // antes de crear necesitamos poder CANCELAR el envío entero: si ya hay un
   // precio activo con la misma categoría+concepto, se le pregunta al usuario si
-  // quiere reemplazarlo (window.confirm) y, si cancela, el form no se manda.
-  function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+  // quiere reemplazarlo y, si cancela, el form no se manda.
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
     const fd = new FormData(form);
@@ -63,12 +65,16 @@ export function ArancelesPanel({
       // Mismo motivo que en la tabla: `vigenteDesde` es un día de almanaque, y
       // pasarlo por la zona del navegador lo corre un día para atrás.
       const fecha = diaDeISO(duplicado.vigenteDesde);
-      const confirmar = window.confirm(
-        `Ya hay un precio activo de ${duplicado.conceptoNombre} para ` +
+      const acepta = await confirmar({
+        titulo: "¿Reemplazar el precio actual?",
+        detalle:
+          `Ya hay un precio activo de ${duplicado.conceptoNombre} para ` +
           `${duplicado.categoriaNombre}: ${formatearMonto(duplicado.monto)} ` +
-          `(rige desde ${fecha}). ¿Darlo de baja y reemplazarlo por el nuevo?`,
-      );
-      if (!confirmar) return;
+          `(rige desde ${fecha}). Se da de baja y queda el nuevo.`,
+        confirmar: "Reemplazar",
+        peligro: false,
+      });
+      if (!acepta) return;
       fd.set("reemplazarId", duplicado.id);
     }
 
@@ -86,6 +92,7 @@ export function ArancelesPanel({
 
   return (
     <div className="space-y-4">
+      {dialogo}
       <Card>
         <h2 className="mb-3 text-lg font-bold">Agregar precio</h2>
         <form onSubmit={onSubmit} className="grid gap-3 sm:grid-cols-4">
@@ -233,6 +240,7 @@ export function ArancelesPanel({
 /** Baja lógica: el precio queda en la tabla como historial, no se borra. */
 function Desactivar({ arancelId }: { arancelId: string }) {
   const router = useRouter();
+  const { confirmar, dialogo } = useConfirmacion();
   const [pending, startTransition] = useTransition();
   // El servicio devuelve `{ ok: false, error }` para "no encontrado" y "ya está
   // inactivo". Consumir solo `ok` dejaría al usuario mirando una fila que no
@@ -242,10 +250,19 @@ function Desactivar({ arancelId }: { arancelId: string }) {
 
   return (
     <div className="flex flex-col gap-1">
+      {dialogo}
       <button
         type="button"
         disabled={pending}
-        onClick={() => {
+        onClick={async () => {
+          const acepta = await confirmar({
+            titulo: "¿Desactivar este precio?",
+            detalle:
+              "Las próximas cuotas ya no lo usan y queda en la lista como historial. " +
+              "No se puede reactivar: para volver a usarlo hay que cargarlo de nuevo.",
+            confirmar: "Desactivar",
+          });
+          if (!acepta) return;
           const fd = new FormData();
           fd.set("arancelId", arancelId);
           startTransition(async () => {

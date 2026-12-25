@@ -7,6 +7,7 @@ import { CARGOS_STAFF, etiquetaCargoStaff } from "@/lib/validators/staff";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { EditarStaffModal } from "@/components/escuela/EditarStaffModal";
+import { useConfirmacion } from "@/components/ui/useConfirmacion";
 import { MensajeAccion } from "@/components/ui/MensajeAccion";
 import type { StaffDTO } from "@/services/staff.service";
 
@@ -187,16 +188,23 @@ function Eliminar({
   alEliminar: () => void;
 }) {
   const router = useRouter();
+  const { confirmar, dialogo } = useConfirmacion();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
   return (
     <div className="flex flex-col gap-1">
+      {dialogo}
       <button
         type="button"
         disabled={pending}
-        onClick={() => {
-          if (!window.confirm(`¿Eliminar a ${nombre} del staff?`)) return;
+        onClick={async () => {
+          const acepta = await confirmar({
+            titulo: `¿Eliminar a ${nombre} del staff?`,
+            detalle: "No se puede deshacer.",
+            confirmar: "Eliminar",
+          });
+          if (!acepta) return;
           const fd = new FormData();
           fd.set("staffId", staffId);
           startTransition(async () => {

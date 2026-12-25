@@ -13,6 +13,7 @@ import {
 import { MEDIOS_PAGO, etiquetaMedioPago } from "@/lib/validators/membresia";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
+import { useConfirmacion } from "@/components/ui/useConfirmacion";
 import { FechaCalendario } from "@/components/ui/FechaCalendario";
 import { MensajeAccion } from "@/components/ui/MensajeAccion";
 import { useEnvioAccion } from "@/components/ui/useEnvioAccion";
@@ -210,12 +211,16 @@ function FilaEgreso({
   alBorrar: (resultado: ResultadoBorrado | null) => void;
 }) {
   const router = useRouter();
+  const { confirmar, dialogo } = useConfirmacion();
   const [pending, startTransition] = useTransition();
 
-  function eliminar() {
-    if (!window.confirm("¿Eliminar este egreso? Esta acción no se puede deshacer.")) {
-      return;
-    }
+  async function eliminar() {
+    const acepta = await confirmar({
+      titulo: "¿Eliminar este egreso?",
+      detalle: `${etiquetaConceptoEgreso(egreso.concepto)}: ${formatearMonto(egreso.monto)}. No se puede deshacer.`,
+      confirmar: "Eliminar",
+    });
+    if (!acepta) return;
     const fd = new FormData();
     fd.set("id", egreso.id);
     alBorrar(null);
@@ -262,6 +267,7 @@ function FilaEgreso({
         )}
       </td>
       <td className="px-2 py-2 text-right sm:px-4">
+        {dialogo}
         <Button
           type="button"
           variant="danger"

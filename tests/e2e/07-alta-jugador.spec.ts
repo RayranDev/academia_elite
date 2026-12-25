@@ -138,6 +138,21 @@ test("el DT da de alta un jugador sin acudiente y el formulario no le pide docum
   await login(page, "dt@demo.app", "Demo1234!");
   await page.goto("/dt/plantilla");
   await page.getByRole("button", { name: "+ Nuevo jugador" }).click();
+
+  // Cerrar a medio llenar pregunta: Esc vuelve al formulario tal como estaba.
+  const enCurso = page.getByRole("dialog");
+  const pregunta = page.getByRole("alertdialog", { name: "¿Descartar los datos cargados?" });
+  await enCurso.locator('input[name="nombre"]').fill("A medio llenar");
+  await page.keyboard.press("Escape");
+  await expect(pregunta).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(pregunta).toHaveCount(0);
+  await expect(enCurso.locator('input[name="nombre"]')).toHaveValue("A medio llenar");
+  await page.keyboard.press("Escape");
+  await pregunta.getByRole("button", { name: "Descartar" }).click();
+  await expect(enCurso).toHaveCount(0);
+
+  await page.getByRole("button", { name: "+ Nuevo jugador" }).click();
   const dialogo = page.getByRole("dialog");
 
   await dialogo.locator('[name="nombre"]').fill(nombre);

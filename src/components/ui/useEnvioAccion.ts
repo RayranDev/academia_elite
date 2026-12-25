@@ -25,7 +25,11 @@ export function useEnvioAccion<T>(
   function enviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     // `currentTarget` se anula tras el primer await: se captura antes.
-    const form = e.currentTarget;
+    enviarFormulario(e.currentTarget);
+  }
+
+  /** Igual que `enviar`, para cuando hubo que esperar algo antes (una confirmación). */
+  function enviarFormulario(form: HTMLFormElement) {
     const formData = new FormData(form);
     iniciar(async () => {
       const res = await accion(formData);
@@ -36,6 +40,7 @@ export function useEnvioAccion<T>(
 
   return {
     enviar,
+    enviarFormulario,
     pendiente,
     resultado,
     exito: resultado?.ok ? resultado : undefined,
