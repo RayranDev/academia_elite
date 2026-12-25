@@ -66,6 +66,8 @@ export function PartidoVivo({
     { anotadorId: string | null; nombre: string }[]
   >([]);
   const [error, setError] = useState<string | null>(null);
+  /** Se cerró la hoja de asistencia: el gol no se guardó y hay que decirlo. */
+  const [golDescartado, setGolDescartado] = useState(false);
   const [pending, startTransition] = useTransition();
 
   // Tarjetas en vivo. Estado local (amarillas + roja MANUAL) para poder AGREGAR
@@ -160,6 +162,7 @@ export function PartidoVivo({
     despues?: () => void,
   ) {
     setError(null);
+    setGolDescartado(false);
     startTransition(async () => {
       const res = await registrarGolAction({ eventoId, ...input });
       if (res.ok && res.data) {
@@ -169,6 +172,13 @@ export function PartidoVivo({
         setError(res.error);
       }
     });
+  }
+
+  /** Cerrar la hoja es arrepentirse: el gol se guarda solo si se elige una opción. */
+  function descartarGol() {
+    setAnotador(null);
+    setSheet(null);
+    setGolDescartado(true);
   }
 
   function registrarGolPropio(anotadorId: string | null, asistenteId?: string) {
@@ -252,7 +262,10 @@ export function PartidoVivo({
         <LadoMarcador
           etiqueta="Mi equipo"
           valor={propio}
-          onMas={() => setSheet("GOL")}
+          onMas={() => {
+            setGolDescartado(false);
+            setSheet("GOL");
+          }}
           onMenos={() => setSheet("DESHACER")}
           deshabilitado={pending || !golesHabilitados}
           destacado
@@ -271,6 +284,13 @@ export function PartidoVivo({
           El partido no está en juego: arranca el próximo tiempo para cargar goles.
         </p>
       )}
+
+      <p
+        className={golDescartado ? "text-center text-sm text-muted" : "sr-only"}
+        role="status"
+      >
+        {golDescartado && "El gol no se registró. Toca «+» para cargarlo."}
+      </p>
 
       {error && sheet !== "JUGADOR" && (
         <p className="text-center text-sm text-alerta" role="alert">
@@ -352,12 +372,19 @@ export function PartidoVivo({
         </div>
       </BottomSheet>
 
-      {/* ¿Asistencia? (opcional) */}
+      {/* ¿Quién dio la asistencia? «Sin asistencia» va primero: es lo más común. */}
       <BottomSheet
         open={sheet === "ASISTENCIA"}
-        onClose={() => registrarGolPropio(anotador)}
-        title="¿Asistencia? (opcional)"
+        onClose={descartarGol}
+        title="¿Quién dio la asistencia?"
       >
+        <Button
+          type="button"
+          className="mb-3 min-h-12 w-full"
+          onClick={() => registrarGolPropio(anotador)}
+        >
+          Sin asistencia
+        </Button>
         <div className="grid grid-cols-2 gap-2">
           {presentes
             .filter((p) => p.jugadorId !== anotador)
@@ -372,14 +399,6 @@ export function PartidoVivo({
                 {p.nombre} {p.apellido}
               </Button>
             ))}
-          <Button
-            type="button"
-            variant="ghost"
-            className="min-h-12 text-xs"
-            onClick={() => registrarGolPropio(anotador)}
-          >
-            Sin asistencia
-          </Button>
         </div>
       </BottomSheet>
 

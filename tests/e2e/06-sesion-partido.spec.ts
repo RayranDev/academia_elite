@@ -72,6 +72,13 @@ test("DT corre un partido en vivo: goles, deshacer, tarjeta y cierre", async ({
     await pd.getByRole("dialog").getByText("Sin asistencia").click();
   }
 
+  // Cerrar la hoja de la asistencia es arrepentirse: no suma el gol y lo dice.
+  await pd.getByRole("button", { name: "Gol de Mi equipo", exact: true }).click();
+  await pd.getByRole("dialog").getByText("Lucas García").click();
+  await expect(pd.getByRole("dialog", { name: "¿Quién dio la asistencia?" })).toBeVisible();
+  await pd.keyboard.press("Escape");
+  await expect(pd.getByText("El gol no se registró.")).toBeVisible();
+
   // 5) Deshacer uno: queda 1-0.
   await pd
     .getByRole("button", { name: "Quitar gol de Mi equipo", exact: true })
