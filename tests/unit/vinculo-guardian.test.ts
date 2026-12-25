@@ -48,9 +48,8 @@ const VINCULO =
  * actualiza el número.
  */
 const REVISADOS: Record<string, [lineas: number, razon: string]> = {
-  "lib/auth/session.ts": [1, "cuenta PROPIA del jugador (cuentaUserId), que no se confirma"],
   "repositories/evento.repository.ts": [2, "selecciona con el marcador; quien usa las filas pasa por cuentasDelJugador"],
-  "repositories/jugador.repository.ts": [16, "alta por la escuela (confirmada), lecturas del personal con sinFamiliaPorConfirmar y el retiro de reclamos pendientes al anular una clave"],
+  "repositories/jugador.repository.ts": [17, "la cuenta PROPIA del jugador (cuentaUserId), que no se confirma; alta por la escuela (confirmada), lecturas del personal con sinFamiliaPorConfirmar y el retiro de reclamos pendientes al anular una clave"],
   "repositories/registro.repository.ts": [4, "crea los vínculos: hijo nuevo confirmado, reclamo por confirmar"],
   "repositories/reportes.repository.ts": [2, "contactos de cobro, filtrados con sinFamiliaPorConfirmar"],
   "repositories/user.repository.ts": [3, "decide la pantalla de espera a partir del marcador"],

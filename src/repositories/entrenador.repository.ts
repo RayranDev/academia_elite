@@ -1,15 +1,29 @@
+import { cache } from "react";
 import { db } from "@/lib/db";
 
-/** Ids de las categorías asignadas a un entrenador (para acotar sus consultas). */
-export async function categoriaIdsDeEntrenador(
-  entrenadorId: string,
-): Promise<string[]> {
-  const rows = await db.entrenadorCategoria.findMany({
-    where: { entrenadorId },
-    select: { categoriaId: true },
+/** Id del entrenador que corresponde a este usuario, si lo es. */
+export async function entrenadorIdDeUsuario(userId: string): Promise<string | null> {
+  // tenant-global: identidad de la sesión, por clave única (userId)
+  const entrenador = await db.entrenador.findUnique({
+    where: { userId },
+    select: { id: true },
   });
-  return rows.map((r) => r.categoriaId);
+  return entrenador?.id ?? null;
 }
+
+/**
+ * Ids de las categorías asignadas a un entrenador (para acotar sus consultas).
+ * `cache()`: cada servicio del DT lo pide; se lee una sola vez por render.
+ */
+export const categoriaIdsDeEntrenador = cache(
+  async (entrenadorId: string): Promise<string[]> => {
+    const rows = await db.entrenadorCategoria.findMany({
+      where: { entrenadorId },
+      select: { categoriaId: true },
+    });
+    return rows.map((r) => r.categoriaId);
+  },
+);
 
 /** Un entrenador asignado a una categoría (para imputar evaluaciones del SA). */
 export async function entrenadorDeCategoria(

@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { db } from "@/lib/db";
 import { inicioMinimoSoporte } from "@/lib/soporte";
 
@@ -14,13 +15,13 @@ function vigente(superAdminId: string) {
   return { superAdminId, finalizadaEn: null, iniciadaEn: { gt: inicioMinimoSoporte() } };
 }
 
-/** Sesión de soporte vigente del súper admin, si existe. */
-export function sesionActivaDe(superAdminId: string) {
-  return db.soporteSesion.findFirst({
+/** Sesión de soporte vigente del súper admin, si existe (una lectura por render). */
+export const sesionActivaDe = cache((superAdminId: string) =>
+  db.soporteSesion.findFirst({
     where: vigente(superAdminId),
     orderBy: { iniciadaEn: "desc" },
-  });
-}
+  }),
+);
 
 /** Cierra cualquier sesión abierta del súper admin (idempotente). */
 export function cerrarSesionesAbiertas(superAdminId: string) {

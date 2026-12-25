@@ -3,9 +3,10 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 import type { Session } from "next-auth";
 import { auth } from "@/auth";
-import { db } from "@/lib/db";
 import type { AuthContext } from "@/lib/auth/context";
 import type { Rol } from "@/types";
+import { entrenadorIdDeUsuario } from "@/repositories/entrenador.repository";
+import { jugadorIdDeCuenta } from "@/repositories/jugador.repository";
 import { sesionActivaDe } from "@/repositories/soporte.repository";
 import { obtenerEstadoDeSesion } from "@/repositories/user.repository";
 
@@ -42,28 +43,26 @@ export const RUTA_CAMBIAR_CLAVE = "/cambiar-clave";
 /** Lo único que ve una familia mientras la escuela no confirma su vínculo. */
 export const RUTA_ESPERA = "/esperando-confirmacion";
 
-/** Completa entrenadorId / jugadorId / soporte con una consulta mínima según el rol. */
-async function contextoDe(session: Session): Promise<AuthContext> {
-  const ctx: AuthContext = {
-    userId: session.user.id,
-    rol: session.user.rol as Rol,
-    escuelaId: session.user.escuelaId ?? null,
-  };
+/**
+ * Completa entrenadorId / jugadorId / soporte con una consulta mínima según el rol.
+ * También una sola vez por request: el layout, el shell y la página reciben el MISMO
+ * contexto, así que nadie debe modificarlo.
+ */
+const armarContexto = cache(async (
+  userId: string,
+  rol: Rol,
+  escuelaId: string | null,
+): Promise<AuthContext> => {
+  const ctx: AuthContext = { userId, rol, escuelaId };
 
   if (ctx.rol === "DT") {
-    const entrenador = await db.entrenador.findUnique({
-      where: { userId: ctx.userId },
-      select: { id: true },
-    });
-    if (entrenador) ctx.entrenadorId = entrenador.id;
+    const entrenadorId = await entrenadorIdDeUsuario(ctx.userId);
+    if (entrenadorId) ctx.entrenadorId = entrenadorId;
   }
 
   if (ctx.rol === "JUGADOR") {
-    const jugador = await db.jugador.findUnique({
-      where: { cuentaUserId: ctx.userId },
-      select: { id: true },
-    });
-    if (jugador) ctx.jugadorId = jugador.id;
+    const jugadorId = await jugadorIdDeCuenta(ctx.userId);
+    if (jugadorId) ctx.jugadorId = jugadorId;
   }
 
   // Modo soporte (M2): si el súper admin tiene una sesión de soporte abierta,
@@ -81,6 +80,14 @@ async function contextoDe(session: Session): Promise<AuthContext> {
   }
 
   return ctx;
+});
+
+function contextoDe(session: Session): Promise<AuthContext> {
+  return armarContexto(
+    session.user.id,
+    session.user.rol as Rol,
+    session.user.escuelaId ?? null,
+  );
 }
 
 /**

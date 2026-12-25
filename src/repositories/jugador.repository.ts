@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { db } from "@/lib/db";
 import { reinicioDeFamilia } from "@/repositories/user.repository";
 import type { Prisma } from "@/generated/prisma/client";
@@ -70,15 +71,16 @@ export async function listarSolicitudes(escuelaId: string, categoriaIds: string[
   return filas.map(sinFamiliaPorConfirmar);
 }
 
-export function obtenerJugador(escuelaId: string, id: string) {
-  return db.jugador.findFirst({
+/** `cache()`: la ficha del DT lo pide desde varios servicios; una lectura por render. */
+export const obtenerJugador = cache((escuelaId: string, id: string) =>
+  db.jugador.findFirst({
     where: { id, escuelaId },
     include: {
       categoria: { select: { id: true, nombre: true } },
       stats: statsVigentes,
     },
-  });
-}
+  }),
+);
 
 export function crearJugador(
   escuelaId: string,
@@ -507,8 +509,11 @@ export function listarJugadoresParaCombo(escuelaId: string) {
 /**
  * Hijos/cuenta vinculados a un usuario JUGADOR (padre/tutor). Es EL resolutor de
  * qué jugadores son de una cuenta: un vínculo por confirmar no está.
+ *
+ * `cache()`: el layout y varios servicios de la misma pantalla lo piden; se lee una
+ * sola vez por render. En acciones y rutas de API consulta siempre.
  */
-export function listarHijos(userId: string) {
+export const listarHijos = cache((userId: string) => {
   // tenant-global: lookup por propiedad del usuario (padre/cuenta), no por escuela
   return db.jugador.findMany({
     where: { ...dondeEsDeLaCuenta(userId), estado: { not: "ELIMINADO" } },
@@ -518,6 +523,16 @@ export function listarHijos(userId: string) {
     },
     orderBy: { createdAt: "asc" },
   });
+});
+
+/** Id del jugador cuya cuenta propia es este usuario, si la tiene. */
+export async function jugadorIdDeCuenta(userId: string): Promise<string | null> {
+  // tenant-global: identidad de la sesión, por clave única (cuentaUserId)
+  const jugador = await db.jugador.findUnique({
+    where: { cuentaUserId: userId },
+    select: { id: true },
+  });
+  return jugador?.id ?? null;
 }
 
 interface FiltrosJugadoresGestion {

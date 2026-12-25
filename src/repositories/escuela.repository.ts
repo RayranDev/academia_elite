@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { db } from "@/lib/db";
 import { generarCodigoRef } from "@/lib/codes";
 
@@ -121,9 +122,10 @@ export function crearEscuelaConAdmin(input: {
   });
 }
 
-export function obtenerEscuela(escuelaId: string) {
-  return db.escuela.findUnique({ where: { id: escuelaId } });
-}
+/** `cache()`: la piden el layout y la página; se lee una sola vez por render. */
+export const obtenerEscuela = cache((escuelaId: string) =>
+  db.escuela.findUnique({ where: { id: escuelaId } }),
+);
 
 export function obtenerDatosPagoEscuela(escuelaId: string) {
   return db.escuela.findUnique({ where: { id: escuelaId }, select: { datosPago: true } });

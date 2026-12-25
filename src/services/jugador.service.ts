@@ -1,3 +1,4 @@
+import { cache } from "react";
 import type { AuthContext } from "@/lib/auth/context";
 import { NotFoundError, ValidationError } from "@/lib/errors";
 import { esJugadorDelDt } from "@/lib/auth/guards";
@@ -140,9 +141,10 @@ export async function listarPlantillaDt(
   });
 }
 
-export async function listarSolicitudesDt(
+/** `cache()`: el menú cuenta las pendientes y «Hoy» las lista; una lectura por render. */
+export const listarSolicitudesDt = cache(async (
   ctx: AuthContext,
-): Promise<SolicitudDTO[]> {
+): Promise<SolicitudDTO[]> => {
   const { escuelaId, categoriaIds } = await categoriasDelDt(ctx);
   const rows = await listarSolicitudes(escuelaId, categoriaIds);
   return rows.map((j) => ({
@@ -154,7 +156,7 @@ export async function listarSolicitudesDt(
     padreEmail: j.padre?.email ?? null,
     fechaNacimiento: j.fechaNacimiento.toISOString(),
   }));
-}
+});
 
 /**
  * Aprueba o rechaza una solicitud de alta. El DT solo puede resolver solicitudes
