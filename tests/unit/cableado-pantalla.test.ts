@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import RankingPage from "@/app/escuela/ranking/page";
+import RankingPage from "@/app/escuela/(secciones)/ranking/page";
 import { PlayerCard } from "@/components/cards/PlayerCard";
 import { MATERIAL } from "@/lib/cartas/materiales";
 import type { PlayerCardData } from "@/types";

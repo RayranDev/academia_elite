@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CalendarClock, Newspaper, LineChart, History, Trophy, TrendingUp } from "lucide-react";
 import { juegaDeLocal, marcadorPropio } from "@/lib/eventos/localia";
 import { requireAuthContext } from "@/lib/auth/session";
+import type { AuthContext } from "@/lib/auth/context";
 import { leerHijoActivo } from "@/lib/auth/cookie-hijo-activo";
 import { resolverHijoActivo } from "@/services/hijo-activo.service";
 import { obtenerHub, type HubDTO } from "@/services/hub-jugador.service";
@@ -34,7 +35,11 @@ function AvisoVinculoEnEspera({ codigos }: { codigos: string[] }) {
 
 async function cargarHub() {
   const ctx = await requireAuthContext();
-  const espera = await obtenerMiEsperaDeVinculo(ctx);
+  const [espera, panel] = await Promise.all([obtenerMiEsperaDeVinculo(ctx), cargarPanel(ctx)]);
+  return { espera, ...panel };
+}
+
+async function cargarPanel(ctx: AuthContext) {
   try {
     // El hijo se valida contra los de la cuenta: un valor viejo o ajeno cae al primero.
     const activo = await resolverHijoActivo(ctx, await leerHijoActivo());
@@ -42,9 +47,9 @@ async function cargarHub() {
       obtenerHub(ctx, activo?.activoId),
       listarSaludPorAutorizar(ctx),
     ]);
-    return { espera, hub, porAutorizar };
+    return { hub, porAutorizar };
   } catch (e) {
-    if (e instanceof DomainError) return { espera, hub: null, porAutorizar: [] };
+    if (e instanceof DomainError) return { hub: null, porAutorizar: [] };
     throw e;
   }
 }

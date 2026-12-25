@@ -1,8 +1,10 @@
+import { cache } from "react";
 import { logoutAction } from "@/actions/auth.actions";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui/Button";
 import { Sidebar, type NavItem } from "@/components/shell/Sidebar";
 import { TabBarMovil } from "@/components/shell/TabBarMovil";
+import { BarraNavegacion } from "@/components/shell/BarraNavegacion";
 import { SplashScreen } from "@/components/shell/SplashScreen";
 import { ThemeToggle } from "@/components/shell/ThemeToggle";
 import { NotificacionesMenu } from "@/components/shell/NotificacionesMenu";
@@ -18,7 +20,25 @@ const ETIQUETA_ROL: Record<Rol, string> = {
   JUGADOR: "Jugador / Familia",
 };
 
-export async function PanelShell({
+/** Las piden dos componentes del shell; se leen una sola vez por render. */
+const misNotificaciones = cache(async () => {
+  const ctx = await getAuthContext();
+  return ctx ? listarMisNotificaciones(ctx) : [];
+});
+
+/*
+ * Componentes aparte, y no un `await` en `PanelShell`: así React arma la página al mismo
+ * tiempo que las notificaciones, en vez de esperarlas para recién empezar.
+ */
+async function AvisoDelPanel() {
+  return <AvisoImportante notificaciones={await misNotificaciones()} />;
+}
+
+async function MenuDelPanel() {
+  return <NotificacionesMenu inicial={await misNotificaciones()} />;
+}
+
+export function PanelShell({
   rol,
   nombre,
   navItems,
@@ -35,8 +55,6 @@ export async function PanelShell({
   escudoUrl?: string | null;
   children: React.ReactNode;
 }) {
-  const ctx = await getAuthContext();
-  const notificaciones = ctx ? await listarMisNotificaciones(ctx) : [];
   // En móvil TODOS los roles usan la barra inferior (el pulgar llega abajo, no
   // arriba). Reemplaza al desplegable de arriba, que no era intuitivo. En
   // escritorio se sigue viendo el aside lateral. (Origen DT: PLAN-UX-DT PR-2 B6.)
@@ -44,9 +62,10 @@ export async function PanelShell({
 
   return (
     <div className="flex min-h-dvh flex-col">
+      <BarraNavegacion />
       <SplashScreen marca={marca} />
       <div className="contents print:hidden">
-        <AvisoImportante notificaciones={notificaciones} />
+        <AvisoDelPanel />
       </div>
       {/* `print:hidden`: un recibo o un estado de cuenta se imprimen sin la app alrededor. */}
       <header className="flex items-center justify-between border-b border-subtle bg-surface px-4 py-3 sm:px-6 print:hidden">
@@ -68,7 +87,7 @@ export async function PanelShell({
         </div>
         <div className="flex items-center gap-3 sm:gap-4">
           <ThemeToggle />
-          <NotificacionesMenu inicial={notificaciones} />
+          <MenuDelPanel />
           <span className="hidden text-sm text-muted sm:inline">
             Hola, <span className="text-foreground">{nombre}</span>
           </span>

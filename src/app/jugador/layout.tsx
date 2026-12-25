@@ -24,26 +24,32 @@ export default async function JugadorLayout({
   // Compuerta de la Política (primer ingreso de cuentas del alta asistida): se
   // lee de la base, no del JWT, que no se refresca al aceptar. La pantalla
   // vive FUERA de /jugador a propósito, o este layout la redirigiría a sí misma.
-  const politica = await obtenerEstadoPolitica(user.id);
+  const [politica, ctx] = await Promise.all([
+    obtenerEstadoPolitica(user.id),
+    requireAuthContext({ permitirBloqueado: true }),
+  ]);
   if (!politica.aceptada) redirect("/aceptar-politica");
 
-  const ctx = await requireAuthContext({ permitirBloqueado: true });
-  const branding = await obtenerBrandingTenant(ctx);
+  // Con más de un hijo confirmado, el selector; bloqueada solo ve Mensajes y Pagos,
+  // que son de la cuenta. La cookie es una preferencia: se valida en el servidor.
+  // Nunca rompe el panel: ante datos raros la familia sigue entrando (sin selector).
+  const [branding, seleccion] = await Promise.all([
+    obtenerBrandingTenant(ctx),
+    user.bloqueado
+      ? null
+      : leerHijoActivo()
+          .then((preferido) => resolverHijoActivo(ctx, preferido))
+          .catch((e) => {
+            if (e instanceof DomainError) return null;
+            throw e;
+          }),
+  ]);
   const brandStyle = { ["--brand"]: branding.colorPrimario } as CSSProperties;
   const escudoUrl = branding.tieneEscudo
     ? `/api/archivos/escudo/${branding.escuelaId}`
     : null;
   // Bloqueado: el menú se reduce a Mensajes y Pagos (ver `navJugador`).
   const nav = navJugador(user.bloqueado);
-  // Con más de un hijo confirmado, el selector; bloqueada solo ve Mensajes y Pagos,
-  // que son de la cuenta. La cookie es una preferencia: se valida en el servidor.
-  // Nunca rompe el panel: ante datos raros la familia sigue entrando (sin selector).
-  const seleccion = user.bloqueado
-    ? null
-    : await resolverHijoActivo(ctx, await leerHijoActivo()).catch((e) => {
-        if (e instanceof DomainError) return null;
-        throw e;
-      });
 
   return (
     <div style={brandStyle}>

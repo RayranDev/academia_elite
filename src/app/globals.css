@@ -263,6 +263,19 @@ body {
   animation: splash-bar 1.4s ease-out forwards;
 }
 
+/* Barra fina de "cargando" entre pantallas (BarraNavegacion) */
+@keyframes barra-navegacion {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+.barra-navegacion {
+  animation: barra-navegacion 1.1s ease-in-out infinite;
+}
+
 /* Spinner de la transición de entrada (login) */
 @keyframes login-spin {
   to {

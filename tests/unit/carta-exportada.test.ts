@@ -104,7 +104,7 @@ describe("foto al exportar la carta", () => {
     expect(hub).not.toMatch(/maskImage|toPng\(/);
     // Si la foto no carga se avisa: la carta no se exporta sin ella.
     expect(hub).toContain("throw new FotoNoCargada()");
-    const pagina = readFileSync("src/app/jugador/page.tsx", "utf8");
+    const pagina = readFileSync("src/app/jugador/(secciones)/page.tsx", "utf8");
     expect(pagina).toContain("<HubHero key={hub.jugadorId}");
   });
 
