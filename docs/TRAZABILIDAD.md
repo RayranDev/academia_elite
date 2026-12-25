@@ -3107,6 +3107,29 @@ Cierra los puntos de la auditoría #64 que se podían resolver en el código:
 
 ---
 
+## 90. Tanda de lo que la gente nota (2026-12-24)
+
+- **Confirmaciones propias.** Los ocho `window.confirm` pasan a `useConfirmacion`
+  (`src/components/ui/`): la pregunta dice qué se pierde, el botón dice el verbo, el foco arranca en
+  la salida segura y Esc responde que no sin cerrar el formulario de atrás. Una regla de ESLint
+  (`no-alert`) impide volver a usar las del navegador. Desactivar un precio o un descuento, que no
+  se puede deshacer, y quitar el valor propio de una escuela ahora también preguntan.
+- **Partido en vivo.** Cerrar la hoja de la asistencia guardaba el gol. Ahora lo descarta y lo dice;
+  «Sin asistencia» quedó primero y a lo ancho.
+- **Parámetros de la fórmula.** Una sola validación (`errorDeParametro`) para los valores globales y
+  los de cada escuela: peso de la mentalidad de 0 a 1, umbrales de 1 a 99 y en orden, marcas dentro
+  de lo físicamente posible y mínimo menor que máximo. Un campo vacío se rechaza (antes se guardaba
+  como 0). Cada campo dice si se guardó, y todos se pueden editar aunque falte su fila en la base.
+- **Simulador.** Una escuela sin categorías lo avisa y no ofrece una planilla con errores.
+- **Fondos de carta.** Si el servidor rechaza un fondo (por ejemplo, un código repetido), el formulario
+  conserva lo escrito.
+- **«Reintentar» en las pantallas de error.** No respondía: Next 16.3 renombró la función que usa el
+  botón. Se corrigió en las dos pantallas y una prueba avisa si vuelve a cambiar de nombre.
+- **«Nuevo evento»** tiene cada etiqueta unida a su campo, y los títulos de página comparten la misma
+  tipografía.
+
+---
+
 ## Observaciones abiertas (no bloquean, registradas para no perderlas)
 
 > Sin observaciones abiertas. La de `auth.ts` (mover el provider Credentials a

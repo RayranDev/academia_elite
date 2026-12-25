@@ -27,12 +27,7 @@ borra de este archivo y se resume en TRAZABILIDAD.
 
 1. ~~Seguridad~~: hecho lo acordado (TRAZABILIDAD #89). En la auditoría de más abajo quedan el
    segundo factor del súper admin, la auditoría de ingresos y la enumeración de cuentas.
-2. **Lo que la gente nota:**
-   - Los 8 avisos `window.confirm` pasan a un diálogo propio.
-   - Partido en vivo: cerrar la hoja «¿Asistencia?» no debe guardar el gol.
-   - Parámetros de la fórmula: validar los valores y confirmar que se guardaron.
-   - Simulador: avisar antes de descargar si la escuela no tiene categorías.
-   - Títulos de página y etiquetas de «Crear evento», unificados.
+2. ~~Lo que la gente nota~~: hecho (TRAZABILIDAD #90).
 3. **Velocidad:** pantallas de carga, consultas repetidas por petición y gráficos en
    carga diferida (detalle en la auditoría de rendimiento, más abajo).
 
@@ -42,14 +37,14 @@ Después: [Valor en siete días y carta como guía](#paquete--valor-en-siete-dí
 
 ## Detalles de calidad vistos en la revisión previa al commit (2026-12-22)
 
-- Cambiar `window.confirm` / `confirm` por un diálogo propio en los 8 sitios: `ListaAnuncios`, `FondosAdmin`,
-  `ArancelesPanel`, `ConceptosPanel`, `EgresosPanel`, `StaffPanel`, `AltaJugadorDialog` y `FichaFisica`.
 - Decidir y documentar en AGENTS.md el nombre de archivo de los hooks (hoy `useEnvioAccion`,
   `useAsistenciaOptimista` en camelCase, frente a la regla de `kebab-case`).
-- Terminar de unificar los títulos de página en `font-display italic`. Siguen con `font-black italic`:
-  `escuela` (inicio, anuncios, aranceles, categorías, códigos, conceptos, descuentos, DT, egresos,
-  reportes, staff), `jugador` (calendario, logros, mensajes, pagos), `dt` (progreso, solicitudes,
-  evaluar), `admin` (inicio, auditoría, ficha del lead), `registro` y la pantalla de error.
+- La mayoría de las pantallas no tiene título propio en la pestaña del navegador: todas dicen el nombre
+  del sitio. Definirlo por pantalla con la plantilla de `metadata` de cada sección.
+- Formularios de carga que siguen con `<form action>`: si el servidor rechaza el envío, React borra lo
+  escrito en los campos no controlados. Pasarlos a `useEnvioAccion`, como ya se hizo en `FondosAdmin`.
+  Revisar los de `admin/` (lead, convertir lead, nueva escuela, rangos), `escuela/` (categoría, código,
+  entrenador, arancel, descuento, staff, landing), `gestion/`, `logros/` y `PublicarAnuncioForm`.
 - Decidir dónde viven los tipos de los DTO: hoy unos 80 componentes hacen `import type` desde `src/services/`. O se
   mueven a `src/types/`, o se escribe la excepción en AGENTS.md §4 (solo tipos, sin código en ejecución).
 
@@ -359,7 +354,6 @@ Verificados contra el código; el detalle completo está en
     Mi cuenta) y Pagos/Calendario/Mi cuenta de la familia, y describe la recuperación con
     enlace cuando es con código de 6 dígitos. Se resuelve con los manuales por
     módulo (paquete de Calidad), no parchando este archivo.
-  - **`actualizarParametroAction`** (admin) sigue como `<form action>` sin feedback visible: último ítem del antiguo paquete de feedback (el resto se cerró, TRAZABILIDAD #60).
   Descartados: QA-011 (no hay switches), DOC-009 (ya actualizado), DOC-010
   (ya conocido).
 - **Recapturar las figuras 6 a 8 del manual de Entrenador** (Mediciones): muestran el indicador
@@ -596,15 +590,6 @@ familia se corrigieron (ver `TRAZABILIDAD.md` §65). Lo que sigue abierto:
 - [ ] Un filtro repetido en la URL (`?q=a&q=b`) llega como lista y puede dar error 500 en leads,
       escuelas, jugadores y cuotas. Auditoría y usuarios ya usan `primerValor`.
 - [ ] Escuelas (super admin): una página que no existe muestra «Aún no hay escuelas».
-- [ ] Parámetros de la fórmula (super admin): el valor global acepta cualquier número (un peso de MEN
-      de 5, niveles desordenados), guardar no muestra confirmación y la curva de desarrollo no se
-      puede editar si sus filas no existen en la base.
-- [ ] La planilla del simulador de una escuela sin categorías configuradas sale con errores en vez
-      de avisar antes de descargar.
-- [ ] «Crear evento»: título, cancha, rival y notas no tienen su etiqueta asociada (ya corregido en
-      «Editar evento»).
-- [ ] Partido en vivo: cerrar la hoja «¿Asistencia?» sin elegir registra el gol igual. Se puede
-      deshacer, pero un cierre no debería guardar.
 - [ ] `UpcomingList` es el único componente de eventos con nombre en inglés: renombrarlo.
 - [ ] Los listados paginados mezclan idiomas (`items`, `page`, `totalPages`); auditoría y eventos ya
       usan `registros`, `pagina` y `totalPaginas`.
