@@ -7,6 +7,8 @@ import { login } from "./helpers";
 
 const CLAVE = "Demo1234!";
 const ADMIN_NUEVO = "primeros-pasos@e2e.test";
+// Cuenta propia: el spec 08 cambia la contraseña de la del seed.
+const SUPER_ADMIN = "primeros-pasos-plataforma@e2e.test";
 
 async function consultar<T = Record<string, unknown>>(sql: string, params: unknown[] = []) {
   const client = new Client({ connectionString: process.env.DIRECT_URL ?? process.env.DATABASE_URL });
@@ -40,6 +42,12 @@ test("una escuela recién creada ve el próximo paso y la guía avanza sola", as
      FROM "e2e"."User" WHERE "email" = 'escuela@demo.app'`,
     [ADMIN_NUEVO],
   );
+  await consultar(
+    `INSERT INTO "e2e"."User" ("id", "email", "passwordHash", "nombre", "rol", "updatedAt")
+     SELECT 'usr-pasos-plataforma', $1, "passwordHash", 'Plataforma', 'SUPER_ADMIN', now()
+     FROM "e2e"."User" WHERE "email" = 'escuela@demo.app'`,
+    [SUPER_ADMIN],
+  );
 
   const escuela = await (await browser.newContext()).newPage();
   await login(escuela, ADMIN_NUEVO, CLAVE);
@@ -61,7 +69,7 @@ test("una escuela recién creada ve el próximo paso y la guía avanza sola", as
 
   // El súper admin ve que falta un entrenador, sin el nombre de la escuela.
   const admin = await (await browser.newContext()).newPage();
-  await login(admin, "admin@demo.app", CLAVE);
+  await login(admin, SUPER_ADMIN, CLAVE);
   await expect(admin.getByRole("heading", { name: "Primeros pasos de las escuelas nuevas" })).toBeVisible();
   await expect(admin.getByRole("listitem").filter({ hasText: "Sumar un entrenador" })).toContainText("1");
   await expect(admin.getByText("Escuela Nueva")).toHaveCount(0);
@@ -132,9 +140,11 @@ test("la evaluación avisa a la familia y el aviso abre la carta de ese hijo", a
 });
 
 test("quien nunca fue evaluado no figura como vencido", async ({ browser }) => {
+  // «Hoy» muestra los primeros cinco por apellido y otros specs dejan jugadores sin
+  // evaluar: con este apellido siempre entra.
   const [jugador] = await consultar<{ id: string; apellido: string }>(
     `INSERT INTO "e2e"."Jugador" ("id", "escuelaId", "categoriaId", "nombre", "apellido", "fechaNacimiento", "posicion", "estado")
-     SELECT 'jug-estreno', j."escuelaId", j."categoriaId", 'Estreno', 'Sinevaluar', now() - interval '12 years', 'DEL', 'ACTIVO'
+     SELECT 'jug-estreno', j."escuelaId", j."categoriaId", 'Estreno', 'Aasinevaluar', now() - interval '12 years', 'DEL', 'ACTIVO'
      FROM "e2e"."Jugador" j JOIN "e2e"."User" u ON u."id" = j."padreUserId"
      WHERE u."email" = 'elite-familia@demo.app' LIMIT 1 RETURNING "id", "apellido"`,
   );
