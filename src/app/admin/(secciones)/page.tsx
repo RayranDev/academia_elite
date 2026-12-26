@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { requireAuthContext } from "@/lib/auth/session";
 import { saludPlataforma } from "@/services/admin-metrics.service";
+import { medirPrimerosPasos } from "@/services/primeros-pasos.service";
+import { PrimerosPasosMedidos } from "@/components/admin/PrimerosPasosMedidos";
 import { Card } from "@/components/ui/Card";
 import { FechaLocal } from "@/components/ui/FechaLocal";
 import { etiquetaAccion, etiquetaEntidad } from "@/lib/auditoria";
@@ -11,7 +13,7 @@ import { ESTADOS_LEAD } from "@/types";
 // lectura: para tocar el detalle de una escuela hay que abrir una sesión de soporte.
 export default async function AdminOverviewPage() {
   const ctx = await requireAuthContext();
-  const salud = await saludPlataforma(ctx);
+  const [salud, pasos] = await Promise.all([saludPlataforma(ctx), medirPrimerosPasos(ctx)]);
 
   return (
     <div className="space-y-6">
@@ -64,6 +66,8 @@ export default async function AdminOverviewPage() {
           href="/admin/leads"
         />
       </div>
+
+      <PrimerosPasosMedidos datos={pasos} />
 
       <Card>
         <div className="mb-3 flex items-center justify-between">

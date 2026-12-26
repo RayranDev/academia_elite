@@ -9,6 +9,8 @@ import { resumenMembresias } from "@/services/membresia.service";
 import { resumenCaja } from "@/services/egreso.service";
 import { contarAptosMedicosVencidosEscuela } from "@/services/gestion-jugadores.service";
 import { contarVinculosPorConfirmar } from "@/services/vinculo.service";
+import { obtenerPrimerosPasos } from "@/services/primeros-pasos.service";
+import { PrimerosPasos } from "@/components/escuela/PrimerosPasos";
 import { Card } from "@/components/ui/Card";
 import { FechaLocal } from "@/components/ui/FechaLocal";
 import { formatearMonto } from "@/lib/cobranza";
@@ -16,7 +18,7 @@ import { formatearMonto } from "@/lib/cobranza";
 export default async function EscuelaDashboardPage() {
   const ctx = await requireAuthContext();
 
-  const [resumen, categorias, sedes, dts, codigos, membresias, aptosVencidos, caja, vinculos] =
+  const [resumen, categorias, sedes, dts, codigos, membresias, aptosVencidos, caja, vinculos, pasos] =
     await Promise.all([
       resumenEscuela(ctx),
       listarCategoriasEscuela(ctx),
@@ -27,13 +29,19 @@ export default async function EscuelaDashboardPage() {
       contarAptosMedicosVencidosEscuela(ctx),
       resumenCaja(ctx),
       contarVinculosPorConfirmar(ctx),
+      obtenerPrimerosPasos(ctx),
     ]);
 
   const codigosVigentes = codigos.filter((c) => c.vigente).length;
+  // Con la escuela vacía, los tableros en cero solo tapan el próximo paso.
+  const hayJugadores = resumen.totalJugadores > 0;
+  const hayCaja = hayJugadores || caja.egresos > 0 || caja.neto !== 0;
 
   return (
     <div className="space-y-8">
       <h1 className="text-3xl font-display italic uppercase">Dashboard</h1>
+
+      {pasos && <PrimerosPasos hechos={pasos} />}
 
       {vinculos > 0 && (
         <Link href="/escuela/jugadores" className="block">
@@ -69,145 +77,151 @@ export default async function EscuelaDashboardPage() {
       )}
 
       {/* KPIs deportivos */}
-      <section className="space-y-3">
-        <h2 className="text-sm font-semibold uppercase tracking-widest text-muted">
-          Resumen deportivo
-        </h2>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          <Kpi
-            titulo="Jugadores activos"
-            valor={resumen.jugadoresActivos}
-            subtitulo={`de ${resumen.totalJugadores} totales`}
-          />
-          <Kpi
-            titulo="OVR promedio"
-            valor={resumen.ovrPromedio === 0 ? "—" : resumen.ovrPromedio}
-          />
-          <Kpi
-            titulo="Evals vencidas"
-            valor={resumen.evaluacionesVencidas}
-            alerta={resumen.evaluacionesVencidas > 0}
-            href="/escuela/jugadores?evaluacion=VENCIDA"
-          />
-          <Kpi
-            titulo="Sin evaluar"
-            valor={resumen.sinEvaluacion}
-            alerta={resumen.sinEvaluacion > 0}
-            href="/escuela/jugadores?evaluacion=SIN_EVALUAR"
-          />
-          <Kpi
-            titulo="Asistencia (30 días)"
-            valor={
-              resumen.asistenciaMesPorcentaje === 0
-                ? "—"
-                : `${resumen.asistenciaMesPorcentaje}%`
-            }
-            href="/escuela/asistencia"
-            hayQueVer={resumen.asistenciaMesPorcentaje > 0}
-          />
-        </div>
-      </section>
-
-      {/* Administración: la cobranza, que es lo que sostiene la escuela. */}
-      <section className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      {hayJugadores && (
+        <section className="space-y-3">
           <h2 className="text-sm font-semibold uppercase tracking-widest text-muted">
-            Administración
+            Resumen deportivo
           </h2>
-          {membresias.jugadoresEnMora > 0 && (
-            <Link
-              href="/escuela/morosos"
-              className="text-sm font-semibold text-brand hover:underline"
-            >
-              Ver morosos →
-            </Link>
-          )}
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          <Kpi
-            titulo="Cuotas al día"
-            valor={membresias.alDia}
-            href="/escuela/membresias?estado=PAGADA"
-          />
-          <Kpi
-            titulo="Cuotas pendientes"
-            valor={membresias.pendientes}
-            href="/escuela/membresias?estado=PENDIENTE"
-          />
-          <Kpi
-            titulo="Cuotas vencidas"
-            valor={membresias.vencidas}
-            alerta={membresias.vencidas > 0}
-            subtitulo={
-              membresias.jugadoresEnMora > 0
-                ? `${membresias.jugadoresEnMora} jugador(es) en mora`
-                : undefined
-            }
-            href="/escuela/membresias?estado=VENCIDA"
-          />
-          {/* La plata concreta que hay que salir a cobrar, no solo el conteo. */}
-          <Kpi
-            titulo="Monto vencido"
-            valor={
-              membresias.montoVencido === 0
-                ? "—"
-                : formatearMonto(membresias.montoVencido)
-            }
-            alerta={membresias.montoVencido > 0}
-            href="/escuela/membresias?estado=VENCIDA"
-            hayQueVer={membresias.montoVencido > 0}
-          />
-          <Kpi
-            titulo="Familias bloqueadas"
-            valor={membresias.bloqueados}
-            alerta={membresias.bloqueados > 0}
-            href="/escuela/jugadores?bloqueado=1"
-          />
-          <Kpi
-            titulo="Aptos médicos vencidos"
-            valor={aptosVencidos}
-            alerta={aptosVencidos > 0}
-          />
-          <Kpi titulo="Egresos del mes" valor={formatearMonto(caja.egresos)} />
-          <Kpi
-            titulo="Caja neta del mes"
-            valor={formatearMonto(caja.neto)}
-            alerta={caja.neto < 0}
-          />
-        </div>
-      </section>
-
-      {/* Distribución por nivel */}
-      <section>
-        <Card>
-          <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-muted">
-            Distribución por nivel
-          </p>
-          <div className="flex flex-wrap gap-3">
-            {/* Tokens del tema (--color-bronce/plata/oro/heroe), no paleta cruda. */}
-            <NivelBadge
-              label="Bronce"
-              count={resumen.distribucionNivel.bronce}
-              color="text-bronce"
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            <Kpi
+              titulo="Jugadores activos"
+              valor={resumen.jugadoresActivos}
+              subtitulo={`de ${resumen.totalJugadores} totales`}
             />
-            <NivelBadge
-              label="Plata"
-              count={resumen.distribucionNivel.plata}
-              color="text-plata"
+            <Kpi
+              titulo="OVR promedio"
+              valor={resumen.ovrPromedio === 0 ? "—" : resumen.ovrPromedio}
             />
-            <NivelBadge
-              label="Oro"
-              count={resumen.distribucionNivel.oro}
-              color="text-oro"
+            <Kpi
+              titulo="Evals vencidas"
+              valor={resumen.evaluacionesVencidas}
+              alerta={resumen.evaluacionesVencidas > 0}
+              href="/escuela/jugadores?evaluacion=VENCIDA"
             />
-            <NivelBadge
-              label="Héroe"
-              count={resumen.distribucionNivel.heroe}
-              color="text-heroe"
+            <Kpi
+              titulo="Sin evaluar"
+              valor={resumen.sinEvaluacion}
+              alerta={resumen.sinEvaluacion > 0}
+              href="/escuela/jugadores?evaluacion=SIN_EVALUAR"
+            />
+            <Kpi
+              titulo="Asistencia (30 días)"
+              valor={
+                resumen.asistenciaMesPorcentaje === 0
+                  ? "—"
+                  : `${resumen.asistenciaMesPorcentaje}%`
+              }
+              href="/escuela/asistencia"
+              hayQueVer={resumen.asistenciaMesPorcentaje > 0}
             />
           </div>
-        </Card>
-      </section>
+        </section>
+      )}
+
+      {/* Administración: la cobranza, que es lo que sostiene la escuela. */}
+      {hayCaja && (
+        <section className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold uppercase tracking-widest text-muted">
+              Administración
+            </h2>
+            {membresias.jugadoresEnMora > 0 && (
+              <Link
+                href="/escuela/morosos"
+                className="text-sm font-semibold text-brand hover:underline"
+              >
+                Ver morosos →
+              </Link>
+            )}
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            <Kpi
+              titulo="Cuotas al día"
+              valor={membresias.alDia}
+              href="/escuela/membresias?estado=PAGADA"
+            />
+            <Kpi
+              titulo="Cuotas pendientes"
+              valor={membresias.pendientes}
+              href="/escuela/membresias?estado=PENDIENTE"
+            />
+            <Kpi
+              titulo="Cuotas vencidas"
+              valor={membresias.vencidas}
+              alerta={membresias.vencidas > 0}
+              subtitulo={
+                membresias.jugadoresEnMora > 0
+                  ? `${membresias.jugadoresEnMora} jugador(es) en mora`
+                  : undefined
+              }
+              href="/escuela/membresias?estado=VENCIDA"
+            />
+            {/* La plata concreta que hay que salir a cobrar, no solo el conteo. */}
+            <Kpi
+              titulo="Monto vencido"
+              valor={
+                membresias.montoVencido === 0
+                  ? "—"
+                  : formatearMonto(membresias.montoVencido)
+              }
+              alerta={membresias.montoVencido > 0}
+              href="/escuela/membresias?estado=VENCIDA"
+              hayQueVer={membresias.montoVencido > 0}
+            />
+            <Kpi
+              titulo="Familias bloqueadas"
+              valor={membresias.bloqueados}
+              alerta={membresias.bloqueados > 0}
+              href="/escuela/jugadores?bloqueado=1"
+            />
+            <Kpi
+              titulo="Aptos médicos vencidos"
+              valor={aptosVencidos}
+              alerta={aptosVencidos > 0}
+            />
+            <Kpi titulo="Egresos del mes" valor={formatearMonto(caja.egresos)} />
+            <Kpi
+              titulo="Caja neta del mes"
+              valor={formatearMonto(caja.neto)}
+              alerta={caja.neto < 0}
+            />
+          </div>
+        </section>
+      )}
+
+      {/* Distribución por nivel */}
+      {hayJugadores && (
+        <section>
+          <Card>
+            <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-muted">
+              Distribución por nivel
+            </p>
+            <div className="flex flex-wrap gap-3">
+              {/* Tokens del tema (--color-bronce/plata/oro/heroe), no paleta cruda. */}
+              <NivelBadge
+                label="Bronce"
+                count={resumen.distribucionNivel.bronce}
+                color="text-bronce"
+              />
+              <NivelBadge
+                label="Plata"
+                count={resumen.distribucionNivel.plata}
+                color="text-plata"
+              />
+              <NivelBadge
+                label="Oro"
+                count={resumen.distribucionNivel.oro}
+                color="text-oro"
+              />
+              <NivelBadge
+                label="Héroe"
+                count={resumen.distribucionNivel.heroe}
+                color="text-heroe"
+              />
+            </div>
+          </Card>
+        </section>
+      )}
 
       {/* Evaluaciones pendientes */}
       {resumen.pendientes.length > 0 && (

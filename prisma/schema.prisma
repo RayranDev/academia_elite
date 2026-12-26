@@ -117,6 +117,10 @@ model Escuela {
   datosPago                String?
   // Último número de recibo entregado (ver `Pago.numeroRecibo`).
   ultimoRecibo             Int                    @default(0)
+  // Primera vez que una familia de la escuela vio una carta ya evaluada: cierra los
+  // primeros pasos (src/lib/primeros-pasos.ts). Es de la escuela a propósito: no
+  // guarda qué familia ni qué jugador.
+  primeraCartaVistaEn      DateTime?
   users                    User[]
   sedes                    Sede[]
   categorias               Categoria[]
@@ -585,7 +589,7 @@ model Notificacion {
   id        String   @id @default(cuid())
   userId    String
   user      User     @relation(fields: [userId], references: [id])
-  tipo      String // enum: EVALUACION_VENCIDA | CONVOCATORIA | MENSAJE | LOGRO | ANUNCIO | SISTEMA | NUEVO_LEAD
+  tipo      String // enum: EVALUACION_VENCIDA | CONVOCATORIA | MENSAJE | LOGRO | ANUNCIO | SISTEMA | NUEVO_LEAD | CARTA_LISTA
   titulo    String
   cuerpo    String?
   url       String? // deep-link interno

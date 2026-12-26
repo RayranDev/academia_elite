@@ -29,6 +29,14 @@ export function listarEscuelasGlobal(opts?: {
   });
 }
 
+/** Solo la primera vez: después no cambia, aunque otra familia entre a la vez. */
+export async function marcarPrimeraCartaVista(escuelaId: string): Promise<void> {
+  await db.escuela.updateMany({
+    where: { id: escuelaId, primeraCartaVistaEn: null },
+    data: { primeraCartaVistaEn: new Date() },
+  });
+}
+
 // tenant-global: total del mismo listado de plataforma.
 export function contarEscuelasGlobal(search?: string) {
   const where = search
