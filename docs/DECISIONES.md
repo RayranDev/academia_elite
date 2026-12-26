@@ -1021,3 +1021,10 @@ cada adaptación, regla 0.8.)
 142. **El súper admin ve conteos, no qué escuela está trabada.** Para mirar una escuela sigue haciendo
     falta la sesión de soporte.
 143. **Nunca evaluado no es vencido.** «Vencida» es una carta más vieja que la frecuencia de la escuela.
+
+## Inicio del súper admin (2026-12-26)
+
+144. **Primero lo que espera una acción, después las cifras.** Un número sin decisión asociada no ocupa el
+    primer lugar. «Por atender» solo muestra lo que tiene algo pendiente.
+145. **Las semanas del gráfico son de siete días completos que terminan hoy**, no de lunes a domingo: la
+    semana en curso siempre parecería una caída.

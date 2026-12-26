@@ -5,16 +5,20 @@ import {
   contarAltasEscuelas,
   leadsPorEstado,
   contarJugadores,
-  contarEvaluaciones,
+  fechasDeEvaluaciones,
   contarEventosProximos,
-  contarMorosidad,
+  contarCuotasSinPagar,
   contarAccionesSoporte,
 } from "@/repositories/admin-metrics.repository";
 import { listarAuditGlobal } from "@/repositories/audit.repository";
-import { ESTADOS_LEAD } from "@/types";
+import { hoyISO } from "@/lib/fecha-calendario";
+import { inicioDeActividad, semanasDeActividad, type SemanaActividad } from "@/lib/panel-plataforma";
+import { ESTADOS_LEAD, type EstadoLead } from "@/types";
 
 // Servicio del dashboard de salud de la plataforma (Capa 3, solo SUPER_ADMIN).
 // Solo lectura y solo agregados: no expone ninguna acción de escritura.
+
+const ACCIONES_EN_INICIO = 6;
 
 export interface AccionAuditadaDTO {
   id: string;
@@ -29,18 +33,18 @@ export interface AccionAuditadaDTO {
 export interface SaludPlataformaDTO {
   escuelas: { activas: number; inactivas: number };
   altasEscuelas30d: number;
-  leadsPorEstado: Record<string, number>;
+  leadsPorEstado: Record<EstadoLead, number>;
   jugadores: { total: number; activos: number };
-  evaluaciones30d: number;
+  evaluacionesPorSemana: SemanaActividad[];
   eventosProximos7d: number;
-  morosidad: { jugadores: number; escuelas: number };
+  cuotasSinPagar: { cuotas: number; escuelas: number };
   accionesSoporte7d: number;
   ultimasAcciones: AccionAuditadaDTO[];
 }
 
-/** Período de facturación actual en formato "YYYY-MM" (coincide con Membresia.periodo). */
+/** Período de facturación actual, "YYYY-MM" en la zona de la escuela (como Membresia.periodo). */
 function periodoActual(): string {
-  return new Date().toISOString().slice(0, 7);
+  return hoyISO().slice(0, 7);
 }
 
 /**
@@ -49,37 +53,37 @@ function periodoActual(): string {
  * acción de escritura sobre datos de un tenant. Para bajar al detalle de una
  * escuela, el camino es abrir una sesión de soporte (M2).
  */
-export async function saludPlataforma(
+export async function obtenerSaludPlataforma(
   ctx: AuthContext,
 ): Promise<SaludPlataformaDTO> {
   requirePermiso(ctx, "VER_AUDITORIA");
 
-  const [escuelas, altas, leads, jugadores, evals, eventos, morosidad, soporte, audit] =
+  const [escuelas, altas, leads, jugadores, evaluaciones, eventos, cuotasSinPagar, soporte, audit] =
     await Promise.all([
       contarEscuelas(),
       contarAltasEscuelas(30),
       leadsPorEstado(),
       contarJugadores(),
-      contarEvaluaciones(30),
+      fechasDeEvaluaciones(inicioDeActividad()),
       contarEventosProximos(7),
-      contarMorosidad(periodoActual()),
+      contarCuotasSinPagar(periodoActual()),
       contarAccionesSoporte(7),
-      listarAuditGlobal({ take: 20 }),
+      listarAuditGlobal({ take: ACCIONES_EN_INICIO }),
     ]);
 
   const leadsMap = Object.fromEntries(
     ESTADOS_LEAD.map((e) => [e, 0]),
-  ) as Record<string, number>;
-  for (const row of leads) leadsMap[row.estado] = row._count._all;
+  ) as Record<EstadoLead, number>;
+  for (const row of leads) leadsMap[row.estado as EstadoLead] = row._count._all;
 
   return {
     escuelas,
     altasEscuelas30d: altas,
     leadsPorEstado: leadsMap,
     jugadores,
-    evaluaciones30d: evals,
+    evaluacionesPorSemana: semanasDeActividad(evaluaciones),
     eventosProximos7d: eventos,
-    morosidad,
+    cuotasSinPagar,
     accionesSoporte7d: soporte,
     ultimasAcciones: audit.rows.map((a) => ({
       id: a.id,

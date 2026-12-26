@@ -3173,6 +3173,19 @@ de demora por consulta para imitar la red:
   en curso o trabadas, y qué les falta. Solo conteos, sin nombres. Mide escuelas creadas desde esta fecha.
 - **Migración aditiva** `20261225120000_primera_carta_vista`: `Escuela.primeraCartaVistaEn`.
 
+## 93. Inicio del súper admin por prioridades (2026-12-26)
+
+Antes eran 22 recuadros del mismo tamaño, muchos en cero, sin decir qué hacer primero.
+
+- **Por atender**, arriba: leads sin contactar, pagos por confirmar, leads por recontactar y escuelas nuevas
+  que pasaron los siete días sin terminar. Lo que está en cero no aparece y cada fila lleva a su lista.
+- **Uso de la plataforma**: evaluaciones por semana de las últimas ocho y comparación de cuatro contra cuatro,
+  junto a escuelas, jugadores, eventos y cuotas.
+- **Primeros pasos** como recorrido: cuántas escuelas nuevas hay en cada paso y cuántas llegaron.
+- **Leads en conversación** separados de los cerrados; cada etapa abre su lista.
+- **Corregido:** «Morosidad» contaba también cuotas todavía a tiempo; ahora dice «Cuotas de este mes sin
+  pagar». El mes se calculaba en UTC y la última noche del mes ya mostraba el siguiente.
+
 ---
 
 ## Observaciones abiertas (no bloquean, registradas para no perderlas)

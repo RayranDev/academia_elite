@@ -68,11 +68,20 @@ test("una escuela recién creada ve el próximo paso y la guía avanza sola", as
   await expect(guia.getByRole("link", { name: "Sumar entrenador" })).toBeVisible();
 
   // El súper admin ve que falta un entrenador, sin el nombre de la escuela.
+  await consultar(
+    `INSERT INTO "e2e"."Lead" ("id", "nombreEscuela", "contactoNombre", "contactoEmail", "ciudad", "estado")
+     VALUES ('lead-pasos', 'Club Interesado', 'Contacto', 'lead-pasos@e2e.test', 'Cali', 'NUEVO')`,
+  );
   const admin = await (await browser.newContext()).newPage();
   await login(admin, SUPER_ADMIN, CLAVE);
   await expect(admin.getByRole("heading", { name: "Primeros pasos de las escuelas nuevas" })).toBeVisible();
   await expect(admin.getByRole("listitem").filter({ hasText: "Sumar un entrenador" })).toContainText("1");
   await expect(admin.getByText("Escuela Nueva")).toHaveCount(0);
+
+  // Lo que espera una acción va primero y lleva a la lista ya filtrada.
+  await admin.getByRole("region", { name: "Por atender" }).getByRole("link", { name: "Contactar", exact: true }).click();
+  await expect(admin).toHaveURL(/\/admin\/leads\?estado=NUEVO$/);
+  await expect(admin.getByText("Club Interesado")).toBeVisible();
 });
 
 test("la evaluación avisa a la familia y el aviso abre la carta de ese hijo", async ({ browser }) => {

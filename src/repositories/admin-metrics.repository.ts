@@ -45,12 +45,14 @@ export async function contarJugadores(): Promise<{
   return { total, activos };
 }
 
-/** Evaluaciones no anuladas de los últimos N días. */
-export function contarEvaluaciones(dias = 30): Promise<number> {
+/** Cuándo se hizo cada evaluación no anulada desde una fecha. Solo la fecha: nada del jugador. */
+export async function fechasDeEvaluaciones(desde: Date): Promise<Date[]> {
   // tenant-global: métrica agregada de plataforma (dashboard SUPER_ADMIN)
-  return db.evaluacion.count({
-    where: { anulada: false, fecha: { gte: desdeHaceDias(dias) } },
+  const filas = await db.evaluacion.findMany({
+    where: { anulada: false, fecha: { gte: desde } },
+    select: { fecha: true },
   });
+  return filas.map((f) => f.fecha);
 }
 
 /** Eventos próximos (no cancelados) dentro de la ventana de N días. */
@@ -64,19 +66,19 @@ export function contarEventosProximos(dias = 7): Promise<number> {
 }
 
 /**
- * Morosidad del período: membresías impagas (PENDIENTE/VENCIDA) y cuántas
- * escuelas distintas están afectadas.
+ * Cuotas del período sin pagar (PENDIENTE/VENCIDA) y en cuántas escuelas. No es mora:
+ * incluye las que todavía están a tiempo.
  */
-export async function contarMorosidad(
+export async function contarCuotasSinPagar(
   periodo: string,
-): Promise<{ jugadores: number; escuelas: number }> {
+): Promise<{ cuotas: number; escuelas: number }> {
   // tenant-global: métrica agregada de plataforma (dashboard SUPER_ADMIN)
   const impagas = await db.membresia.findMany({
     where: { periodo, estado: { in: ["PENDIENTE", "VENCIDA"] } },
     select: { escuelaId: true },
   });
   return {
-    jugadores: impagas.length,
+    cuotas: impagas.length,
     escuelas: new Set(impagas.map((m) => m.escuelaId)).size,
   };
 }
@@ -87,6 +89,7 @@ export async function contarMorosidad(
  * SOPORTE_HABILITA_ESCRITURA), que el modo soporte (M2) empezará a generar.
  */
 export function contarAccionesSoporte(dias = 7): Promise<number> {
+  // tenant-global: métrica agregada de plataforma (dashboard SUPER_ADMIN)
   return db.auditLog.count({
     where: {
       accion: { contains: "SOPORTE" },
