@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { after } from "next/server";
 import { CalendarClock, Newspaper, LineChart, History, Trophy, TrendingUp } from "lucide-react";
 import { juegaDeLocal, marcadorPropio } from "@/lib/eventos/localia";
 import { requireAuthContext } from "@/lib/auth/session";
@@ -7,9 +8,11 @@ import { leerHijoActivo } from "@/lib/auth/cookie-hijo-activo";
 import { resolverHijoActivo } from "@/services/hijo-activo.service";
 import { obtenerHub, type HubDTO } from "@/services/hub-jugador.service";
 import { listarSaludPorAutorizar } from "@/services/salud-familia.service";
+import { registrarCartaVista } from "@/services/primeros-pasos.service";
 import { obtenerMiEsperaDeVinculo } from "@/services/vinculo.service";
 import { AvisoAutorizarSalud } from "@/components/jugador/AvisoAutorizarSalud";
 import { DomainError } from "@/lib/errors";
+import { AbrirHijo } from "@/components/jugador/AbrirHijo";
 import { HubHero } from "@/components/jugador/HubHero";
 import { ObjetivosList } from "@/components/jugador/ObjetivosList";
 import { OnboardingBienvenida } from "@/components/jugador/OnboardingBienvenida";
@@ -20,6 +23,7 @@ import { UpcomingList } from "@/components/calendar/UpcomingList";
 import { FechaLocal } from "@/components/ui/FechaLocal";
 import { NoticiasList } from "@/components/jugador/NoticiasList";
 import { Card } from "@/components/ui/Card";
+import { primerValor, type Parametro } from "@/lib/parametros-url";
 import { plural } from "@/lib/plural";
 
 /** Aviso de un segundo vínculo sin confirmar: solo el código que escribió la cuenta. */
@@ -33,29 +37,42 @@ function AvisoVinculoEnEspera({ codigos }: { codigos: string[] }) {
   );
 }
 
-async function cargarHub() {
+async function cargarHub(pedido?: string) {
   const ctx = await requireAuthContext();
-  const [espera, panel] = await Promise.all([obtenerMiEsperaDeVinculo(ctx), cargarPanel(ctx)]);
+  const [espera, panel] = await Promise.all([
+    obtenerMiEsperaDeVinculo(ctx),
+    cargarPanel(ctx, pedido),
+  ]);
+  // Después de responder: medir no puede demorar ni romper la carta.
+  if (panel.hub?.estrenaEscuela) after(() => registrarCartaVista(ctx));
   return { espera, ...panel };
 }
 
-async function cargarPanel(ctx: AuthContext) {
+/** `pedido`: el hijo del que habla el aviso que abrió la familia (`?hijo=`). */
+async function cargarPanel(ctx: AuthContext, pedido?: string) {
   try {
     // El hijo se valida contra los de la cuenta: un valor viejo o ajeno cae al primero.
     const activo = await resolverHijoActivo(ctx, await leerHijoActivo());
+    const otro = activo?.hijos.find((h) => h.id === pedido && h.id !== activo.activoId);
+    if (otro) return { hub: null, porAutorizar: [], otro };
     const [hub, porAutorizar] = await Promise.all([
       obtenerHub(ctx, activo?.activoId),
       listarSaludPorAutorizar(ctx),
     ]);
-    return { hub, porAutorizar };
+    return { hub, porAutorizar, otro: null };
   } catch (e) {
-    if (e instanceof DomainError) return { hub: null, porAutorizar: [] };
+    if (e instanceof DomainError) return { hub: null, porAutorizar: [], otro: null };
     throw e;
   }
 }
 
-export default async function JugadorHubPage() {
-  const { espera, hub, porAutorizar } = await cargarHub();
+export default async function JugadorHubPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ hijo?: Parametro }>;
+}) {
+  const { espera, hub, porAutorizar, otro } = await cargarHub(primerValor((await searchParams).hijo));
+  if (otro) return <AbrirHijo jugadorId={otro.id} nombre={otro.nombre} />;
   const avisoEspera = espera && <AvisoVinculoEnEspera codigos={espera.codigos} />;
   if (!hub) {
     return (

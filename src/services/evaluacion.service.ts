@@ -3,6 +3,8 @@ import { requireRole, requireEscuela, assertTenant } from "@/lib/auth/guards";
 import { NotFoundError, ValidationError } from "@/lib/errors";
 import { categoriasDelDt } from "@/services/dt-scope";
 import { registrarAuditoria } from "@/services/audit.service";
+import { notificar } from "@/services/notificacion.service";
+import { cuentasDelJugador } from "@/lib/vinculo";
 import { obtenerJugador } from "@/repositories/jugador.repository";
 import { obtenerEntrenador } from "@/repositories/entrenador.repository";
 import { obtenerEscuela } from "@/repositories/escuela.repository";
@@ -46,10 +48,33 @@ export async function crearEvaluacion(
     throw new ValidationError("Solo se evalúan jugadores activos.");
   }
 
-  return evaluarJugadorCore(escuelaId, entrenadorId, jugador, input);
+  const resultado = await evaluarJugadorCore(escuelaId, entrenadorId, jugador, input);
+  await avisarCartaLista(jugador);
+  return resultado;
 }
 
 type JugadorEval = NonNullable<Awaited<ReturnType<typeof obtenerJugador>>>;
+
+/**
+ * Avisa a la familia que hay carta nueva. `jugador` es el leído ANTES de evaluar: sin
+ * stats, esta fue su primera evaluación. Solo llega a cuentas confirmadas y no lleva
+ * puntajes. La evaluación ya quedó guardada: si el aviso falla, no se la da por
+ * fallida (el entrenador la repetiría y quedaría duplicada).
+ */
+export async function avisarCartaLista(jugador: JugadorEval): Promise<void> {
+  try {
+    await notificar(cuentasDelJugador(jugador), {
+      tipo: "CARTA_LISTA",
+      titulo: jugador.stats.length === 0
+        ? `La carta de ${jugador.nombre} ya está lista`
+        : `La carta de ${jugador.nombre} se actualizó`,
+      cuerpo: "Su entrenador guardó una evaluación nueva. Entra a verla.",
+      url: `/jugador?hijo=${jugador.id}`,
+    });
+  } catch (e) {
+    console.error("No se pudo avisar de la carta nueva:", e);
+  }
+}
 
 /**
  * Núcleo de la evaluación (sin auth): calcula stats y crea Evaluacion +

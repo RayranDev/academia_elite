@@ -9,7 +9,7 @@ import {
 } from "@/lib/auth/guards";
 import { parseXlsx, plantillaXlsx, sinVaciosAlFinal } from "@/lib/xlsx";
 import { categoriasDelDt } from "@/services/dt-scope";
-import { evaluarJugadorCore } from "@/services/evaluacion.service";
+import { avisarCartaLista, evaluarJugadorCore } from "@/services/evaluacion.service";
 import { registrarAuditoria } from "@/services/audit.service";
 import { evaluacionSchema } from "@/lib/validators/evaluacion";
 import { jugadorSchema } from "@/lib/validators/jugador";
@@ -325,6 +325,7 @@ export async function importarEvaluaciones(
       }
       await evaluarJugadorCore(id, entrenadorId, jugadorFull, { jugadorId, ...m.data });
       evaluados += 1;
+      await avisarCartaLista(jugadorFull);
     } catch (e) {
       const msg = e instanceof DomainError ? e.message : "Error al evaluar la fila.";
       errores.push({ fila: numeroFila, mensaje: msg });

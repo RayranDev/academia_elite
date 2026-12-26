@@ -92,6 +92,8 @@ export interface HubDTO {
   card: PlayerCardData | null;
   /** true si la carta es la BRONCE inicial (todavía sin ninguna evaluación). */
   sinEvaluacion: boolean;
+  /** Es la primera carta evaluada que ve una familia de esta escuela. */
+  estrenaEscuela: boolean;
   bonusUltima: number;
   hijos: HijoRef[];
   evolucion: EvolucionPunto[];
@@ -279,6 +281,7 @@ export async function obtenerHub(
     estado: full.estado,
     card,
     sinEvaluacion,
+    estrenaEscuela: !sinEvaluacion && !!escuela && !escuela.primeraCartaVistaEn,
     bonusUltima: stats?.bonusAplicado ?? 0,
     hijos: hijos.map((h) => ({
       id: h.id,
