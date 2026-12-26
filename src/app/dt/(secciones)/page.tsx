@@ -5,6 +5,7 @@ import { obtenerEventosDeHoyDt, obtenerProximoEventoDt } from "@/services/evento
 import {
   listarPlantillaDt,
   listarSolicitudesDt,
+  type PlantillaItemDTO,
 } from "@/services/jugador.service";
 import { Card } from "@/components/ui/Card";
 import { buttonVariants } from "@/components/ui/Button";
@@ -14,6 +15,28 @@ import { EventoHoyCard } from "@/components/dt/EventoHoyCard";
 import { ProximoEventoCard } from "@/components/dt/ProximoEventoCard";
 import { eventoDestacadoId } from "@/lib/eventos/hoy";
 import { ZONA_ESCUELA } from "@/lib/fecha-calendario";
+
+/** Una plantilla recién cargada no puede tapar el resto del inicio. */
+const FILAS_SIN_EVALUAR = 5;
+
+function FilaEvaluar({ jugador }: { jugador: PlantillaItemDTO }) {
+  return (
+    <div className="flex items-center justify-between gap-3 px-4 py-3">
+      <div className="min-w-0">
+        <p className="truncate text-sm font-semibold">
+          {jugador.nombre} {jugador.apellido}
+        </p>
+        <p className="text-xs text-muted">{jugador.categoriaNombre}</p>
+      </div>
+      <Link
+        href={`/dt/jugadores/${jugador.id}/evaluar`}
+        className={buttonVariants({ size: "sm", className: "shrink-0" })}
+      >
+        Evaluar →
+      </Link>
+    </div>
+  );
+}
 
 /** "miércoles 30 de septiembre" en el día de la ESCUELA (no el del servidor). */
 function diaLegible(): string {
@@ -42,6 +65,8 @@ export default async function DtHoyPage() {
   ]);
 
   const vencidas = plantilla.filter((p) => p.vencida);
+  // Sin evaluar nunca no es estar atrasado: es una carta que todavía no nació.
+  const sinEvaluar = plantilla.filter((p) => !p.card);
   const destacadoId = eventoDestacadoId(eventos);
   // Sin nada pendiente hoy (día libre, o todo cerrado o cancelado): se muestra
   // lo que viene, para que el home nunca sea una pantalla muerta.
@@ -87,6 +112,35 @@ export default async function DtHoyPage() {
         </section>
       )}
 
+      {sinEvaluar.length > 0 && (
+        <section className="space-y-3" aria-labelledby="titulo-sin-evaluar">
+          <div className="flex items-center justify-between">
+            <h2 id="titulo-sin-evaluar" className="text-lg font-bold">
+              Primera evaluación
+            </h2>
+            <Badge tono="pitch">{sinEvaluar.length}</Badge>
+          </div>
+          <p className="text-sm text-muted">
+            {sinEvaluar.length === 1
+              ? "Este jugador todavía no tiene carta: nace con su primera evaluación."
+              : "Estos jugadores todavía no tienen carta: nace con su primera evaluación."}
+          </p>
+          <Card className="divide-y divide-subtle p-0">
+            {sinEvaluar.slice(0, FILAS_SIN_EVALUAR).map((j) => (
+              <FilaEvaluar key={j.id} jugador={j} />
+            ))}
+            {sinEvaluar.length > FILAS_SIN_EVALUAR && (
+              <Link
+                href="/dt/plantilla?filtro=SIN_EVALUAR"
+                className="block px-4 py-3 text-sm font-semibold text-brand hover:underline"
+              >
+                Ver los {sinEvaluar.length} sin evaluar →
+              </Link>
+            )}
+          </Card>
+        </section>
+      )}
+
       <section className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-bold">Evaluaciones vencidas</h2>
@@ -95,28 +149,12 @@ export default async function DtHoyPage() {
         {vencidas.length === 0 ? (
           <Card className="flex items-center gap-2 text-muted">
             <CheckCircle2 className="h-5 w-5 shrink-0 text-pitch" aria-hidden />
-            <p>Ninguna evaluación vencida. Todo al día.</p>
+            <p>Ninguna evaluación vencida.{sinEvaluar.length === 0 && " Todo al día."}</p>
           </Card>
         ) : (
           <Card className="divide-y divide-subtle p-0">
             {vencidas.map((j) => (
-              <div
-                key={j.id}
-                className="flex items-center justify-between gap-3 px-4 py-3"
-              >
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold">
-                    {j.nombre} {j.apellido}
-                  </p>
-                  <p className="text-xs text-muted">{j.categoriaNombre}</p>
-                </div>
-                <Link
-                  href={`/dt/jugadores/${j.id}/evaluar`}
-                  className={buttonVariants({ size: "sm", className: "shrink-0" })}
-                >
-                  Evaluar →
-                </Link>
-              </div>
+              <FilaEvaluar key={j.id} jugador={j} />
             ))}
           </Card>
         )}

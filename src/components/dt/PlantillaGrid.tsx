@@ -9,23 +9,29 @@ import { Badge } from "@/components/ui/Badge";
 import { cn } from "@/lib/cn";
 import type { PlantillaItemDTO } from "@/services/jugador.service";
 
-type Filtro = string; // categoriaId | "TODAS" | "VENCIDAS"
+type Filtro = string; // categoriaId | "TODAS" | "SIN_EVALUAR" | "VENCIDAS"
+
+/** Filtros que llevan directo a evaluar. */
+const PARA_EVALUAR = new Set<Filtro>(["SIN_EVALUAR", "VENCIDAS"]);
 
 export function PlantillaGrid({
   jugadores,
   categorias,
+  filtroInicial = "TODAS",
 }: {
   jugadores: PlantillaItemDTO[];
   categorias: { id: string; nombre: string }[];
+  filtroInicial?: "TODAS" | "SIN_EVALUAR";
 }) {
-  const [filtro, setFiltro] = useState<Filtro>("TODAS");
+  const [filtro, setFiltro] = useState<Filtro>(filtroInicial);
   const [q, setQ] = useState("");
 
   const visibles = useMemo(() => {
     const texto = q.trim().toLowerCase();
     return jugadores.filter((j) => {
       if (filtro === "VENCIDAS" && !j.vencida) return false;
-      if (filtro !== "TODAS" && filtro !== "VENCIDAS" && j.categoriaId !== filtro) {
+      if (filtro === "SIN_EVALUAR" && j.card) return false;
+      if (filtro !== "TODAS" && !PARA_EVALUAR.has(filtro) && j.categoriaId !== filtro) {
         return false;
       }
       if (texto && !`${j.nombre} ${j.apellido}`.toLowerCase().includes(texto)) {
@@ -38,6 +44,7 @@ export function PlantillaGrid({
   const chips: { id: Filtro; label: string }[] = [
     { id: "TODAS", label: "Todas" },
     ...categorias.map((c) => ({ id: c.id, label: c.nombre })),
+    { id: "SIN_EVALUAR", label: "Sin evaluar" },
     { id: "VENCIDAS", label: "Vencidas" },
   ];
 
@@ -85,11 +92,11 @@ export function PlantillaGrid({
           {visibles.map((j) => (
             <Link
               key={j.id}
-              // Filtrando por vencidas, la carta entera lleva a evaluar: es la
+              // Filtrando por vencidas o sin evaluar, la carta entera lleva a evaluar: es la
               // acción obvia desde esa vista (PLAN-UX-DT PR-2 · B7). No se anida
               // un botón porque la carta ya es un enlace.
               href={
-                filtro === "VENCIDAS"
+                PARA_EVALUAR.has(filtro)
                   ? `/dt/jugadores/${j.id}/evaluar`
                   : `/dt/jugadores/${j.id}`
               }
@@ -109,7 +116,7 @@ export function PlantillaGrid({
                 <p className="text-xs font-semibold group-hover:text-brand">
                   {j.nombre} {j.apellido}
                 </p>
-                {filtro === "VENCIDAS" ? (
+                {PARA_EVALUAR.has(filtro) ? (
                   <span className="inline-flex min-h-6 items-center rounded-full bg-brand/15 px-2 text-xs font-bold text-brand">
                     Evaluar →
                   </span>

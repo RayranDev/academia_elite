@@ -6,12 +6,18 @@ import {
 import { AltaJugadorDialog } from "@/components/jugadores/AltaJugadorDialog";
 import { ImportarEvaluacionesDialog } from "@/components/dt/ImportarEvaluacionesDialog";
 import { PlantillaGrid } from "@/components/dt/PlantillaGrid";
+import { primerValor, type Parametro } from "@/lib/parametros-url";
 
 /**
  * Plantilla del DT. Vivía en `/dt`, pero ese lugar pasó a ser el home "Hoy":
  * al abrir la app el DT necesita su evento del día, no la grilla (PR-2 · B1).
  */
-export default async function DtPlantillaPage() {
+export default async function DtPlantillaPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ filtro?: Parametro }>;
+}) {
+  const sinEvaluar = primerValor((await searchParams).filtro) === "SIN_EVALUAR";
   const ctx = await requireAuthContext();
   const [plantilla, categorias] = await Promise.all([
     listarPlantillaDt(ctx),
@@ -34,7 +40,11 @@ export default async function DtPlantillaPage() {
         </div>
       </div>
 
-      <PlantillaGrid jugadores={plantilla} categorias={categorias} />
+      <PlantillaGrid
+        jugadores={plantilla}
+        categorias={categorias}
+        filtroInicial={sinEvaluar ? "SIN_EVALUAR" : "TODAS"}
+      />
     </div>
   );
 }

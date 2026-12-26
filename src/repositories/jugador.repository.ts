@@ -59,9 +59,17 @@ export function listarPlantilla(escuelaId: string, categoriaIds: string[]) {
 }
 
 /** Solicitudes pendientes de aprobación en las categorías del DT. */
-export async function listarSolicitudes(escuelaId: string, categoriaIds: string[]) {
+export function listarSolicitudes(escuelaId: string, categoriaIds: string[]) {
+  return leerSolicitudes(escuelaId, categoriaIds.join(","));
+}
+
+/**
+ * `cache()`: el menú cuenta las pendientes y «Hoy» las lista; una lectura por render.
+ * Las categorías van en un solo texto porque `cache()` compara los arreglos por referencia.
+ */
+const leerSolicitudes = cache(async (escuelaId: string, categoriaIds: string) => {
   const filas = await db.jugador.findMany({
-    where: { escuelaId, categoriaId: { in: categoriaIds }, estado: "PENDIENTE" },
+    where: { escuelaId, categoriaId: { in: categoriaIds.split(",") }, estado: "PENDIENTE" },
     include: {
       categoria: { select: { id: true, nombre: true } },
       padre: { select: { nombre: true, email: true } },
@@ -69,7 +77,7 @@ export async function listarSolicitudes(escuelaId: string, categoriaIds: string[
     orderBy: { createdAt: "asc" },
   });
   return filas.map(sinFamiliaPorConfirmar);
-}
+});
 
 /** `cache()`: la ficha del DT lo pide desde varios servicios; una lectura por render. */
 export const obtenerJugador = cache((escuelaId: string, id: string) =>

@@ -1,4 +1,3 @@
-import { cache } from "react";
 import type { AuthContext } from "@/lib/auth/context";
 import { NotFoundError, ValidationError } from "@/lib/errors";
 import { esJugadorDelDt } from "@/lib/auth/guards";
@@ -54,6 +53,7 @@ export interface PlantillaItemDTO {
   categoriaNombre: string;
   card: PlayerCardData | null; // null si aún no tiene evaluación
   ultimaEvaluacion: string | null;
+  /** Solo si ya fue evaluado: sin evaluación no está vencido, está por estrenar. */
   vencida: boolean;
   tieneFoto: boolean;
   consentimiento: boolean;
@@ -123,7 +123,7 @@ export async function listarPlantillaDt(
     // si no, una evaluación cargada tarde se muestra "al día" acá y "vencida"
     // en el Excel de la escuela, describiendo al mismo jugador.
     const vencida =
-      !stats || evaluacionVencida(stats.evaluacion.fecha, frecuencia, ahora);
+      !!stats && evaluacionVencida(stats.evaluacion.fecha, frecuencia, ahora);
     return {
       id: j.id,
       nombre: j.nombre,
@@ -141,10 +141,7 @@ export async function listarPlantillaDt(
   });
 }
 
-/** `cache()`: el menú cuenta las pendientes y «Hoy» las lista; una lectura por render. */
-export const listarSolicitudesDt = cache(async (
-  ctx: AuthContext,
-): Promise<SolicitudDTO[]> => {
+export async function listarSolicitudesDt(ctx: AuthContext): Promise<SolicitudDTO[]> {
   const { escuelaId, categoriaIds } = await categoriasDelDt(ctx);
   const rows = await listarSolicitudes(escuelaId, categoriaIds);
   return rows.map((j) => ({
@@ -156,7 +153,7 @@ export const listarSolicitudesDt = cache(async (
     padreEmail: j.padre?.email ?? null,
     fechaNacimiento: j.fechaNacimiento.toISOString(),
   }));
-});
+}
 
 /**
  * Aprueba o rechaza una solicitud de alta. El DT solo puede resolver solicitudes
