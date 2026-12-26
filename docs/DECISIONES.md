@@ -1011,3 +1011,13 @@ cada adaptación, regla 0.8.)
     columna nueva: quien necesita más tiempo abre otra, con su motivo y su registro. Una sesión vencida
     conserva `finalizadaEn` en null: ponerle fecha al abrir la siguiente diría que el acceso duró más de
     lo que duró. Escribir pasa solo por «Habilitar escritura», que pide motivo y se audita aparte.
+
+## Primeros pasos de la escuela (2026-12-25)
+
+140. **La primera carta vista se guarda por escuela, no por familia ni por jugador.** Alcanza para
+    saber si la escuela llegó y no agrega un registro de actividad de menores ni de sus acudientes.
+141. **Los pasos se deducen de los datos**, no de casillas que alguien marca: la guía no puede decir
+    que algo está hecho si no lo está. Con la carta vista se dan por hechos los pasos que supone.
+142. **El súper admin ve conteos, no qué escuela está trabada.** Para mirar una escuela sigue haciendo
+    falta la sesión de soporte.
+143. **Nunca evaluado no es vencido.** «Vencida» es una carta más vieja que la frecuencia de la escuela.

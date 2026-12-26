@@ -16,14 +16,14 @@
 > Si un paquete queda parcialmente hecho, se recorta a lo que falta — no se
 > deja una tarea marcada "lista" a medio hacer.
 >
-> Última actualización: 2026-12-24 (se sacaron los puntos ya resueltos). Lo que
+> Última actualización: 2026-12-25 (se sacaron los puntos ya resueltos). Lo que
 > depende de una persona (paneles externos, datos legales, decisiones) está marcado
 > con 👤.
 
 ## ▶️ Orden de trabajo (acordado el 2026-12-24)
 
-**No se suman funciones nuevas hasta cerrar las tres tandas.** Cada punto terminado se
-borra de este archivo y se resume en TRAZABILIDAD.
+**Las tres tandas están cerradas.** Cada punto terminado se borra de este archivo y se
+resume en TRAZABILIDAD.
 
 1. ~~Seguridad~~: hecho lo acordado (TRAZABILIDAD #89). En la auditoría de más abajo quedan el
    segundo factor del súper admin, la auditoría de ingresos y la enumeración de cuentas.
@@ -31,7 +31,7 @@ borra de este archivo y se resume en TRAZABILIDAD.
 3. ~~Velocidad~~: hecho lo acordado (TRAZABILIDAD #91). Lo que sigue está en la auditoría de
    rendimiento, más abajo.
 
-Después: [Valor en siete días y carta como guía](#paquete--valor-en-siete-días-y-carta-como-guía-propuesto-2026-12-24).
+Lo siguiente es lo que queda de [Valor en siete días y carta como guía](#paquete--valor-en-siete-días-y-carta-como-guía-propuesto-2026-12-24).
 
 ---
 
@@ -71,13 +71,15 @@ Después: [Valor en siete días y carta como guía](#paquete--valor-en-siete-dí
 
 ## Paquete — Valor en siete días y carta como guía (propuesto 2026-12-24)
 
-Las piezas existen por separado. Falta unirlas:
+La guía de la escuela nueva, el aviso de carta lista a la familia y la medición ya están
+(TRAZABILIDAD #92). Queda:
 
-- [ ] **Recorrido de la escuela nueva:** en su inicio, el próximo paso con enlace (cargar un grupo,
-      pasar lista, primera evaluación, primera familia que ve la carta) y la guía que corresponde a
-      cada uno. Vincular una ficha no es lo mismo que registrar a un jugador.
-- [ ] **Medir el recorrido** en el panel del super admin: cuántas escuelas lo completan en siete días y
-      en qué paso se quedan. Hoy no se guarda cuándo una familia ve la carta por primera vez.
+- [ ] 👤 **Videos dentro de la guía:** los de «Primera semana» existen, pero solo en el equipo local.
+      Decidir dónde alojarlos; hoy cada paso trae una línea de ayuda.
+- [ ] **Quien dirige y además entrena necesita dos cuentas** con correos distintos. En una escuela chica
+      puede trabar la primera semana. Decidir si una cuenta puede tener los dos roles.
+- [ ] **Manuales por módulo:** «Hoy» del entrenador, resumen de la escuela, inicio de la familia y
+      resumen del súper admin cambiaron; actualizar textos y capturas.
 - [ ] 👤 **Acompañar a dos o tres escuelas** hasta el primer cierre de caja: soporte que piden y qué
       siguen haciendo en Excel.
 - [ ] **Informe que recomienda:** «Tu pase mejoró. Esta semana trabaja esto», unido a la meta y a la

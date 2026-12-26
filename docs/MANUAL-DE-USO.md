@@ -148,12 +148,15 @@ deja de servir; después se inicia sesión de nuevo.
 > (jugadores activos, OVR promedio, evaluaciones vencidas, asistencia) y abajo la
 > **administración** — cuotas al día, pendientes, vencidas, **monto vencido** y
 > familias bloqueadas. Los números con flecha son enlaces al listado filtrado.
+> En una escuela nueva, arriba aparece **"Pon en marcha tu escuela"**: qué paso
+> sigue y dónde se hace. Se marca sola y desaparece al completar los seis.
 
 ## 3. DT / Entrenador (`/dt`)
 
 1. **Hoy**: tu home. El o los eventos de hoy (con acceso directo a arrancar la
-   sesión), tus evaluaciones vencidas y tus solicitudes pendientes — todo
-   accionable de un toque.
+   sesión), los jugadores que esperan su primera evaluación, las evaluaciones
+   vencidas y tus solicitudes pendientes — todo accionable de un toque. Al
+   guardar una evaluación, la familia recibe un aviso con enlace a la carta.
 2. **Plantilla**: ves tus jugadores como mini-cartas; en rojo los que tienen la
    evaluación vencida. **"+ Nuevo jugador"** abre el alta por pasos; como DT
    cargas alergias, apto médico, contacto de emergencia y al acudiente (la

@@ -3159,6 +3159,22 @@ de demora por consulta para imitar la red:
 
 ---
 
+## 92. Primeros pasos de la escuela nueva (2026-12-25)
+
+- **Guía en el inicio de la escuela:** seis pasos (categoría, entrenador, jugadores, primera lista, primera
+  evaluación, primera familia que ve su carta). Muestra cuál sigue, cómo se hace y dónde; se marca sola con
+  los datos reales y desaparece al completarse. Sin jugadores no se muestran los tableros en cero.
+- **Inicio del entrenador:** quien nunca fue evaluado figuraba como «Evaluación vencida». Ahora va en
+  «Primera evaluación» (los primeros cinco y un enlace al resto), y la plantilla tiene el filtro «Sin evaluar».
+- **Aviso a la familia** cuando se guarda una evaluación, a mano o por Excel. Antes no recibía ninguno. Solo
+  llega a cuentas confirmadas, no lleva puntajes y abre la carta de ese hijo aunque se esté mirando a otro.
+  Si el aviso falla, la evaluación queda guardada igual.
+- **Medición en el panel del súper admin:** escuelas nuevas que completan los pasos en siete días, más tarde,
+  en curso o trabadas, y qué les falta. Solo conteos, sin nombres. Mide escuelas creadas desde esta fecha.
+- **Migración aditiva** `20261225120000_primera_carta_vista`: `Escuela.primeraCartaVistaEn`.
+
+---
+
 ## Observaciones abiertas (no bloquean, registradas para no perderlas)
 
 > Sin observaciones abiertas. La de `auth.ts` (mover el provider Credentials a
