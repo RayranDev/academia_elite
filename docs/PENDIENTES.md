@@ -348,8 +348,8 @@ Verificados contra el código; el detalle completo está en
     módulo (paquete de Calidad), no parchando este archivo.
   Descartados: QA-011 (no hay switches), DOC-009 (ya actualizado), DOC-010
   (ya conocido).
-- **Actualizar el manual «Resumen» del súper admin** (`manuales/fuentes/super-admin/resumen.md`): describe
-  las tarjetas anteriores al hito 93.
+- **Actualizar los manuales de los tres inicios** (`super-admin/resumen.md`, `escuela/resumen.md` y
+  `entrenador/hoy.md`, en `manuales/fuentes/`): describen las pantallas anteriores a los hitos 93 y 94.
 - **Recapturar las figuras 6 a 8 del manual de Entrenador** (Mediciones): muestran el indicador
   de desarrollo de Next.js (círculo "N"). Recapturar contra la app compilada.
 

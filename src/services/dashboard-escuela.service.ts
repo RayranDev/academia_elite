@@ -2,134 +2,66 @@ import type { AuthContext } from "@/lib/auth/context";
 import { requireRole, requireEscuela } from "@/lib/auth/guards";
 import { obtenerEscuela } from "@/repositories/escuela.repository";
 import {
+  asistenciaPorEvento,
   contarJugadoresPorEstado,
   listarPlantillaEscuela,
-  contarAsistenciaMes,
 } from "@/repositories/dashboard-escuela.repository";
-import { evaluacionVencida, porcentaje } from "@/lib/evaluacion";
+import { evaluacionVencida } from "@/lib/evaluacion";
+import { asistenciaSemanal, type AsistenciaSemanal } from "@/lib/panel-escuela";
+import { inicioDeActividad } from "@/lib/semanas";
+import { NIVELES, type Nivel } from "@/types";
 
-// Servicio del dashboard deportivo del ESCUELA_ADMIN (Capa 3).
+// Servicio del inicio de la escuela (Capa 3): el plantel. La cobranza la resume
+// `membresia.service.ts`.
 
-/** Jugador con evaluación pendiente (vencida o sin evaluar). */
-export interface PendienteDTO {
-  id: string;
-  nombre: string;
-  apellido: string;
-  categoriaNombre: string;
-  /** ISO string de la última evaluación, o null si nunca fue evaluado. */
-  ultimaEvaluacion: string | null;
-  /** true = tiene stats pero están vencidas; false = nunca fue evaluado. */
-  vencida: boolean;
-}
-
-/** DTO del resumen deportivo de la escuela. */
-export interface ResumenEscuelaDTO {
+export interface ResumenPlantelDTO {
   /** Código de escuela para compartir con las familias (registro/vinculación). */
   codigoRef: string | null;
-  jugadoresActivos: number;
-  totalJugadores: number;
+  inscritos: { activos: number; pendientes: number; total: number };
+  /** Activos que ya tienen carta, y su promedio (null si ninguno). */
+  conCarta: number;
+  ovrPromedio: number | null;
+  porNivel: Record<Nivel, number>;
+  sinCarta: number;
   evaluacionesVencidas: number;
-  sinEvaluacion: number;
-  ovrPromedio: number;
-  distribucionNivel: {
-    bronce: number;
-    plata: number;
-    oro: number;
-    heroe: number;
-  };
-  asistenciaMesPorcentaje: number;
-  pendientes: PendienteDTO[];
+  asistencia: AsistenciaSemanal;
 }
 
-/**
- * Resumen deportivo completo de la escuela para el ESCUELA_ADMIN.
- * Aplica guards RBAC y tenant antes de cualquier consulta.
- */
-export async function resumenEscuela(
-  ctx: AuthContext,
-): Promise<ResumenEscuelaDTO> {
+/** Cómo está el plantel de la escuela, para la dirección. */
+export async function obtenerResumenPlantel(ctx: AuthContext): Promise<ResumenPlantelDTO> {
   requireRole(ctx, ["ESCUELA_ADMIN"]);
   const escuelaId = requireEscuela(ctx);
 
-  // Consultas paralelas: conteos, plantilla activa, escuela y asistencia.
-  const [conteos, jugadores, escuela, asistencia] =
-    await Promise.all([
-      contarJugadoresPorEstado(escuelaId),
-      listarPlantillaEscuela(escuelaId),
-      obtenerEscuela(escuelaId),
-      contarAsistenciaMes(escuelaId),
-    ]);
+  const [conteos, jugadores, escuela, eventos] = await Promise.all([
+    contarJugadoresPorEstado(escuelaId),
+    listarPlantillaEscuela(escuelaId),
+    obtenerEscuela(escuelaId),
+    asistenciaPorEvento(escuelaId, inicioDeActividad()),
+  ]);
 
   const frecuencia = escuela?.frecuenciaEvaluacionDias ?? 30;
   const ahora = Date.now();
-
-  // Métricas agregadas sobre la plantilla activa.
-  let sumaOvr = 0;
-  let conteoConStats = 0;
-  const distribucionNivel = { bronce: 0, plata: 0, oro: 0, heroe: 0 };
-  let evaluacionesVencidas = 0;
-  let sinEvaluacion = 0;
-  const pendientes: PendienteDTO[] = [];
-
-  for (const j of jugadores) {
-    const stats = j.stats[0] ?? null;
-
-    if (!stats) {
-      // Nunca fue evaluado.
-      sinEvaluacion++;
-      pendientes.push({
-        id: j.id,
-        nombre: j.nombre,
-        apellido: j.apellido,
-        categoriaNombre: j.categoria.nombre,
-        ultimaEvaluacion: null,
-        vencida: false,
-      });
-    } else {
-      // Tiene stats: acumular OVR y distribución por nivel.
-      sumaOvr += stats.ovr;
-      conteoConStats++;
-
-      const nivelNorm = stats.nivel.toLowerCase() as
-        | "bronce"
-        | "plata"
-        | "oro"
-        | "heroe";
-      if (nivelNorm in distribucionNivel) {
-        distribucionNivel[nivelNorm]++;
-      }
-
-      // Verificar vencimiento (helper compartido con listarPlantillaDt).
-      const vencida = evaluacionVencida(stats.evaluacion.fecha, frecuencia, ahora);
-      if (vencida) {
-        evaluacionesVencidas++;
-        pendientes.push({
-          id: j.id,
-          nombre: j.nombre,
-          apellido: j.apellido,
-          categoriaNombre: j.categoria.nombre,
-          ultimaEvaluacion: stats.evaluacion.fecha.toISOString(),
-          vencida: true,
-        });
-      }
-    }
-  }
-
-  const ovrPromedio =
-    conteoConStats > 0 ? Math.round(sumaOvr / conteoConStats) : 0;
-
-  const totalJugadores =
-    conteos.activos + conteos.pendientes + conteos.inactivos;
+  const cartas = jugadores.flatMap((j) => j.stats.slice(0, 1));
+  const porNivel = Object.fromEntries(NIVELES.map((n) => [n, 0])) as Record<Nivel, number>;
+  for (const c of cartas) porNivel[c.nivel as Nivel]++;
 
   return {
     codigoRef: escuela?.codigoRef ?? null,
-    jugadoresActivos: conteos.activos,
-    totalJugadores,
-    evaluacionesVencidas,
-    sinEvaluacion,
-    ovrPromedio,
-    distribucionNivel,
-    asistenciaMesPorcentaje: porcentaje(asistencia.presentes, asistencia.total),
-    pendientes,
+    inscritos: {
+      activos: conteos.activos,
+      pendientes: conteos.pendientes,
+      total: conteos.activos + conteos.pendientes + conteos.inactivos,
+    },
+    conCarta: cartas.length,
+    ovrPromedio:
+      cartas.length === 0
+        ? null
+        : Math.round(cartas.reduce((suma, c) => suma + c.ovr, 0) / cartas.length),
+    porNivel,
+    sinCarta: jugadores.length - cartas.length,
+    evaluacionesVencidas: cartas.filter((c) =>
+      evaluacionVencida(c.evaluacion.fecha, frecuencia, ahora),
+    ).length,
+    asistencia: asistenciaSemanal(eventos),
   };
 }

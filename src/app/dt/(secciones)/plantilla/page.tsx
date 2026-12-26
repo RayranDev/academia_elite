@@ -6,7 +6,7 @@ import {
 import { AltaJugadorDialog } from "@/components/jugadores/AltaJugadorDialog";
 import { ImportarEvaluacionesDialog } from "@/components/dt/ImportarEvaluacionesDialog";
 import { PlantillaGrid } from "@/components/dt/PlantillaGrid";
-import { primerValor, type Parametro } from "@/lib/parametros-url";
+import { opcionValida, type Parametro } from "@/lib/parametros-url";
 
 /**
  * Plantilla del DT. Vivía en `/dt`, pero ese lugar pasó a ser el home "Hoy":
@@ -17,7 +17,7 @@ export default async function DtPlantillaPage({
 }: {
   searchParams: Promise<{ filtro?: Parametro }>;
 }) {
-  const sinEvaluar = primerValor((await searchParams).filtro) === "SIN_EVALUAR";
+  const filtro = opcionValida((await searchParams).filtro, ["SIN_EVALUAR", "VENCIDAS"]);
   const ctx = await requireAuthContext();
   const [plantilla, categorias] = await Promise.all([
     listarPlantillaDt(ctx),
@@ -43,7 +43,7 @@ export default async function DtPlantillaPage({
       <PlantillaGrid
         jugadores={plantilla}
         categorias={categorias}
-        filtroInicial={sinEvaluar ? "SIN_EVALUAR" : "TODAS"}
+        filtroInicial={filtro}
       />
     </div>
   );

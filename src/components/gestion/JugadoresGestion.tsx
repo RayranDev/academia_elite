@@ -3,11 +3,13 @@
 import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Search, Users } from "lucide-react";
+import { Search, Users, X } from "lucide-react";
 import { ETIQUETA_GENERO, ETIQUETA_PIE_HABIL } from "@/types";
 import { Badge } from "@/components/ui/Badge";
+import { FechaLocal } from "@/components/ui/FechaLocal";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { MensajeAccion } from "@/components/ui/MensajeAccion";
 import { JugadorEditarModal } from "@/components/gestion/JugadorEditarModal";
 import { JugadorEstadoModal } from "@/components/gestion/JugadorEstadoModal";
 import { JugadorBloqueoModal } from "@/components/gestion/JugadorBloqueoModal";
@@ -54,6 +56,11 @@ export function JugadoresGestion({
   const [estado, setEstado] = useState(searchParams.get("estado") ?? "");
   const [modal, setModal] = useState<{ accion: Accion; jugador: JugadorGestionDTO } | null>(null);
   const [pending, startTransition] = useTransition();
+  const [restauracion, setRestauracion] = useState<{
+    jugadorId: string;
+    exito?: string;
+    error?: string;
+  } | null>(null);
 
   // Sincronizar estados locales si la URL cambia (por ejemplo al borrar filtros)
   useEffect(() => {
@@ -102,15 +109,22 @@ export function JugadoresGestion({
 
   function cerrarModal(cambio: boolean) {
     setModal(null);
+    setRestauracion(null);
     if (cambio) router.refresh();
   }
 
-  function restaurar(jugadorId: string) {
+  function restaurar({ id: jugadorId, nombre, apellido }: JugadorGestionDTO) {
     const fd = new FormData();
     fd.set("jugadorId", jugadorId);
+    setRestauracion({ jugadorId });
     startTransition(async () => {
       const result = await restaurarJugadorAction(undefined, fd);
-      if (result.ok) router.refresh();
+      if (!result.ok) {
+        setRestauracion({ jugadorId, error: result.error });
+        return;
+      }
+      setRestauracion({ jugadorId, exito: `${nombre} ${apellido} volvió a la lista como inactivo.` });
+      router.refresh();
     });
   }
 
@@ -152,7 +166,28 @@ export function JugadoresGestion({
           <option value="INACTIVO">Inactivo</option>
           {esSuperAdmin && <option value="ELIMINADO">Eliminado</option>}
         </select>
+        <select
+          value={searchParams.get("evaluacion") ?? ""}
+          onChange={(e) => cambiarFiltro("evaluacion", e.target.value)}
+          className={input}
+          aria-label="Filtrar por evaluación"
+        >
+          <option value="">Todas las evaluaciones</option>
+          <option value="SIN_EVALUAR">Sin evaluar</option>
+          <option value="VENCIDA">Evaluación vencida</option>
+        </select>
+        {/* Se llega desde el inicio: sin decirlo, la lista parecería incompleta. */}
+        {searchParams.get("bloqueado") === "1" && (
+          <Button variant="secondary" size="sm" onClick={() => cambiarFiltro("bloqueado", "")}>
+            Solo con acceso bloqueado
+            <X className="ml-1 h-4 w-4" aria-hidden />
+            <span className="sr-only">: quitar filtro</span>
+          </Button>
+        )}
       </div>
+
+      {/* Arriba y no en la fila: con el filtro «Eliminado», la fila restaurada desaparece. */}
+      {esSuperAdmin && <MensajeAccion exito={restauracion?.exito} reservarAltura={false} />}
 
       {filtrados.length === 0 ? (
         <EmptyState icon={Users} titulo="Sin jugadores" texto="Ningún jugador coincide con la búsqueda o filtros." />
@@ -173,6 +208,14 @@ export function JugadoresGestion({
                         §86). Sin declarar no se muestra nada. */}
                     {j.genero && ` · ${ETIQUETA_GENERO[j.genero]}`}
                     {j.pieHabil && ` · Pie hábil: ${ETIQUETA_PIE_HABIL[j.pieHabil]}`}
+                    {j.ultimaEvaluacion && (
+                      <>
+                        {" · Última evaluación: "}
+                        {/* Instante, no día de almanaque: con FechaCalendario, una evaluación
+                            de las 8 p. m. en Colombia se vería con la fecha del día siguiente. */}
+                        <FechaLocal iso={j.ultimaEvaluacion} formato="d MMM yyyy" />
+                      </>
+                    )}
                     {j.codigoRef && (
                       <>
                         {" · "}
@@ -217,8 +260,8 @@ export function JugadoresGestion({
                   )}
                   {j.estado === "ELIMINADO" ? (
                     esSuperAdmin && (
-                      <Button variant="ghost" size="sm" onClick={() => restaurar(j.id)} disabled={pending}>
-                        Restaurar
+                      <Button variant="ghost" size="sm" onClick={() => restaurar(j)} disabled={pending}>
+                        {pending && restauracion?.jugadorId === j.id ? "Restaurando…" : "Restaurar"}
                       </Button>
                     )
                   ) : (
@@ -270,6 +313,13 @@ export function JugadoresGestion({
                     </>
                   )}
                 </div>
+                {esSuperAdmin && (
+                  <MensajeAccion
+                    className="basis-full empty:hidden"
+                    reservarAltura={false}
+                    error={restauracion?.jugadorId === j.id ? restauracion.error : null}
+                  />
+                )}
               </li>
             ))}
           </ul>

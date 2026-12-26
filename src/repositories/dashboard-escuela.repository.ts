@@ -37,33 +37,31 @@ export function listarPlantillaEscuela(escuelaId: string) {
 }
 
 /**
- * Asistencias del último mes en la escuela: presentes sobre el total.
- * Filtra por evento.inicio en los últimos 30 días para no depender
- * de createdAt (el modelo Asistencia no tiene createdAt).
- *
- * Devuelve los CONTEOS crudos, no el porcentaje: derivarlo es lógica y esta
- * capa solo lee (ver encabezado del archivo). Lo calcula el servicio.
+ * Marcas de asistencia desde una fecha, sumadas por evento: cuándo fue y cuántos
+ * vinieron. El porcentaje lo calcula el servicio.
  */
-export async function contarAsistenciaMes(
+export async function asistenciaPorEvento(
   escuelaId: string,
-): Promise<{ presentes: number; total: number }> {
-  const hace30Dias = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-
-  const [total, presentes] = await Promise.all([
-    db.asistencia.count({
-      where: {
-        escuelaId,
-        evento: { inicio: { gte: hace30Dias } },
-      },
+  desde: Date,
+): Promise<{ inicio: Date; presentes: number; total: number }[]> {
+  const [marcas, eventos] = await Promise.all([
+    db.asistencia.groupBy({
+      by: ["eventoId", "presente"],
+      where: { escuelaId, evento: { inicio: { gte: desde } } },
+      _count: { _all: true },
     }),
-    db.asistencia.count({
-      where: {
-        escuelaId,
-        presente: true,
-        evento: { inicio: { gte: hace30Dias } },
-      },
+    db.evento.findMany({
+      where: { escuelaId, inicio: { gte: desde }, asistencias: { some: {} } },
+      select: { id: true, inicio: true },
     }),
   ]);
-
-  return { presentes, total };
+  return eventos.map((e) => {
+    const suyas = marcas.filter((m) => m.eventoId === e.id);
+    const sumar = (filas: typeof marcas) => filas.reduce((n, m) => n + m._count._all, 0);
+    return {
+      inicio: e.inicio,
+      presentes: sumar(suyas.filter((m) => m.presente)),
+      total: sumar(suyas),
+    };
+  });
 }

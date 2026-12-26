@@ -17,7 +17,7 @@ import {
   editarConvocatoria,
   obtenerEvento,
   listarEventosCategorias,
-  proximoEventoCategorias,
+  proximosEventosCategorias,
   actualizarConfirmacion,
   obtenerConvocatoria,
   registrarAsistencias,
@@ -293,7 +293,7 @@ export async function obtenerEventosDeHoyDt(ctx: AuthContext): Promise<EventoHoy
   });
 }
 
-/** Próximo evento (desde mañana) para el estado vacío del home "Hoy". */
+/** Un evento de los próximos días, para la agenda del home "Hoy". */
 export interface ProximoEventoDtDTO {
   id: string;
   tipo: TipoEvento;
@@ -302,23 +302,24 @@ export interface ProximoEventoDtDTO {
   categoriaNombre: string;
   rival: string | null;
   esLocal: boolean | null;
+  convocados: number;
 }
 
-/**
- * Primer evento no cancelado a partir de mañana (día de la escuela), o null. Se
- * usa cuando hoy no hay nada por hacer: en vez de una pantalla muerta, el DT ve
- * qué viene y puede saltar directo a ello.
- */
-export async function obtenerProximoEventoDt(
-  ctx: AuthContext,
-): Promise<ProximoEventoDtDTO | null> {
+const EVENTOS_EN_AGENDA = 4;
+
+/** Los próximos eventos no cancelados a partir de mañana (día de la escuela). */
+export async function listarProximosEventosDt(ctx: AuthContext): Promise<ProximoEventoDtDTO[]> {
   const { escuelaId, categoriaIds } = await categoriasDelDt(ctx);
-  if (categoriaIds.length === 0) return null;
+  if (categoriaIds.length === 0) return [];
   const { hasta } = rangoDelDiaEscuela();
   const desdeManana = new Date(hasta.getTime() + 1);
-  const e = await proximoEventoCategorias(escuelaId, categoriaIds, desdeManana);
-  if (!e) return null;
-  return {
+  const eventos = await proximosEventosCategorias(
+    escuelaId,
+    categoriaIds,
+    desdeManana,
+    EVENTOS_EN_AGENDA,
+  );
+  return eventos.map((e) => ({
     id: e.id,
     tipo: e.tipo as TipoEvento,
     titulo: e.titulo,
@@ -326,7 +327,8 @@ export async function obtenerProximoEventoDt(
     categoriaNombre: e.categoria.nombre,
     rival: e.rival,
     esLocal: e.esLocal,
-  };
+    convocados: e._count.convocados,
+  }));
 }
 
 /**

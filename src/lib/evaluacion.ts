@@ -15,6 +15,15 @@ export function evaluacionVencida(
   return ahora - ultimaFecha.getTime() > frecuenciaDias * DIA_MS;
 }
 
+/** Las evaluaciones anteriores a este instante están vencidas: la misma regla, para consultas. */
+export function corteDeVencimiento(frecuenciaDias: number, ahora: number = Date.now()): Date {
+  return new Date(ahora - frecuenciaDias * DIA_MS);
+}
+
+/** Filtro de jugadores por el estado de su carta. */
+export const FILTROS_EVALUACION = ["SIN_EVALUAR", "VENCIDA"] as const;
+export type FiltroEvaluacion = (typeof FILTROS_EVALUACION)[number];
+
 /**
  * Porcentaje (0–100) con un decimal. Devuelve 0 si el total es 0 (evita la
  * división por cero). Punto único para que dashboard y reportes coincidan.

@@ -1028,3 +1028,10 @@ cada adaptación, regla 0.8.)
     primer lugar. «Por atender» solo muestra lo que tiene algo pendiente.
 145. **Las semanas del gráfico son de siete días completos que terminan hoy**, no de lunes a domingo: la
     semana en curso siempre parecería una caída.
+
+## Inicios de la escuela y del entrenador (2026-12-26)
+
+146. **En «Por atender» de la escuela, primero lo que hace esperar a una familia**, después la plata y al
+    final lo que resuelve el entrenador.
+147. **Una semana sin lista no es 0 % de asistencia:** se muestra sin dato.
+148. **Los aptos médicos vencidos se cuentan sin listar a quiénes:** es un dato de salud y se ve en la ficha.

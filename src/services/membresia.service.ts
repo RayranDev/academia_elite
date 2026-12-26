@@ -10,8 +10,6 @@ import {
   revertirCuotaSinPago,
   crearMembresiasFaltantes,
   jugadoresConCuota,
-  contarMembresiasPorEstado,
-  contarPendientesDeMesesCerrados,
   cuotasImpagas,
   contarFamiliasBloqueadas,
 } from "@/repositories/membresia.repository";
@@ -27,6 +25,7 @@ import {
   estadoEfectivo,
   estadoCuenta,
   netoCuota,
+  periodoAnterior,
   periodoDe,
   resolverDescuento,
   type CuotaParaDeuda,
@@ -140,47 +139,44 @@ export function datosDelCobro(m: {
   };
 }
 
-/** Contadores de cobranza para el dashboard de la escuela. */
-export interface ResumenMembresiasDTO {
-  alDia: number;
-  pendientes: number;
-  vencidas: number;
-  bloqueados: number;
-  /** Plata impaga de meses ya cerrados: lo que la escuela tiene que salir a cobrar. */
+/** La cobranza en el inicio de la escuela. */
+export interface ResumenCobranzaDTO {
+  /** Mes en curso, "AAAA-MM". */
+  periodo: string;
+  cuotasDelMes: { pagadas: number; total: number };
+  /** Este mes no tiene cuotas y el anterior sí: falta generarlas. */
+  faltaGenerar: boolean;
+  /** Jugadores activos con cuotas de meses cerrados sin pagar: los de la lista de morosos. */
+  morosos: { jugadores: number; monto: number };
+  /** Toda la deuda de meses cerrados, también la de quienes ya no están activos. */
   montoVencido: number;
-  /** Jugadores con al menos una cuota vencida impaga. */
-  jugadoresEnMora: number;
+  familiasBloqueadas: number;
 }
 
 /**
- * Resumen de administración (PLAN-UX-DT PR-2 · C2.3). El dashboard de la escuela
- * era 100% deportivo: el dueño no veía la cobranza, que es lo que le paga las
- * cuentas.
- *
- * Las vencidas ya no salen solo del estado guardado: se les suman las PENDIENTE
- * de meses cerrados (A.3). Antes el KPI dependía de que alguien se acordara de
- * marcarlas una por una, así que mostraba de menos justo lo que hay que cobrar.
+ * La cobranza que ve la dirección al entrar. «Vencida» se deriva del mes cerrado (A.3),
+ * no de que alguien la haya marcado.
  */
-export async function resumenMembresias(
-  ctx: AuthContext,
-): Promise<ResumenMembresiasDTO> {
+export async function obtenerResumenCobranza(ctx: AuthContext): Promise<ResumenCobranzaDTO> {
   // Solo la escuela: el SUPER_ADMIN no tiene acceso ambiental al tenant (§5) y
   // los servicios hermanos de este archivo usan el mismo alcance.
   requireRole(ctx, ["ESCUELA_ADMIN"]);
   const escuelaId = requireEscuela(ctx);
   const hoy = new Date();
+  const periodo = periodoDe(hoy);
 
-  const [porEstado, bloqueados, pendientesCerradas, impagas] = await Promise.all([
-    contarMembresiasPorEstado(escuelaId),
+  const [total, pagadas, delMesAnterior, familiasBloqueadas, impagas, activos] = await Promise.all([
+    contarMembresias(escuelaId, { periodo }),
+    contarMembresias(escuelaId, {
+      periodo,
+      estadoEfectivo: { estado: "PAGADA", periodoActual: periodo },
+    }),
+    contarMembresias(escuelaId, { periodo: periodoAnterior(periodo) }),
     contarFamiliasBloqueadas(escuelaId),
-    contarPendientesDeMesesCerrados(escuelaId, periodoDe(hoy)),
     cuotasImpagas(escuelaId),
+    jugadoresActivosParaCobranza(escuelaId),
   ]);
 
-  const de = (estado: string) =>
-    porEstado.find((p) => p.estado === estado)?._count._all ?? 0;
-
-  // Deuda por jugador, sobre las impagas ya traídas (una sola lectura).
   const porJugador = new Map<string, CuotaParaDeuda[]>();
   for (const c of impagas) {
     const lista = porJugador.get(c.jugadorId) ?? [];
@@ -194,21 +190,25 @@ export async function resumenMembresias(
     porJugador.set(c.jugadorId, lista);
   }
 
+  const idsActivos = new Set(activos.map((j) => j.id));
+  const morosos = { jugadores: 0, monto: 0 };
   let montoVencido = 0;
-  let jugadoresEnMora = 0;
-  for (const cuotas of porJugador.values()) {
+  for (const [jugadorId, cuotas] of porJugador) {
     const cuenta = estadoCuenta(cuotas, hoy);
     montoVencido += cuenta.montoVencido;
-    if (cuenta.enMora) jugadoresEnMora++;
+    if (cuenta.enMora && idsActivos.has(jugadorId)) {
+      morosos.jugadores++;
+      morosos.monto += cuenta.montoVencido;
+    }
   }
 
   return {
-    alDia: de("PAGADA"),
-    pendientes: de("PENDIENTE") - pendientesCerradas,
-    vencidas: de("VENCIDA") + pendientesCerradas,
-    bloqueados,
+    periodo,
+    cuotasDelMes: { pagadas, total },
+    faltaGenerar: total === 0 && delMesAnterior > 0,
+    morosos,
     montoVencido,
-    jugadoresEnMora,
+    familiasBloqueadas,
   };
 }
 

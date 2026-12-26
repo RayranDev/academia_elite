@@ -1,7 +1,7 @@
 import { requireAuthContext } from "@/lib/auth/session";
 import {
   listarEgresosEscuela,
-  resumenCaja,
+  obtenerResumenCaja,
   primerDiaMesSiguiente,
 } from "@/services/egreso.service";
 import { periodoDe } from "@/lib/cobranza";
@@ -24,7 +24,7 @@ export default async function EgresosPage({
 
   const [egresos, resumen] = await Promise.all([
     listarEgresosEscuela(ctx, { desde, hasta }),
-    resumenCaja(ctx, periodo),
+    obtenerResumenCaja(ctx, periodo),
   ]);
 
   return (

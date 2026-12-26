@@ -3186,6 +3186,23 @@ Antes eran 22 recuadros del mismo tamaño, muchos en cero, sin decir qué hacer 
 - **Corregido:** «Morosidad» contaba también cuotas todavía a tiempo; ahora dice «Cuotas de este mes sin
   pagar». El mes se calculaba en UTC y la última noche del mes ya mostraba el siguiente.
 
+## 94. Inicios de la escuela y del entrenador por prioridades (2026-12-26)
+
+- **Escuela:** «Resumen» reemplaza a «Dashboard» y sus 21 recuadros. Primero «Por atender» (pagos, vínculos,
+  solicitudes, cuotas sin generar, mora, cartas), después el plantel con la asistencia de ocho semanas y los
+  niveles, y la cobranza del mes. Los accesos a configuración salen: ya están en el menú.
+- **Entrenador:** en un día libre, «Hoy no tienes eventos» deja el primer lugar a solicitudes y evaluaciones.
+  Las vencidas van de la más vieja a la más reciente, de a cinco. «Lo que viene» muestra los próximos cuatro
+  eventos y avisa si un partido no tiene convocatoria.
+- **Corregido:** «Evals vencidas» y «Sin evaluar» abrían la lista completa de jugadores; ahora Jugadores tiene
+  filtro por evaluación. «Cuotas al día» sumaba todos los meses; ahora se mira el mes en curso. Los jugadores
+  en mora del inicio son los mismos de la lista de morosos (solo activos).
+- **Corregido:** restaurar un jugador eliminado (súper admin) no decía nada si fallaba; ahora muestra el error
+  junto al botón y confirma arriba de la lista cuando sale bien.
+- El marcador en vivo y los penales vuelven a comprobar la escuela del partido antes de escribir, además del
+  control que ya hacía el servicio.
+- El gráfico semanal, la lista de cifras y «Por atender» son compartidos por los inicios (`components/panel/`).
+
 ---
 
 ## Observaciones abiertas (no bloquean, registradas para no perderlas)

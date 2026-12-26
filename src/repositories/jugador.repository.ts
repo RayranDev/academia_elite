@@ -549,6 +549,8 @@ interface FiltrosJugadoresGestion {
   estados?: string[];
   search?: string;
   bloqueado?: boolean;
+  /** Sin carta vigente, o con la última evaluación anterior a esa fecha. */
+  evaluacion?: "SIN_EVALUAR" | { vencidaAntesDe: Date };
 }
 
 /**
@@ -586,7 +588,34 @@ function condicionesJugadorGestion(
       ],
     });
   }
+  if (filtros.evaluacion) {
+    const vigente = { evaluacion: { anulada: false } };
+    if (filtros.evaluacion === "SIN_EVALUAR") {
+      AND.push({ stats: { none: vigente } });
+    } else {
+      const { vencidaAntesDe } = filtros.evaluacion;
+      AND.push({
+        stats: {
+          some: vigente,
+          none: { evaluacion: { anulada: false, fecha: { gte: vencidaAntesDe } } },
+        },
+      });
+    }
+  }
   return AND;
+}
+
+/** Fecha de la última evaluación vigente de cada jugador. */
+export async function ultimasEvaluaciones(
+  escuelaId: string,
+  jugadorIds: string[],
+): Promise<Map<string, Date>> {
+  const filas = await db.evaluacion.groupBy({
+    by: ["jugadorId"],
+    where: { escuelaId, jugadorId: { in: jugadorIds }, anulada: false },
+    _max: { fecha: true },
+  });
+  return new Map(filas.flatMap((f) => (f._max.fecha ? [[f.jugadorId, f._max.fecha]] : [])));
 }
 
 const VINCULOS_DE_FAMILIA = {

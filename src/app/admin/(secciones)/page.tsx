@@ -4,7 +4,7 @@ import { obtenerSaludPlataforma, type SaludPlataformaDTO } from "@/services/admi
 import { medirPrimerosPasos } from "@/services/primeros-pasos.service";
 import { ActividadPlataforma } from "@/components/admin/ActividadPlataforma";
 import { EmbudoLeads } from "@/components/admin/EmbudoLeads";
-import { PorAtender } from "@/components/admin/PorAtender";
+import { PorAtenderPlataforma } from "@/components/admin/PorAtenderPlataforma";
 import { PrimerosPasosMedidos } from "@/components/admin/PrimerosPasosMedidos";
 import { Card } from "@/components/ui/Card";
 import { FechaLocal } from "@/components/ui/FechaLocal";
@@ -22,7 +22,7 @@ export default async function AdminOverviewPage() {
   return (
     <div className="space-y-8">
       <h1 className="text-3xl font-display italic uppercase">Salud de la plataforma</h1>
-      <PorAtender asuntos={asuntosPorAtender(salud.leadsPorEstado, pasos.trabadas)} />
+      <PorAtenderPlataforma asuntos={asuntosPorAtender(salud.leadsPorEstado, pasos.trabadas)} />
       <ActividadPlataforma salud={salud} />
       <PrimerosPasosMedidos datos={pasos} />
       <div className="grid items-start gap-4 lg:grid-cols-2">

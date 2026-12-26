@@ -262,26 +262,6 @@ export async function crearMembresiasFaltantes(
   return res.count;
 }
 
-/** Cantidad de cuotas por estado en la escuela (un solo query, para el dashboard). */
-export function contarMembresiasPorEstado(escuelaId: string) {
-  return db.membresia.groupBy({
-    by: ["estado"],
-    where: { escuelaId },
-    _count: { _all: true },
-  });
-}
-
-/**
- * Cuotas PENDIENTE cuyo período ya cerró: son las que están vencidas de hecho
- * aunque nadie las haya marcado (A.3). La comparación es textual porque
- * "AAAA-MM" con mes de dos dígitos ordena igual como texto que como fecha.
- */
-export function contarPendientesDeMesesCerrados(escuelaId: string, periodoActual: string) {
-  return db.membresia.count({
-    where: { escuelaId, estado: "PENDIENTE", periodo: { lt: periodoActual } },
-  });
-}
-
 /** Cuotas impagas de la escuela con lo justo para calcular la deuda. */
 export function cuotasImpagas(escuelaId: string) {
   return db.membresia.findMany({

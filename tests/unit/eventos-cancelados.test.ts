@@ -14,6 +14,7 @@ const m = vi.hoisted(() => {
     eventoFindFirst: consulta(),
     asistenciaFindMany: consulta(),
     asistenciaCount: consulta(),
+    asistenciaGroupBy: consulta(),
     statsFindMany: consulta(),
     statsCount: consulta(),
     statsAggregate: consulta(),
@@ -32,7 +33,11 @@ vi.mock("@/lib/db", () => ({
       findFirst: m.eventoFindFirst,
       updateMany: m.eventoUpdateMany,
     },
-    asistencia: { findMany: m.asistenciaFindMany, count: m.asistenciaCount },
+    asistencia: {
+      findMany: m.asistenciaFindMany,
+      count: m.asistenciaCount,
+      groupBy: m.asistenciaGroupBy,
+    },
     estadisticaPartido: {
       findMany: m.statsFindMany,
       count: m.statsCount,
@@ -69,7 +74,7 @@ vi.mock("@/repositories/sede.repository", async (original) => ({
 import type { AuthContext } from "@/lib/auth/context";
 import * as eventos from "@/repositories/evento.repository";
 import * as deportiva from "@/repositories/gestion-deportiva.repository";
-import { contarAsistenciaMes } from "@/repositories/dashboard-escuela.repository";
+import { asistenciaPorEvento } from "@/repositories/dashboard-escuela.repository";
 import {
   cancelarEventoDt,
   cargarEstadisticasDt,
@@ -141,7 +146,7 @@ describe("consultas de la familia, el DT y la escuela", () => {
     await deportiva.asistenciaPorCategoria("e1", new Map());
     await deportiva.asistenciaPorJugador("e1");
     await deportiva.estadisticasGoleadoresByEscuela("e1");
-    await contarAsistenciaMes("e1");
+    await asistenciaPorEvento("e1", desde);
     const todas = [
       m.statsAggregate,
       m.statsCount,
@@ -149,8 +154,9 @@ describe("consultas de la familia, el DT y la escuela", () => {
       m.statsGroupBy,
       m.asistenciaFindMany,
       m.asistenciaCount,
+      m.asistenciaGroupBy,
     ].flatMap((mock) => mock.mock.calls.map((c) => (c[0] as { where: Where }).where));
-    expect(todas).toHaveLength(13);
+    expect(todas).toHaveLength(12);
     for (const w of todas) expect(JSON.stringify(w)).not.toContain("cancelado");
   });
 });

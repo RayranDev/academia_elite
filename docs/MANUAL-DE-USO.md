@@ -144,10 +144,10 @@ deja de servir; después se inicia sesión de nuevo.
 12. **Informe de progreso**: en Jugadores → **"Informe"**, el recorrido de un
     jugador entre dos fechas, listo para imprimir o guardar en PDF (ver abajo).
 
-> **El dashboard** (`/escuela`) resume las dos mitades: arriba lo deportivo
-> (jugadores activos, OVR promedio, evaluaciones vencidas, asistencia) y abajo la
-> **administración** — cuotas al día, pendientes, vencidas, **monto vencido** y
-> familias bloqueadas. Los números con flecha son enlaces al listado filtrado.
+> **Resumen** (`/escuela`) empieza por **"Por atender"**: pagos por revisar, familias por
+> confirmar, jugadores en mora, cartas sin estrenar o vencidas. Cada renglón lleva a su lista
+> ya filtrada y lo que está en cero no aparece. Después, el **plantel** (asistencia de las
+> últimas ocho semanas, OVR promedio, cartas por nivel) y la **cobranza del mes**.
 > En una escuela nueva, arriba aparece **"Pon en marcha tu escuela"**: qué paso
 > sigue y dónde se hace. Se marca sola y desaparece al completar los seis.
 
@@ -155,8 +155,9 @@ deja de servir; después se inicia sesión de nuevo.
 
 1. **Hoy**: tu home. El o los eventos de hoy (con acceso directo a arrancar la
    sesión), los jugadores que esperan su primera evaluación, las evaluaciones
-   vencidas y tus solicitudes pendientes — todo accionable de un toque. Al
-   guardar una evaluación, la familia recibe un aviso con enlace a la carta.
+   vencidas (primero las más viejas), tus solicitudes pendientes y **"Lo que
+   viene"**, que avisa si un partido no tiene convocatoria. Al guardar una
+   evaluación, la familia recibe un aviso con enlace a la carta.
 2. **Plantilla**: ves tus jugadores como mini-cartas; en rojo los que tienen la
    evaluación vencida. **"+ Nuevo jugador"** abre el alta por pasos; como DT
    cargas alergias, apto médico, contacto de emergencia y al acudiente (la

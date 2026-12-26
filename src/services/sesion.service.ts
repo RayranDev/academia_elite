@@ -492,7 +492,7 @@ export async function registrarGolVivo(
     input.anotadorId,
     input.asistenteId,
   ]);
-  return ajustarGolVivo({
+  const marcador = await ajustarGolVivo({
     escuelaId,
     eventoId: evento.id,
     esLocal: juegaDeLocal(evento.esLocal),
@@ -501,6 +501,8 @@ export async function registrarGolVivo(
     anotadorId: input.anotadorId,
     asistenteId: input.asistenteId,
   });
+  if (!marcador) throw new NotFoundError("Evento no encontrado.");
+  return marcador;
 }
 
 /**
@@ -552,13 +554,15 @@ export async function registrarPenalVivo(
   if (periodoDe(evento.periodo) !== "PENALES") {
     throw new ValidationError("El partido no está en definición por penales.");
   }
-  return ajustarPenal({
+  const marcador = await ajustarPenal({
     escuelaId,
     eventoId: evento.id,
     esLocal: juegaDeLocal(evento.esLocal),
     esRival: input.esRival,
     delta: input.delta,
   });
+  if (!marcador) throw new NotFoundError("Evento no encontrado.");
+  return marcador;
 }
 
 /**

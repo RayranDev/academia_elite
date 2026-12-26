@@ -12,7 +12,7 @@ import {
 } from "@/repositories/admin-metrics.repository";
 import { listarAuditGlobal } from "@/repositories/audit.repository";
 import { hoyISO } from "@/lib/fecha-calendario";
-import { inicioDeActividad, semanasDeActividad, type SemanaActividad } from "@/lib/panel-plataforma";
+import { inicioDeActividad, semanasDeActividad, type SemanaActividad } from "@/lib/semanas";
 import { ESTADOS_LEAD, type EstadoLead } from "@/types";
 
 // Servicio del dashboard de salud de la plataforma (Capa 3, solo SUPER_ADMIN).

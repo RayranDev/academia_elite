@@ -21,7 +21,7 @@ export function PlantillaGrid({
 }: {
   jugadores: PlantillaItemDTO[];
   categorias: { id: string; nombre: string }[];
-  filtroInicial?: "TODAS" | "SIN_EVALUAR";
+  filtroInicial?: "TODAS" | "SIN_EVALUAR" | "VENCIDAS";
 }) {
   const [filtro, setFiltro] = useState<Filtro>(filtroInicial);
   const [q, setQ] = useState("");

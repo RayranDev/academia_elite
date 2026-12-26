@@ -214,21 +214,26 @@ export function listarEventosCategorias(
   });
 }
 
-/** Primer evento NO cancelado desde `desde` en adelante (estado vacío del home "Hoy"). */
-export function proximoEventoCategorias(
+/** Los primeros eventos NO cancelados desde `desde` en adelante (home "Hoy"). */
+export function proximosEventosCategorias(
   escuelaId: string,
   categoriaIds: string[],
   desde: Date,
+  cantidad: number,
 ) {
-  return db.evento.findFirst({
+  return db.evento.findMany({
     where: {
       escuelaId,
       categoriaId: { in: categoriaIds },
       cancelado: false,
       inicio: { gte: desde },
     },
-    include: { categoria: { select: { nombre: true } } },
+    include: {
+      categoria: { select: { nombre: true } },
+      _count: { select: { convocados: true } },
+    },
     orderBy: { inicio: "asc" },
+    take: cantidad,
   });
 }
 
@@ -478,7 +483,8 @@ export async function crearConvocadoSiFalta(eventoId: string, jugadorId: string)
 /**
  * Registra (o deshace) un gol EN VIVO de forma atómica: mueve el marcador y, si
  * es gol propio con anotador, la estadística individual. `delta` es 1 o -1 y
- * ningún contador baja de 0. Devuelve el marcador ya actualizado.
+ * ningún contador baja de 0. Devuelve el marcador ya actualizado, o `null` sin
+ * escribir nada si el evento no es de esa escuela.
  */
 export async function ajustarGolVivo(input: {
   escuelaId: string;
@@ -488,15 +494,16 @@ export async function ajustarGolVivo(input: {
   delta: number;
   anotadorId?: string | null;
   asistenteId?: string | null;
-}): Promise<{ local: number; visitante: number }> {
+}): Promise<{ local: number; visitante: number } | null> {
   const { escuelaId, eventoId, esLocal, esRival, delta } = input;
   return db.$transaction(async (tx) => {
     const e = await tx.evento.findFirst({
       where: { id: eventoId, escuelaId },
       select: { resultadoLocal: true, resultadoVisitante: true },
     });
-    let local = e?.resultadoLocal ?? 0;
-    let visitante = e?.resultadoVisitante ?? 0;
+    if (!e) return null;
+    let local = e.resultadoLocal ?? 0;
+    let visitante = e.resultadoVisitante ?? 0;
 
     // El lado propio es "local" si el equipo juega de local; el rival, el otro.
     const tocaLocal = esRival ? !esLocal : esLocal;
@@ -565,7 +572,8 @@ export async function avanzarPeriodoEvento(
  * Suma o resta un penal de la definición, de forma atómica y sin bajar de 0.
  * Es un marcador APARTE del de juego: en el fútbol los penales definen, pero no
  * cambian el resultado del partido (un 2-2 (4-3) sigue siendo un empate).
- * Devuelve el marcador de penales ya actualizado.
+ * Devuelve el marcador de penales ya actualizado, o `null` si el evento no es de
+ * esa escuela.
  */
 export async function ajustarPenal(input: {
   escuelaId: string;
@@ -573,15 +581,16 @@ export async function ajustarPenal(input: {
   esLocal: boolean; // el equipo propio juega de local
   esRival: boolean;
   delta: number;
-}): Promise<{ local: number; visitante: number }> {
+}): Promise<{ local: number; visitante: number } | null> {
   const { escuelaId, eventoId, esLocal, esRival, delta } = input;
   return db.$transaction(async (tx) => {
     const e = await tx.evento.findFirst({
       where: { id: eventoId, escuelaId },
       select: { penalesLocal: true, penalesVisitante: true },
     });
-    let local = e?.penalesLocal ?? 0;
-    let visitante = e?.penalesVisitante ?? 0;
+    if (!e) return null;
+    let local = e.penalesLocal ?? 0;
+    let visitante = e.penalesVisitante ?? 0;
 
     const tocaLocal = esRival ? !esLocal : esLocal;
     if (tocaLocal) local = Math.max(0, local + delta);

@@ -104,7 +104,7 @@ export function primerDiaMesSiguiente(desde: Date): Date {
 }
 
 /** Resumen de caja de un período AAAA-MM (por defecto, el mes en curso). */
-export async function resumenCaja(
+export async function obtenerResumenCaja(
   ctx: AuthContext,
   periodo?: string,
 ): Promise<ResumenCajaDTO> {

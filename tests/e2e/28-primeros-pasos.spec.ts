@@ -54,8 +54,9 @@ test("una escuela recién creada ve el próximo paso y la guía avanza sola", as
   const guia = escuela.getByRole("region", { name: "Pon en marcha tu escuela" });
   await expect(guia).toContainText("0 de 6 pasos listos");
   // Sin jugadores no hay tablero en cero que tape la guía.
-  await expect(escuela.getByText("OVR promedio")).toHaveCount(0);
-  await expect(escuela.getByText("Monto vencido")).toHaveCount(0);
+  for (const titulo of ["Por atender", "Plantel", /^Cobranza/]) {
+    await expect(escuela.getByRole("region", { name: titulo })).toHaveCount(0);
+  }
 
   await guia.getByRole("link", { name: "Crear categoría" }).click();
   await escuela.getByLabel("Nombre").first().fill("Sub-10");
@@ -170,6 +171,22 @@ test("quien nunca fue evaluado no figura como vencido", async ({ browser }) => {
     await expect(carta).toHaveAttribute("href", `/dt/jugadores/${jugador.id}/evaluar`);
     await dt.getByRole("button", { name: "Vencidas" }).click();
     await expect(carta).toHaveCount(0);
+
+    // La dirección llega a los mismos jugadores: el inicio abre la lista ya filtrada.
+    const direccion = await (await browser.newContext()).newPage();
+    await cerrarAvisos(direccion);
+    await login(direccion, "elite-admin@demo.app", CLAVE);
+    await direccion
+      .getByRole("listitem")
+      .filter({ hasText: /jugador(es)? sin carta/ })
+      .getByRole("link", { name: "Ver quiénes" })
+      .click();
+    const filtro = direccion.getByLabel("Filtrar por evaluación");
+    await expect(filtro).toHaveValue("SIN_EVALUAR");
+    await expect(direccion.getByText(new RegExp(jugador.apellido))).toBeVisible();
+    await filtro.selectOption("VENCIDA");
+    await expect(direccion).toHaveURL(/evaluacion=VENCIDA/);
+    await expect(direccion.getByText(new RegExp(jugador.apellido))).toHaveCount(0);
   } finally {
     await consultar(`DELETE FROM "e2e"."Jugador" WHERE "id" = $1`, [jugador.id]);
   }

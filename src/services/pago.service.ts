@@ -496,6 +496,12 @@ export async function listarPagosEscuela(
   };
 }
 
+/** Pagos que las familias reportaron y esperan la revisión de la escuela. */
+export async function contarPagosPorRevisar(ctx: AuthContext): Promise<number> {
+  requireRole(ctx, ["ESCUELA_ADMIN"]);
+  return contarPagos(requireEscuela(ctx), { estado: "REPORTADO" });
+}
+
 /** Aprueba un pago REPORTADO. Auditado. */
 export async function aprobarPagoEscuela(ctx: AuthContext, pagoId: string): Promise<void> {
   requireRole(ctx, ["ESCUELA_ADMIN"]);

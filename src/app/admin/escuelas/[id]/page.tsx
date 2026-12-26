@@ -12,17 +12,25 @@ import { AltaJugadorDialog } from "@/components/jugadores/AltaJugadorDialog";
 import { ImportarEvaluacionesDialog } from "@/components/dt/ImportarEvaluacionesDialog";
 import { EntrarSoporteDialog } from "@/components/admin/EntrarSoporteDialog";
 import { Card } from "@/components/ui/Card";
-import { enteroPositivo } from "@/lib/parametros-url";
+import { FILTROS_EVALUACION } from "@/lib/evaluacion";
+import { enteroPositivo, opcionValida } from "@/lib/parametros-url";
 
 export default async function EscuelaDetalleAdminPage({
   params,
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ page?: string; q?: string; categoriaId?: string; estado?: string }>;
+  searchParams: Promise<{
+    page?: string;
+    q?: string;
+    categoriaId?: string;
+    estado?: string;
+    bloqueado?: string;
+    evaluacion?: string;
+  }>;
 }) {
   const { id } = await params;
-  const { page: pageStr, q, categoriaId, estado } = await searchParams;
+  const { page: pageStr, q, categoriaId, estado, bloqueado, evaluacion } = await searchParams;
   const page = enteroPositivo(pageStr);
   const ctx = await requireAuthContext();
   // El detalle de un tenant (roster de menores) solo se ve con una sesión de
@@ -44,6 +52,8 @@ export default async function EscuelaDetalleAdminPage({
           search: q,
           categoriaId,
           estado,
+          bloqueado: bloqueado === "1",
+          evaluacion: opcionValida(evaluacion, FILTROS_EVALUACION),
         })
       : { items: [], total: 0, page: 1, limit: 20, totalPages: 0 };
     datos = { escuela, jugadores, categorias };

@@ -18,7 +18,9 @@ import {
   contarAptosMedicosVencidos,
   actualizarEstadoJugador,
   listarJugadoresParaCombo,
+  ultimasEvaluaciones,
 } from "@/repositories/jugador.repository";
+import { obtenerEscuela } from "@/repositories/escuela.repository";
 import { contarCategoriasDeEscuela } from "@/repositories/categoria.repository";
 import { restablecerPasswordDeFamilia } from "@/repositories/user.repository";
 import { listarCategoriasDeLaCuenta } from "@/repositories/vinculo.repository";
@@ -32,6 +34,7 @@ import type { JugadorEditarInput, FichaMedicaInput } from "@/lib/validators/gest
 import type { Posicion, Genero, PieHabil } from "@/types";
 import { aGenero } from "@/lib/mappers/genero";
 import { aPieHabil } from "@/lib/mappers/pie-habil";
+import { corteDeVencimiento, type FiltroEvaluacion } from "@/lib/evaluacion";
 import { inicioDelDiaEscuela } from "@/lib/fecha-calendario";
 import { huellaDeFicha, valoresEditables } from "@/lib/ficha-huella";
 import {
@@ -65,6 +68,12 @@ export interface JugadorGestionDTO {
   /** Deuda de cobranza (Track A). No aplica al SUPER_ADMIN: ver `listarJugadoresGestion`. */
   enMora: boolean;
   montoVencido: number;
+  /**
+   * Solo al filtrar por evaluaciones vencidas; en el resto de los listados es null.
+   * Es un INSTANTE (`Evaluacion.fecha` guarda el momento en que se evaluó, no la
+   * medianoche UTC de un `<input type="date">`): va con `FechaLocal`.
+   */
+  ultimaEvaluacion: string | null;
 }
 
 /**
@@ -104,6 +113,7 @@ function aDTO(j: JugadorGestionRow): JugadorGestionDTO {
     // por página); acá el valor por defecto es "sin deuda conocida".
     enMora: false,
     montoVencido: 0,
+    ultimaEvaluacion: null,
   };
 }
 
@@ -159,6 +169,7 @@ export async function listarJugadoresGestion(
     estado?: string;
     search?: string;
     bloqueado?: boolean;
+    evaluacion?: FiltroEvaluacion;
     page?: number;
     limit?: number;
   } = {},
@@ -176,26 +187,28 @@ export async function listarJugadoresGestion(
         ? [filtros.estado]
         : ["PENDIENTE", "ACTIVO", "INACTIVO"];
 
+  const condiciones = {
+    id: filtros.id,
+    categoriaId: filtros.categoriaId,
+    estados,
+    search: filtros.search,
+    bloqueado: filtros.bloqueado,
+    evaluacion:
+      filtros.evaluacion === "VENCIDA"
+        ? { vencidaAntesDe: await corteDeLaEscuela(escuelaId) }
+        : filtros.evaluacion,
+  };
   const [rows, total] = await Promise.all([
-    repoListar(escuelaId, {
-      id: filtros.id,
-      categoriaId: filtros.categoriaId,
-      estados,
-      search: filtros.search,
-      bloqueado: filtros.bloqueado,
-      skip,
-      take: limit,
-    }),
-    contarJugadoresGestion(escuelaId, {
-      id: filtros.id,
-      categoriaId: filtros.categoriaId,
-      estados,
-      search: filtros.search,
-      bloqueado: filtros.bloqueado,
-    }),
+    repoListar(escuelaId, { ...condiciones, skip, take: limit }),
+    contarJugadoresGestion(escuelaId, condiciones),
   ]);
 
   const items = rows.map(aDTO);
+
+  if (filtros.evaluacion === "VENCIDA" && items.length > 0) {
+    const fechas = await ultimasEvaluaciones(escuelaId, items.map((j) => j.id));
+    for (const j of items) j.ultimaEvaluacion = fechas.get(j.id)?.toISOString() ?? null;
+  }
 
   // La deuda es exclusiva de ESCUELA_ADMIN: la cobranza no tiene acceso
   // ambiental del SUPER_ADMIN, ni siquiera con sesión de soporte activa —
@@ -229,6 +242,11 @@ export async function listarJugadoresGestion(
     limit,
     totalPages: Math.ceil(total / limit),
   };
+}
+
+async function corteDeLaEscuela(escuelaId: string): Promise<Date> {
+  const escuela = await obtenerEscuela(escuelaId);
+  return corteDeVencimiento(escuela?.frecuenciaEvaluacionDias ?? 30);
 }
 
 /**

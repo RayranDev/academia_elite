@@ -28,6 +28,12 @@ export function periodoDe(fecha: Date, zona?: string): string {
   return diaEscuelaDe(fecha, zona).slice(0, 7);
 }
 
+/** El mes anterior a un período "AAAA-MM". */
+export function periodoAnterior(periodo: string): string {
+  const [anio, mes] = periodo.split("-").map(Number);
+  return new Date(Date.UTC(anio, mes - 2, 1)).toISOString().slice(0, 7);
+}
+
 /**
  * ¿El período ya cerró? Comparación lexicográfica: "AAAA-MM" con mes de dos
  * dígitos ordena igual como texto que como fecha, así que no hace falta parsear
