@@ -33,28 +33,28 @@ vi.mock("@/services/gestion-jugadores.service", () => ({
   cambiarEstadoJugadorGestion: vi.fn(),
   eliminarJugadorLogico: vi.fn(),
   restaurarJugador: vi.fn(),
-  resetPasswordFamilia: m.familia,
-  resetPasswordFamiliaDt: m.familiaDt,
+  reiniciarClaveFamilia: m.familia,
+  reiniciarClaveFamiliaDt: m.familiaDt,
 }));
 vi.mock("@/services/bloqueo.service", () => ({
   bloquearAccesoJugador: vi.fn(),
   bloquearAccesoJugadores: vi.fn(),
   desbloquearAccesoJugador: vi.fn(),
 }));
-vi.mock("@/services/entrenador.service", () => ({ actualizarDt: vi.fn(), resetPasswordDt: m.dt }));
+vi.mock("@/services/entrenador.service", () => ({ actualizarDt: vi.fn(), reiniciarClaveDt: m.dt }));
 vi.mock("@/services/admin-usuarios.service", () => ({
   editarUsuarioAdmin: vi.fn(),
-  resetPasswordUsuarioAdmin: m.usuario,
+  reiniciarClaveUsuarioAdmin: m.usuario,
   editarEscuelaSuperAdmin: vi.fn(),
 }));
 vi.mock("@/services/cuenta.service", () => ({ cambiarMiPassword: vi.fn() }));
 vi.mock("@/services/importacion.service", () => ({ importarJugadores: vi.fn() }));
 
 import {
-  resetPasswordDtAction,
-  resetPasswordFamiliaAction,
-  resetPasswordFamiliaDtAction,
-  resetPasswordUsuarioAction,
+  reiniciarClaveDtAction,
+  reiniciarClaveFamiliaAction,
+  reiniciarClaveFamiliaDtAction,
+  reiniciarClaveUsuarioAction,
 } from "@/actions/gestion.actions";
 
 const form = (campo: string) => {
@@ -64,10 +64,10 @@ const form = (campo: string) => {
 };
 
 const casos = [
-  ["familia (escuela)", resetPasswordFamiliaAction, "jugadorId", m.familia],
-  ["familia (entrenador)", resetPasswordFamiliaDtAction, "jugadorId", m.familiaDt],
-  ["entrenador (escuela)", resetPasswordDtAction, "entrenadorId", m.dt],
-  ["usuario (plataforma)", resetPasswordUsuarioAction, "userId", m.usuario],
+  ["familia (escuela)", reiniciarClaveFamiliaAction, "jugadorId", m.familia],
+  ["familia (entrenador)", reiniciarClaveFamiliaDtAction, "jugadorId", m.familiaDt],
+  ["entrenador (escuela)", reiniciarClaveDtAction, "entrenadorId", m.dt],
+  ["usuario (plataforma)", reiniciarClaveUsuarioAction, "userId", m.usuario],
 ] as const;
 
 beforeEach(() => {

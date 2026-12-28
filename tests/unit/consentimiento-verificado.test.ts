@@ -144,12 +144,12 @@ vi.mock("@/repositories/entrenador.repository", async (original) => ({
 import type { AuthContext } from "@/lib/auth/context";
 import { actualizarConsentimiento } from "@/services/foto.service";
 import {
-  resetPasswordFamilia,
-  resetPasswordFamiliaDt,
+  reiniciarClaveFamilia,
+  reiniciarClaveFamiliaDt,
 } from "@/services/gestion-jugadores.service";
 import {
   editarUsuarioAdmin,
-  resetPasswordUsuarioAdmin,
+  reiniciarClaveUsuarioAdmin,
 } from "@/services/admin-usuarios.service";
 import {
   solicitarCambioEmail,
@@ -283,15 +283,15 @@ describe("autorizar la foto exige el correo verificado", () => {
 
 describe("un restablecimiento hecho por el personal anula la verificación", () => {
   const casos = [
-    ["la escuela", () => resetPasswordFamilia(ctxEscuela, "ju1")],
-    ["el DT", () => resetPasswordFamiliaDt(ctxDt, "ju1")],
+    ["la escuela", () => reiniciarClaveFamilia(ctxEscuela, "ju1")],
+    ["el DT", () => reiniciarClaveFamiliaDt(ctxDt, "ju1")],
     [
       "el SUPER_ADMIN desde la ficha",
-      () => resetPasswordFamilia(ctxSuper, "ju1", "Ayuda con la cuenta"),
+      () => reiniciarClaveFamilia(ctxSuper, "ju1", "Ayuda con la cuenta"),
     ],
     [
       "el SUPER_ADMIN desde usuarios",
-      () => resetPasswordUsuarioAdmin(ctxSuper, "fam1"),
+      () => reiniciarClaveUsuarioAdmin(ctxSuper, "fam1"),
     ],
   ] as const;
 
@@ -305,12 +305,12 @@ describe("un restablecimiento hecho por el personal anula la verificación", () 
 
   it("no retira un consentimiento ya otorgado", async () => {
     jugador().consentimientoFoto = true;
-    await resetPasswordFamilia(ctxEscuela, "ju1");
+    await reiniciarClaveFamilia(ctxEscuela, "ju1");
     expect(jugador().consentimientoFoto).toBe(true);
   });
 
   it("una cuenta que no es de familia conserva su verificación", async () => {
-    await resetPasswordUsuarioAdmin(ctxSuper, "dtu1");
+    await reiniciarClaveUsuarioAdmin(ctxSuper, "dtu1");
     expect(datos.users.find((u) => u.id === "dtu1")!.emailVerificado).toBe(true);
   });
 });
@@ -395,8 +395,8 @@ describe("una familia solo cambia su correo si el actual está verificado", () =
   });
 
   it.each([
-    ["la escuela", () => resetPasswordFamilia(ctxEscuela, "ju1")],
-    ["el SUPER_ADMIN", () => resetPasswordUsuarioAdmin(ctxSuper, "fam1")],
+    ["la escuela", () => reiniciarClaveFamilia(ctxEscuela, "ju1")],
+    ["el SUPER_ADMIN", () => reiniciarClaveUsuarioAdmin(ctxSuper, "fam1")],
   ] as const)(
     "un código pedido antes de que %s restablezca la clave no sirve ni tras volver a verificar",
     async (_quien, restablecer) => {
@@ -517,7 +517,7 @@ describe("verificar el correo de una familia exige una contraseña nueva", () =>
   });
 
   it("la clave que puso el personal deja de servir (reinicio, clave propia del personal, verificación)", async () => {
-    await resetPasswordFamilia(ctxEscuela, "ju1");
+    await reiniciarClaveFamilia(ctxEscuela, "ju1");
     expect(familia().emailVerificado).toBe(false);
     // Quien vio la temporal entra y fija su propia clave.
     await cambiarMiPassword(ctxFamilia, "Temporal-123", "Clave-del-personal-1");
@@ -535,7 +535,7 @@ describe("verificar el correo de una familia exige una contraseña nueva", () =>
   });
 
   it("entrar con el código del correo también deja una clave nueva y verificada", async () => {
-    await resetPasswordFamilia(ctxEscuela, "ju1");
+    await reiniciarClaveFamilia(ctxEscuela, "ju1");
     await cambiarMiPassword(ctxFamilia, "Temporal-123", "Clave-del-personal-1");
     const huellaDelPersonal = huellaDePassword(familia().passwordHash as string);
     await emitirSetPassword(FAMILIA, "https://ejemplo.co");

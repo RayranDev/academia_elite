@@ -7,8 +7,8 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { UsuarioEditarModal } from "@/components/gestion/UsuarioEditarModal";
-import { ResetPasswordButton } from "@/components/gestion/ResetPasswordButton";
-import { resetPasswordUsuarioAction } from "@/actions/gestion.actions";
+import { ReiniciarClaveButton } from "@/components/gestion/ReiniciarClaveButton";
+import { reiniciarClaveUsuarioAction } from "@/actions/gestion.actions";
 import { Paginacion } from "@/components/ui/Paginacion";
 import { ROLES } from "@/types";
 import { TAMANOS_PAGINA } from "@/lib/parametros-url";
@@ -175,8 +175,8 @@ export function UsuariosGestion({
                   <Button variant="ghost" size="sm" onClick={() => setEditando(u)}>
                     Editar
                   </Button>
-                  <ResetPasswordButton
-                    action={resetPasswordUsuarioAction}
+                  <ReiniciarClaveButton
+                    action={reiniciarClaveUsuarioAction}
                     campos={{ userId: u.id }}
                     destinatario={u.email}
                   />

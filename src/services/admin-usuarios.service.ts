@@ -54,18 +54,18 @@ export async function listarUsuariosAdmin(
     rol?: string;
     escuelaId?: string;
     busqueda?: string;
-    page?: number;
+    pagina?: number;
     limit?: number;
   } = {},
 ): Promise<{
-  items: UsuarioAdminDTO[];
+  registros: UsuarioAdminDTO[];
   total: number;
-  totalPages: number;
-  page: number;
+  totalPaginas: number;
+  pagina: number;
 }> {
   requirePermiso(ctx, "GESTIONAR_ESCUELAS");
 
-  const page = enteroEntre(filtros.page ?? 1, PAGINA_MAXIMA);
+  const page = enteroEntre(filtros.pagina ?? 1, PAGINA_MAXIMA);
   const limit = enteroEntre(filtros.limit ?? 10, TAMANO_MAXIMO);
   const skip = (page - 1) * limit;
 
@@ -99,10 +99,10 @@ export async function listarUsuariosAdmin(
   }));
 
   return {
-    items,
+    registros: items,
     total,
-    totalPages: Math.ceil(total / limit),
-    page,
+    totalPaginas: Math.ceil(total / limit),
+    pagina: page,
   };
 }
 
@@ -117,7 +117,7 @@ export async function listarEscuelasParaSelector(
  * Edita una cuenta desde la plataforma. El acceso (`activo`) solo se escribe cuando
  * cambia: guardar otros datos no decide nada sobre una cuenta rechazada. Reactivar
  * una cuenta la deja con una contraseña que nadie conoce, para que ninguna sesión de
- * antes reviva; se restablece con el flujo de siempre (`resetPasswordUsuarioAdmin`)
+ * antes reviva; se restablece con el flujo de siempre (`reiniciarClaveUsuarioAdmin`)
  * y el resultado avisa que hace falta.
  */
 export async function editarUsuarioAdmin(
@@ -147,17 +147,23 @@ export async function editarUsuarioAdmin(
       ? { email: data.email, emailVerificado: false, emailVerificadoEn: null }
       : {}),
   });
+  // Qué cambió, para poder deshacerlo: del correo se guarda el anterior.
+  const cambios = [
+    data.nombre !== user.nombre && `nombre (antes ${user.nombre})`,
+    cambiaEmail && `correo (antes ${user.email})`,
+    cambiaAcceso && (reactivada ? "cuenta reactivada: contraseña anulada" : "cuenta desactivada"),
+  ].filter(Boolean);
   await registrarAuditoria(ctx, {
     accion: "EDITAR_USUARIO",
     entidad: "User",
     entidadId: user.id,
     escuelaId: user.escuelaId,
-    motivo: reactivada ? "Cuenta reactivada: contraseña anulada" : undefined,
+    motivo: cambios.length > 0 ? `Cambió ${cambios.join(", ")}` : undefined,
   });
   return { reactivada };
 }
 
-export async function resetPasswordUsuarioAdmin(
+export async function reiniciarClaveUsuarioAdmin(
   ctx: AuthContext,
   userId: string,
 ): Promise<{ email: string; passwordTemporal: string }> {
@@ -202,11 +208,18 @@ export async function editarEscuelaSuperAdmin(
     colorPrimario: data.colorPrimario,
     activa: data.activa,
   });
+  // Qué cambió, para poder deshacerlo: se guarda el valor anterior.
+  const cambios = [
+    data.nombre !== escuela.nombre && `nombre (antes ${escuela.nombre})`,
+    data.slug !== escuela.slug && `dirección pública (antes ${escuela.slug})`,
+    data.colorPrimario !== escuela.colorPrimario && `color (antes ${escuela.colorPrimario})`,
+    data.activa !== escuela.activa && (data.activa ? "escuela activada" : "escuela desactivada"),
+  ].filter(Boolean);
   await registrarAuditoria(ctx, {
     accion: "EDITAR_ESCUELA",
     entidad: "Escuela",
     entidadId: escuela.id,
     escuelaId: escuela.id,
-    motivo: data.activa ? undefined : "Escuela desactivada",
+    motivo: cambios.length > 0 ? `Cambió ${cambios.join(", ")}` : undefined,
   });
 }

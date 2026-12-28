@@ -3,10 +3,12 @@ import { listarDts } from "@/services/entrenador.service";
 import { listarCategoriasEscuela } from "@/services/categoria.service";
 import { CrearDtDialog } from "@/components/escuela/CrearDtDialog";
 import { DtEditarDialog } from "@/components/escuela/DtEditarDialog";
-import { ResetPasswordButton } from "@/components/gestion/ResetPasswordButton";
-import { resetPasswordDtAction } from "@/actions/gestion.actions";
+import { ReiniciarClaveButton } from "@/components/gestion/ReiniciarClaveButton";
+import { reiniciarClaveDtAction } from "@/actions/gestion.actions";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
+
+export const metadata = { title: "Directores técnicos" };
 
 export default async function DtsPage() {
   const ctx = await requireAuthContext();
@@ -61,8 +63,8 @@ export default async function DtsPage() {
                   dt={d}
                   categorias={categorias.map((c) => ({ id: c.id, nombre: c.nombre }))}
                 />
-                <ResetPasswordButton
-                  action={resetPasswordDtAction}
+                <ReiniciarClaveButton
+                  action={reiniciarClaveDtAction}
                   campos={{ entrenadorId: d.id }}
                   destinatario={d.email}
                 />

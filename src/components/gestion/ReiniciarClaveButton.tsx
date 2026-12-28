@@ -10,10 +10,10 @@ import type { ActionResult } from "@/lib/action-result";
 type Credenciales = { email: string; passwordTemporal: string };
 
 /**
- * Botón genérico de "Resetear contraseña": confirma, llama a la Server Action
+ * Botón genérico de "Reiniciar contraseña": confirma, llama a la Server Action
  * recibida por props y muestra la temporal una sola vez.
  */
-export function ResetPasswordButton({
+export function ReiniciarClaveButton({
   action,
   campos,
   destinatario,
@@ -56,10 +56,10 @@ export function ResetPasswordButton({
     <>
       <Button variant="ghost" size={size} onClick={() => setOpen(true)}>
         <KeyRound className="mr-1 h-3.5 w-3.5" aria-hidden />
-        Resetear contraseña
+        Reiniciar contraseña
       </Button>
 
-      <Modal open={open} onClose={cerrar} title="Resetear contraseña">
+      <Modal open={open} onClose={cerrar} title="Reiniciar contraseña">
         {resultado ? (
           <div className="space-y-4">
             <CredencialesBox

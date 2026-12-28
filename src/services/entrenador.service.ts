@@ -1,9 +1,9 @@
-import { db } from "@/lib/db";
 import type { AuthContext } from "@/lib/auth/context";
 import { requireRole, requireEscuela } from "@/lib/auth/guards";
 import { NotFoundError, ValidationError } from "@/lib/errors";
 import { hashPassword, generarPasswordTemporal } from "@/lib/auth/password";
 import {
+  crearEntrenadorConUsuario,
   listarEntrenadores,
   obtenerEntrenador,
   reemplazarCategoriasEntrenador,
@@ -65,26 +65,17 @@ export async function crearDt(
   const passwordTemporal = generarPasswordTemporal();
   const passwordHash = await hashPassword(passwordTemporal);
 
-  await db.$transaction(async (tx) => {
-    const user = await tx.user.create({
-      data: {
-        debeCambiarClave: true,
-        email: data.email,
-        passwordHash,
-        nombre: data.nombre,
-        rol: "DT",
-        escuelaId,
-      },
-    });
-    const entrenador = await tx.entrenador.create({
-      data: { userId: user.id, escuelaId },
-    });
-    await tx.entrenadorCategoria.createMany({
-      data: data.categoriaIds.map((categoriaId) => ({
-        entrenadorId: entrenador.id,
-        categoriaId,
-      })),
-    });
+  const entrenador = await crearEntrenadorConUsuario(escuelaId, {
+    email: data.email,
+    passwordHash,
+    nombre: data.nombre,
+    categoriaIds: data.categoriaIds,
+  });
+  await registrarAuditoria(ctx, {
+    accion: "CREAR_DT",
+    entidad: "Entrenador",
+    entidadId: entrenador.id,
+    escuelaId,
   });
 
   return { email: data.email, passwordTemporal };
@@ -120,7 +111,7 @@ export async function actualizarDt(
 }
 
 /** Reset de contraseña de un DT del tenant (temporal de un solo uso, auditado). */
-export async function resetPasswordDt(
+export async function reiniciarClaveDt(
   ctx: AuthContext,
   entrenadorId: string,
 ): Promise<{ email: string; passwordTemporal: string }> {

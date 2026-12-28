@@ -4,8 +4,8 @@ import { requireAuthContext } from "@/lib/auth/session";
 import { obtenerDetalleJugadorDt } from "@/services/jugador.service";
 import { obtenerCredencialesFamiliaDt } from "@/services/gestion-jugadores.service";
 import { listarObservacionesJugadorDt } from "@/services/sesion.service";
-import { ResetPasswordButton } from "@/components/gestion/ResetPasswordButton";
-import { resetPasswordFamiliaDtAction } from "@/actions/gestion.actions";
+import { ReiniciarClaveButton } from "@/components/gestion/ReiniciarClaveButton";
+import { reiniciarClaveFamiliaDtAction } from "@/actions/gestion.actions";
 import { DomainError, NotFoundError } from "@/lib/errors";
 import { obtenerFichaFisica } from "@/services/ficha-fisica.service";
 import { FichaFisica } from "@/components/ficha-fisica/FichaFisica";
@@ -23,6 +23,8 @@ import { aptoVencido } from "@/lib/fecha-calendario";
 import { ETIQUETA_TIPO } from "@/components/calendar/tipos";
 import { ObjetivoForm } from "@/components/dt/ObjetivoForm";
 import { ETIQUETA_GENERO, ETIQUETA_PIE_HABIL } from "@/types";
+
+export const metadata = { title: "Ficha del jugador" };
 
 export default async function JugadorDetallePage({
   params,
@@ -221,8 +223,8 @@ export default async function JugadorDetallePage({
                 </Badge>
               )}
             </div>
-            <ResetPasswordButton
-              action={resetPasswordFamiliaDtAction}
+            <ReiniciarClaveButton
+              action={reiniciarClaveFamiliaDtAction}
               campos={{ jugadorId: detalle.id }}
               destinatario={`la familia de ${detalle.nombre} ${detalle.apellido}`}
             />

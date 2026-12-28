@@ -17,10 +17,10 @@ import { JugadorEliminarModal } from "@/components/gestion/JugadorEliminarModal"
 import { FichaMedicaModal } from "@/components/gestion/FichaMedicaModal";
 import { FichaFisicaModal } from "@/components/gestion/FichaFisicaModal";
 import { HistorialSaludEliminarModal } from "@/components/gestion/HistorialSaludEliminarModal";
-import { ResetPasswordButton } from "@/components/gestion/ResetPasswordButton";
+import { ReiniciarClaveButton } from "@/components/gestion/ReiniciarClaveButton";
 import { Paginacion } from "@/components/ui/Paginacion";
 import {
-  resetPasswordFamiliaAction,
+  reiniciarClaveFamiliaAction,
   restaurarJugadorAction,
 } from "@/actions/gestion.actions";
 import type { PaginatedJugadoresDTO, JugadorGestionDTO } from "@/services/gestion-jugadores.service";
@@ -128,7 +128,7 @@ export function JugadoresGestion({
     });
   }
 
-  const filtrados = res.items;
+  const filtrados = res.registros;
 
   return (
     <div className="space-y-3">
@@ -293,8 +293,8 @@ export function JugadoresGestion({
                           <Button variant="ghost" size="sm" onClick={() => setModal({ accion: "bloqueo", jugador: j })}>
                             {j.bloqueado ? "Desbloquear" : "Bloquear"}
                           </Button>
-                          <ResetPasswordButton
-                            action={resetPasswordFamiliaAction}
+                          <ReiniciarClaveButton
+                            action={reiniciarClaveFamiliaAction}
                             campos={{ jugadorId: j.id }}
                             destinatario={`la familia de ${j.nombre} ${j.apellido}`}
                           />
@@ -324,7 +324,7 @@ export function JugadoresGestion({
             ))}
           </ul>
 
-          <Paginacion page={res.page} totalPages={res.totalPages} totalItems={res.total} />
+          <Paginacion page={res.pagina} totalPages={res.totalPaginas} totalItems={res.total} />
         </div>
       )}
 

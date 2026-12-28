@@ -43,7 +43,7 @@ import {
   saludAutorizada,
 } from "@/lib/salud-autorizacion";
 
-// Gestión de jugadores (G3/G5): Escuela y Súper Admin; el DT solo resetea
+// Gestión de jugadores (G3/G5): Escuela y Súper Admin; el DT solo reinicia
 // contraseñas de familias de SUS categorías. Toda acción sensible se audita.
 
 export interface JugadorGestionDTO {
@@ -153,11 +153,11 @@ export async function listarJugadoresParaSelector(
 }
 
 export interface PaginatedJugadoresDTO {
-  items: JugadorGestionDTO[];
+  registros: JugadorGestionDTO[];
   total: number;
-  page: number;
+  pagina: number;
   limit: number;
-  totalPages: number;
+  totalPaginas: number;
 }
 
 export async function listarJugadoresGestion(
@@ -170,12 +170,12 @@ export async function listarJugadoresGestion(
     search?: string;
     bloqueado?: boolean;
     evaluacion?: FiltroEvaluacion;
-    page?: number;
+    pagina?: number;
     limit?: number;
   } = {},
 ): Promise<PaginatedJugadoresDTO> {
   const escuelaId = escuelaObjetivo(ctx, filtros.escuelaId);
-  const page = Math.max(1, filtros.page ?? 1);
+  const page = Math.max(1, filtros.pagina ?? 1);
   const limit = Math.max(1, filtros.limit ?? 20);
   const skip = (page - 1) * limit;
 
@@ -236,11 +236,11 @@ export async function listarJugadoresGestion(
   }
 
   return {
-    items,
+    registros: items,
     total,
-    page,
+    pagina: page,
     limit,
-    totalPages: Math.ceil(total / limit),
+    totalPaginas: Math.ceil(total / limit),
   };
 }
 
@@ -258,7 +258,7 @@ async function corteDeLaEscuela(escuelaId: string): Promise<Date> {
 export async function listarMorosos(ctx: AuthContext): Promise<JugadorGestionDTO[]> {
   requireRole(ctx, ["ESCUELA_ADMIN"]);
   const res = await listarJugadoresGestion(ctx, { estado: "ACTIVO", limit: 5000 });
-  return res.items.filter((j) => j.enMora);
+  return res.registros.filter((j) => j.enMora);
 }
 
 async function cargarJugador(ctx: AuthContext, jugadorId: string) {
@@ -568,7 +568,7 @@ async function resetFamilia(
 }
 
 /** Reset de contraseña de la familia (Escuela de su tenant o Súper Admin). */
-export async function resetPasswordFamilia(
+export async function reiniciarClaveFamilia(
   ctx: AuthContext,
   jugadorId: string,
   motivo?: string,
@@ -580,7 +580,7 @@ export async function resetPasswordFamilia(
 }
 
 /** Reset de contraseña por el DT: solo familias con TODOS sus hijos en sus categorías (G5). */
-export async function resetPasswordFamiliaDt(
+export async function reiniciarClaveFamiliaDt(
   ctx: AuthContext,
   jugadorId: string,
 ): Promise<{ email: string; passwordTemporal: string }> {

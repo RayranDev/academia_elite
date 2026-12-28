@@ -47,6 +47,35 @@ export async function categoriasDeEntrenador(entrenadorId: string) {
 }
 
 // Repositorio de entrenadores/DT (Capa 4). Firma con escuelaId (multi-tenant).
+/** Usuario (rol DT), entrenador y sus categorías: todo o nada. */
+export function crearEntrenadorConUsuario(
+  escuelaId: string,
+  data: { email: string; passwordHash: string; nombre: string; categoriaIds: string[] },
+) {
+  return db.$transaction(async (tx) => {
+    const user = await tx.user.create({
+      data: {
+        debeCambiarClave: true,
+        email: data.email,
+        passwordHash: data.passwordHash,
+        nombre: data.nombre,
+        rol: "DT",
+        escuelaId,
+      },
+    });
+    const entrenador = await tx.entrenador.create({
+      data: { userId: user.id, escuelaId },
+    });
+    await tx.entrenadorCategoria.createMany({
+      data: data.categoriaIds.map((categoriaId) => ({
+        entrenadorId: entrenador.id,
+        categoriaId,
+      })),
+    });
+    return entrenador;
+  });
+}
+
 export function listarEntrenadores(escuelaId: string) {
   return db.entrenador.findMany({
     where: { escuelaId },

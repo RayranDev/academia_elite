@@ -15,7 +15,7 @@ import {
   cambiarEstadoJugadorGestion,
   eliminarJugadorLogico,
   restaurarJugador,
-  resetPasswordFamilia,
+  reiniciarClaveFamilia,
 } from "@/services/gestion-jugadores.service";
 import { desbloquearAccesoJugador } from "@/services/bloqueo.service";
 
@@ -71,8 +71,8 @@ describe("escrituras cross-tenant del SUPER_ADMIN exigen motivo", () => {
     await expect(restaurarJugador(sa, "j1")).rejects.toThrow(MSG);
   });
 
-  it("resetPasswordFamilia rechaza sin motivo", async () => {
-    await expect(resetPasswordFamilia(sa, "j1")).rejects.toThrow(MSG);
+  it("reiniciarClaveFamilia rechaza sin motivo", async () => {
+    await expect(reiniciarClaveFamilia(sa, "j1")).rejects.toThrow(MSG);
   });
 
   it("desbloquearAccesoJugador rechaza sin motivo", async () => {

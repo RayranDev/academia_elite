@@ -31,8 +31,8 @@ import {
   cambiarEstadoJugadorGestion,
   eliminarJugadorLogico,
   restaurarJugador,
-  resetPasswordFamilia,
-  resetPasswordFamiliaDt,
+  reiniciarClaveFamilia,
+  reiniciarClaveFamiliaDt,
   type FichaMedicaEscuelaDTO,
 } from "@/services/gestion-jugadores.service";
 import {
@@ -41,10 +41,10 @@ import {
   desbloquearAccesoJugador,
   type ResultadoBloqueoMasivo,
 } from "@/services/bloqueo.service";
-import { actualizarDt, resetPasswordDt } from "@/services/entrenador.service";
+import { actualizarDt, reiniciarClaveDt } from "@/services/entrenador.service";
 import {
   editarUsuarioAdmin,
-  resetPasswordUsuarioAdmin,
+  reiniciarClaveUsuarioAdmin,
   editarEscuelaSuperAdmin,
 } from "@/services/admin-usuarios.service";
 import { cambiarMiPassword } from "@/services/cuenta.service";
@@ -301,7 +301,7 @@ export async function bloquearAccesoJugadoresAction(
   }
 }
 
-export async function resetPasswordFamiliaAction(
+export async function reiniciarClaveFamiliaAction(
   _prev: ActionResult<Credenciales> | undefined,
   formData: FormData,
 ): Promise<ActionResult<Credenciales>> {
@@ -313,7 +313,7 @@ export async function resetPasswordFamiliaAction(
     if (typeof jugadorId !== "string" || !jugadorId) {
       throw new ValidationError("Jugador inválido.");
     }
-    const data = await resetPasswordFamilia(ctx, jugadorId, ctx.soporte?.motivo);
+    const data = await reiniciarClaveFamilia(ctx, jugadorId, ctx.soporte?.motivo);
     // La familia recibe el link para fijar su clave; así el staff no necesita
     // dictarle la temporal por teléfono o WhatsApp (canal que no controlamos).
     await avisarSetPassword(data.email, await urlBase());
@@ -323,7 +323,7 @@ export async function resetPasswordFamiliaAction(
   }
 }
 
-export async function resetPasswordFamiliaDtAction(
+export async function reiniciarClaveFamiliaDtAction(
   _prev: ActionResult<Credenciales> | undefined,
   formData: FormData,
 ): Promise<ActionResult<Credenciales>> {
@@ -335,7 +335,7 @@ export async function resetPasswordFamiliaDtAction(
     if (typeof jugadorId !== "string" || !jugadorId) {
       throw new ValidationError("Jugador inválido.");
     }
-    const data = await resetPasswordFamiliaDt(ctx, jugadorId);
+    const data = await reiniciarClaveFamiliaDt(ctx, jugadorId);
     await avisarSetPassword(data.email, await urlBase());
     return { ok: true, data };
   } catch (e) {
@@ -366,7 +366,7 @@ export async function actualizarDtAction(
   }
 }
 
-export async function resetPasswordDtAction(
+export async function reiniciarClaveDtAction(
   _prev: ActionResult<Credenciales> | undefined,
   formData: FormData,
 ): Promise<ActionResult<Credenciales>> {
@@ -378,7 +378,7 @@ export async function resetPasswordDtAction(
     if (typeof entrenadorId !== "string" || !entrenadorId) {
       throw new ValidationError("DT inválido.");
     }
-    const data = await resetPasswordDt(ctx, entrenadorId);
+    const data = await reiniciarClaveDt(ctx, entrenadorId);
     return { ok: true, data };
   } catch (e) {
     return mapError(e);
@@ -408,7 +408,7 @@ export async function editarUsuarioAction(
   }
 }
 
-export async function resetPasswordUsuarioAction(
+export async function reiniciarClaveUsuarioAction(
   _prev: ActionResult<Credenciales> | undefined,
   formData: FormData,
 ): Promise<ActionResult<Credenciales>> {
@@ -420,7 +420,7 @@ export async function resetPasswordUsuarioAction(
     if (typeof userId !== "string" || !userId) {
       throw new ValidationError("Usuario inválido.");
     }
-    const data = await resetPasswordUsuarioAdmin(ctx, userId);
+    const data = await reiniciarClaveUsuarioAdmin(ctx, userId);
     return { ok: true, data };
   } catch (e) {
     return mapError(e);
