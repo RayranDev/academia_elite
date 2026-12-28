@@ -89,7 +89,8 @@ app | components  →  actions  →  services  →  repositories  →  prisma
 - **Lecturas que piden varios servicios en una misma pantalla**: `cache()` de React en
   el repositorio, con argumentos primitivos. Nadie modifica lo que devuelven.
 - **DTOs planos siempre.** Nunca devuelvas modelos Prisma a la UI; convertí con
-  los mappers de `src/lib/mappers/`.
+  los mappers de `src/lib/mappers/`. El tipo de un DTO vive junto al servicio que lo
+  devuelve, y un componente puede traerlo con `import type` (se borra al compilar).
 - **Motor de stats puro** (`src/lib/stats-engine/`): mismas entradas → mismas
   salidas, sin Prisma ni React. Lo reusan evaluaciones y simulador. No le metas
   efectos.
@@ -181,6 +182,7 @@ Detalle por endpoint en **[SEGURIDAD.md](docs/SEGURIDAD.md)** y **[HABEAS-DATA.m
   términos de framework quedan en inglés (`async`, `export`, `interface`).
   **Extendé en español**, no mezcles inglés en el dominio.
 - **Archivos**: `kebab-case` (`jugador.service.ts`, `action-result.ts`).
+- **Hooks**: el archivo se llama como el hook, `useNombre.ts(x)` (`useEnvioAccion.ts`).
 - **Componentes**: `PascalCase.tsx` (`PlayerCard.tsx`, `HubHero.tsx`).
 - **Acciones**: `camelCase` + sufijo `Action` (`subirFotoAction`).
 - **Servicios**: `camelCase` verbo primero (`obtenerDetalleJugadorDt`).
@@ -221,7 +223,7 @@ haga, por pequeño que sea:
 - **Nada se deja para después.** Un warning, un hallazgo del hook, un texto
   desalineado, un caso borde o un estado vacío sin resolver se cierran en la
   misma entrega. Si algo queda fuera de alcance de verdad, se dice de forma
-  explícita y se registra en `PENDIENTES.md`; nunca se omite en silencio.
+  explícita y se registra en `docs/PENDIENTES.md`; nunca se omite en silencio.
 - **Cada acción del usuario tiene respuesta visible.** Guardar, enviar o borrar
   siempre confirma el resultado (éxito, error, estado de carga). Si el usuario
   tiene que preguntarse "¿pasó algo?", el diseño falló.
@@ -264,6 +266,7 @@ haga, por pequeño que sea:
 | `MANUAL-DE-USO.md` | Guía de uso por rol. |
 | `DECISIONES.md` | Registro de decisiones de arquitectura/producto. |
 | `SEGURIDAD.md` | Checklist de seguridad por endpoint. |
+| `VARIABLES-DE-ENTORNO.md` | Las variables que lee el código y qué pasa si faltan. |
 | `HABEAS-DATA.md` | Tratamiento de datos personales de menores. |
 | `CURVA-DE-DESARROLLO.md` | Diseño conceptual de la curva de desarrollo (MEN diario). |
 | `GUIA-FONDOS.md` | Cómo funcionan los fondos y efectos de carta. |

@@ -33,7 +33,7 @@ deja de servir; después se inicia sesión de nuevo.
    hora. El Súper Admin **no** tiene acceso ambiental a los datos de un
    tenant fuera de esa sesión.
 3. **Usuarios**: gestión global de cuentas (de cualquier escuela): edición,
-   activar/desactivar, resetear contraseña.
+   activar/desactivar, reiniciar contraseña.
 4. **Parámetros**: ajusta el peso de MEN en el OVR y otros valores del motor de
    stats. Cada cambio queda **auditado** y solo afecta a evaluaciones futuras.
 5. **Fondos**: administra el catálogo de fondos de carta (requisitos, disponi-
@@ -326,8 +326,11 @@ defecto muestra los últimos 90 días; se puede elegir otro rango.
   revocado.
 - **¿Por qué no veo la estadística de un partido?** Todavía no arrancó — se
   publica cuando el DT inicia el Modo Sesión.
-- **Olvidé mi contraseña**: pedila al administrador de tu escuela (o al DT si
-  sos familia y todos tus hijos están en sus categorías), que puede regenerarla (queda auditado).
+- **Olvidé mi contraseña**: en la pantalla de ingreso pulsa «¿Olvidaste tu
+  contraseña?», escribe tu correo y usa el código de 6 dígitos que te llega para
+  crear una nueva. Si no tienes acceso a ese correo, pide una temporal a la
+  administración de tu escuela (o al entrenador, si eres familia y todos tus hijos
+  están en sus categorías); queda auditado.
 - **No hay rankings entre escuelas**: por privacidad de menores, la
   progresión de tu hijo/a solo se compara consigo mismo; el ranking de
   `/escuela` es interno a tu propia escuela.

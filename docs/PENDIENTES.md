@@ -16,35 +16,9 @@
 > Si un paquete queda parcialmente hecho, se recorta a lo que falta — no se
 > deja una tarea marcada "lista" a medio hacer.
 >
-> Última actualización: 2026-12-25 (se sacaron los puntos ya resueltos). Lo que
+> Última actualización: 2026-12-28 (se cerraron los puntos de código, TRAZABILIDAD #95). Lo que
 > depende de una persona (paneles externos, datos legales, decisiones) está marcado
 > con 👤.
-
-## ▶️ Orden de trabajo (acordado el 2026-12-24)
-
-**Las tres tandas están cerradas.** Cada punto terminado se borra de este archivo y se
-resume en TRAZABILIDAD.
-
-1. ~~Seguridad~~: hecho lo acordado (TRAZABILIDAD #89). En la auditoría de más abajo quedan el
-   segundo factor del súper admin, la auditoría de ingresos y la enumeración de cuentas.
-2. ~~Lo que la gente nota~~: hecho (TRAZABILIDAD #90).
-3. ~~Velocidad~~: hecho lo acordado (TRAZABILIDAD #91). Lo que sigue está en la auditoría de
-   rendimiento, más abajo.
-
-Lo siguiente es lo que queda de [Valor en siete días y carta como guía](#paquete--valor-en-siete-días-y-carta-como-guía-propuesto-2026-12-24).
-
----
-
-## Detalles de calidad vistos en la revisión previa al commit (2026-12-22)
-
-- Decidir y documentar en AGENTS.md el nombre de archivo de los hooks (hoy `useEnvioAccion`,
-  `useAsistenciaOptimista` en camelCase, frente a la regla de `kebab-case`).
-- La mayoría de las pantallas no tiene título propio en la pestaña del navegador: todas dicen el nombre
-  del sitio. Definirlo por pantalla con la plantilla de `metadata` de cada sección.
-- Decidir dónde viven los tipos de los DTO: hoy unos 80 componentes hacen `import type` desde `src/services/`. O se
-  mueven a `src/types/`, o se escribe la excepción en AGENTS.md §4 (solo tipos, sin código en ejecución).
-
----
 
 ## 👤 Dominio y posicionamiento (2026-12-18)
 
@@ -78,8 +52,6 @@ La guía de la escuela nueva, el aviso de carta lista a la familia y la medició
       Decidir dónde alojarlos; hoy cada paso trae una línea de ayuda.
 - [ ] **Quien dirige y además entrena necesita dos cuentas** con correos distintos. En una escuela chica
       puede trabar la primera semana. Decidir si una cuenta puede tener los dos roles.
-- [ ] **Manuales por módulo:** «Hoy» del entrenador, resumen de la escuela, inicio de la familia y
-      resumen del súper admin cambiaron; actualizar textos y capturas.
 - [ ] 👤 **Acompañar a dos o tres escuelas** hasta el primer cierre de caja: soporte que piden y qué
       siguen haciendo en Excel.
 - [ ] **Informe que recomienda:** «Tu pase mejoró. Esta semana trabaja esto», unido a la meta y a la
@@ -115,8 +87,8 @@ hasta aceptar; se sellan fecha y versión y queda en `AuditLog`. Falta:
   quien autoriza. Revisar si el consentimiento necesita una prueba más fuerte.
 - **Producción:** al publicar, comprobar que el código de verificación le llega a una
   cuenta de familia; sin él no puede autorizar fotos nuevas ni cambiar su correo.
-- **Manuales:** faltan las fichas de `jugador/perfil` (verificar antes de autorizar) y
-  de `escuela/ranking` («Quienes más progresan»).
+- **Manuales:** las fichas de `jugador/perfil` y `escuela/ranking` no describen la verificación antes
+  de autorizar ni «Quienes más progresan».
 - **Ranking y DT:** «Progreso del mes» (`/dt/perfil`) ordena a los jugadores por bonus
   de MEN. Los niños y las familias no lo ven.
 
@@ -156,13 +128,12 @@ hasta aceptar; se sellan fecha y versión y queda en `AuditLog`. Falta:
   - El reintento tiene un tope por hora. Si una familia lo alcanza, puede esperar o
     recuperar su contraseña por correo.
   - Si la plataforma reactiva una cuenta rechazada, esta queda sin contraseña y deja de
-    reintentar sola; se le entrega una temporal con «Resetear contraseña».
+    reintentar sola; se le entrega una temporal con «Reiniciar contraseña».
   - Al renovar la contraseña de una cuenta sin verificar se quitan sus solicitudes
     pendientes. Si alguna era legítima, el jugador queda sin acudiente y esa familia solo
     puede volver a pedirlo con otro correo.
   - Revisar a diario los vínculos por confirmar (Jugadores) y, en la plataforma, los
     rechazos y las altas de familia recientes.
-  - La escuela no recibe aviso cuando el solicitante verifica su correo: lo ve en la lista.
   - Las cuentas del alta asistida no firman la declaración de acudiente.
   - Inscripciones de un entrenador: la dirección es la que decide, así que debe revisar cada
     fila «Inscripción de un entrenador» antes de confirmar. Hay que ver si la acepta o no la
@@ -179,24 +150,18 @@ hasta aceptar; se sellan fecha y versión y queda en `AuditLog`. Falta:
     `UPSTASH_REDIS_REST_TOKEN`): sin él los límites de intentos (login, códigos, sumar un
     hijo) caen a memoria de cada proceso y dejan de ser un tope real. Verificarlo antes de
     abrir al público.
-  - Los intentos de sumar un hijo no dejan auditoría cuando fallan (solo el pedido que
-    se registra); si hace falta detectar sondeos, agregar un rastro del tope alcanzado.
   - El registro con código de invitación crea un jugador nuevo aunque la escuela ya lo
     tenga cargado (duplicado; el DT lo ve al aprobar).
-  - La confirmación se avisa solo dentro de la app, no por correo.
   - Los avisos que viajan con una transacción se escriben directo en la tabla: cuando
     existan canales de correo o WhatsApp no saldrán por ellos.
 - **Supresión:** la pide la familia por un canal externo que aún no está publicado; no
   alcanza las observaciones libres del entrenador ni los respaldos. Definir retención.
 - **Origen en la ficha médica:** los historiales dicen quién cargó cada registro; la ficha
   médica (incluido el apto, que alimenta el aviso de vencidos) solo lo deja en `AuditLog`.
-- **Mensaje de la foto:** el aviso de autorización de la foto puede verse un instante antes
-  de que la tarjeta se actualice (en salud ya espera a que termine el guardado).
-- **Manuales:** faltan «Físico» y «Borrar salud» (escuela y soporte), «Físico y lesiones»
+- **Manuales:** las fichas existentes no describen «Físico» ni «Borrar salud» (escuela y soporte), «Físico y lesiones»
   (DT), «Salud y físico», aviso de autorización y privacidad con cuenta bloqueada
   (familia), «Crea tu contraseña», el campo «Pie hábil», «Vínculos por confirmar»
   (escuela), la pantalla de espera y las casillas del registro (familia).
-- **Carga masiva:** la importación por Excel no incluye pie hábil, estatura ni peso.
 
 ---
 
@@ -255,9 +220,6 @@ Modo Sesión, revocación de sesiones, solicitudes) ya están cerrados: ver TRAZ
   HTTPS (proxy con certificado propio, nombres `__Secure-`/`__Host-`): la sesión revocada termina en el login
   sin bucle, y con el borrado anterior el bucle se reproduce. Los e2e corren sobre HTTP y no lo cubren, así
   que tras el deploy conviene repetirlo una vez: cambiar la contraseña con dos sesiones abiertas.
-- **`/api/salir` redirige con URL absoluta** armada desde `req.url`. En Vercel el host es el real; detrás de
-  un proxy inverso que mapee a otro puerto interno (VPS) redirigiría al host interno. Pasarlo a una
-  redirección relativa antes de migrar.
 - **Segundo factor para el SUPER_ADMIN.** El tope de intentos por correo (20 cada 15 minutos) permite que un
   tercero que conozca el correo mantenga la cuenta bloqueada mientras siga insistiendo. Es el costo aceptado
   de no permitir intentos ilimitados rotando IPs; la salida de fondo es MFA y una alerta ante bloqueos
@@ -269,14 +231,10 @@ Modo Sesión, revocación de sesiones, solicitudes) ya están cerrados: ver TRAZ
 - **Verificar el correo pide una contraseña nueva solo a las cuentas de familia.** Las ya
   verificadas conservan la suya, y los demás roles (entrenador, escuela) no la reciben en
   ese paso; falta decidir si se extiende.
-- **`rol` y `escuelaId` salen del token, no de la base:** un usuario cambiado de rol o escuela conserva los
-  datos viejos hasta volver a iniciar sesión. Hoy ningún flujo cambia el rol de un usuario existente.
-- **Huecos de auditoría:** inicio de sesión (correcto y fallido), alta de DT, CRUD de staff, códigos de
-  invitación, escudo, marca y landing; `editarUsuarioAdmin` no guarda el antes/después.
-- **Enumeración de cuentas:** el registro dice si el correo ya existe y el login responde más rápido cuando
-  la cuenta no existe (no corre bcrypt).
-- **Historial de git:** pasar un escáner de secretos (gitleaks o trufflehog); la auditoría solo revisó los
-  archivos versionados.
+- **El registro dice si un correo ya tiene cuenta** (decisión): ocultarlo obliga a resolver el alta por
+  correo. El tiempo de respuesta del ingreso ya no delata si la cuenta existe.
+- **Historial de git:** revisado el 2026-12-28 con patrones de claves (398 commits, sin hallazgos reales).
+  Un escáner dedicado (gitleaks) cubre más formatos; hay que autorizar su descarga.
 
 **Rendimiento** (lo ya corregido: TRAZABILIDAD #91)
 
@@ -287,14 +245,9 @@ Modo Sesión, revocación de sesiones, solicitudes) ya están cerrados: ver TRAZ
   retirada tardaría ese tiempo en desaparecer de quien ya la vio) o solo `ETag` con revalidación.
 - **Avatares (~36 KB) en la carga inicial** de toda pantalla con cartas, y unos 190 KB comunes a todos los
   paneles (medido sin caché, con la app compilada).
-- **Índices faltantes** (`AuditLog` por fecha en toda la plataforma, `Membresia` por período y estado). Verificar con `EXPLAIN` antes de migrar.
-- **`sharp` cargado por todos los layouts** a través de `escuela.service.ts`.
-- **Importaciones masivas:** una escritura por fila, en serie y sin `maxDuration`.
-- **Cron `men-diario`:** lee los parámetros de la curva con una consulta por escuela, todas a la vez.
-  Con muchas escuelas conviene traerlos en una sola.
 - **Listados que cargan la plantilla completa** para calcular un conteo, un promedio o un top 20.
-- **Región de Vercel frente a la de Supabase:** sin confirmar; si no coinciden, cada consulta repetida
-  cuesta mucho más.
+- **Región 👤:** las funciones de Vercel corren en `iad1` (Washington). Confirmar en el panel de Supabase que
+  la base esté en el este de Estados Unidos; si no, cada consulta cuesta mucho más.
 
 ---
 
@@ -337,19 +290,13 @@ Verificados contra el código; el detalle completo está en
   `CRON_SECRET` que lee el código. Reescribirlo contra los `process.env.*` reales.
 - **Hallazgos de Gemini ya verificados** (detalle y evidencia en
   `docs/auditoria/VERIFICACION-2026-10-19.md`). Reales y pendientes:
-  - **`TabBarMovil`: el menú "Más" no cierra con Escape** (QA-008, Bajo; el
-    "focus trap" que pedía el reporte no aplica a un menú no modal).
-  - **`crearEvaluacionAction` sin rate limit ni clave de idempotencia**
-    (QA-007, Bajo: el botón ya se deshabilita al enviar).
-  - **`MANUAL-DE-USO.md` incompleto o incorrecto** (DOC-005/006/007): omite 7
-    pantallas de Escuela (Pagos, Egresos, Descuentos, Staff, Conceptos, Morosos,
-    Mi cuenta) y Pagos/Calendario/Mi cuenta de la familia, y describe la recuperación con
-    enlace cuando es con código de 6 dígitos. Se resuelve con los manuales por
-    módulo (paquete de Calidad), no parchando este archivo.
+  - **`MANUAL-DE-USO.md` incompleto** (DOC-005/006): omite pantallas de Escuela y de la familia que ya
+    tienen ficha en `docs/manuales/`. Pasa a ser un índice cuando las fichas se versionen.
   Descartados: QA-011 (no hay switches), DOC-009 (ya actualizado), DOC-010
   (ya conocido).
-- **Actualizar los manuales de los tres inicios** (`super-admin/resumen.md`, `escuela/resumen.md` y
-  `entrenador/hoy.md`, en `manuales/fuentes/`): describen las pantallas anteriores a los hitos 93 y 94.
+- **Inicio del súper admin, por revisar en pantalla:** el renglón de escuelas nuevas que no terminaron de
+  arrancar (botón «Ver escuelas») solo puede aparecer desde el 2027-01-01, siete días después de la
+  primera fecha que cuenta. El manual lo describe por la regla, sin captura.
 - **Recapturar las figuras 6 a 8 del manual de Entrenador** (Mediciones): muestran el indicador
   de desarrollo de Next.js (círculo "N"). Recapturar contra la app compilada.
 
@@ -407,11 +354,11 @@ Orden sugerido:
    docs. Entrega `docs/auditoria/REPORTE-QA-CIEGO-<fecha>.md`; recién después, el
    triage. Cada hallazgo confirmado termina corregido (con test), en este archivo o
    descartado.
-2. **Manuales completos por rol** (`POLITICA-MANUALES.md` v2, prompt **P10**): los cuatro
-   roles, **todas** sus pantallas, entregados en **Word y PDF**. La herramienta
-   `npm run manuales:cobertura` mide el avance por ruta; `npm run manuales:build` genera
-   los entregables. Orden: **súper admin, administrador de escuela, entrenador, familia**. Después **P11** y una prueba de lectura con una persona nueva.
-   `docs/MANUAL-DE-USO.md` pasa a ser un índice cuando cada rol esté completo.
+2. **Manuales por rol:** ya hay ficha para todas las pantallas (65 de 65) y se generan en Word y PDF.
+   Falta **volver a verificar las 40 fichas escritas en octubre** por otro agente: en las dos que se
+   revisaron el 2026-12-28 (pagos de la familia y eventos del entrenador) había opciones, reglas y
+   botones que no coinciden con la pantalla. Siguen las de cobranza de la escuela (membresías, pagos,
+   morosos) y el inicio de la familia. Después, una prueba de lectura con una persona nueva.
 3. Los manuales generados son **material de capacitación local**: no se versionan (carpeta
    `salida/` ignorada); los de octubre de 2026 anteriores a este proceso quedaron en
    `docs/manuales/salida/previos-2026-10-18/`.
@@ -445,15 +392,11 @@ desde el código. Orden sugerido:
 > decisión de arquitectura (Auth) o de infraestructura (backups,
 > observabilidad, CI) para un entorno que todavía puede cambiar.
 
-- **Decisión de Auth** (Media). `next-auth ^5.0.0-beta.31`. Verificado (oct. 2026):
-  Auth.js pasó al equipo de Better Auth (22-sep-2025); la v5 sigue en beta y recibe
-  solo parches de seguridad; recomiendan Better Auth para proyectos nuevos.
-  Recomendación: quedarse en v5, **fijar la versión exacta**, seguir los avisos de
-  seguridad y evaluar Better Auth tras el lanzamiento (ojo: el proxy lee el JWT sin
-  base de datos y hay que confirmar que Better Auth lo cubra). Volver a v4 se
-  descarta; Supabase Auth exigiría sincronizar identidades y rehacer OTP/roles.
-  Dispara la migración antes: una vulnerabilidad sin parche, una incompatibilidad
-  con Next, o necesitar MFA/SSO.
+- **Decisión de Auth** (Media). `next-auth 5.0.0-beta.32`, con la versión exacta fijada. Auth.js pasó al
+  equipo de Better Auth (22-sep-2025); la v5 sigue en beta y recibe solo parches de seguridad. Se queda en
+  v5 y se evalúa Better Auth tras el lanzamiento (el proxy lee el JWT sin base de datos: confirmar que lo
+  cubra). Dispara la migración antes: una vulnerabilidad sin parche, una incompatibilidad con Next, o
+  necesitar MFA/SSO.
 - **Backups / PITR** (Chico, config). Ver el paquete de protección y el checklist
   de lanzamiento: Free no tiene backups automáticos; con datos reales de menores,
   pasar a Pro y evaluar PITR.
@@ -464,9 +407,6 @@ desde el código. Orden sugerido:
   pasar por `HABEAS-DATA.md` primero, como cualquier tercero nuevo).
   Reevaluar cuando el SDK de Sentry madure para Turbopack, o buscar una
   alternativa self-hosted que no saque datos del proyecto.
-- **Bienvenida del jugador** (Chico). `OnboardingBienvenida` debería usar `Modal` (cerrar con
-  Escape, desplazarse en pantallas bajas) y no aparecer encima de «Avisos importantes» cuando
-  coinciden en el primer ingreso.
 - **Que Vercel espere a las pruebas antes de publicar** (Media). El CI ya corre el build y
   los E2E, pero el despliegue de `main` arranca al mismo tiempo, sin esperar el resultado. Se
   resuelve en la configuración (Deployment Checks de Vercel, o `main` protegida y entrar
@@ -519,16 +459,13 @@ No se tocan hasta poder reproducirlos; el código no muestra el defecto.
   antes de escribir código (§57).
 - **Herramientas de formación/táctica.** Diferidas a una ronda de planeamiento
   propia; hoy sin ninguna definición.
-- **Mejoras propuestas por Gemini (con recomendación).** (1) **Comprobante de pago
-  en PDF** para la familia: bajo riesgo, esfuerzo M, hacerlo primero; llamarlo
-  "comprobante de pago", no factura (consultar al contador por la DIAN). (2)
-  **Recordatorios de cobranza por email** (Resend integrado y dominio verificado)
-  antes que WhatsApp. (3) **WhatsApp**: piloto con una escuela; paga por
-  mensaje de plantilla y exige número verificado, plantillas aprobadas y
-  consentimiento de Habeas Data. (4) **Pasarela PSE/Wompi**: espera a la empresa
-  constituida y a definir si recauda la plataforma o cada escuela. (5) **Modo
-  offline**: primero confirmar con los DTs que ocurre; empezar por un borrador
-  local del formulario, no por un offline completo.
+- **Mejoras propuestas por Gemini (con recomendación).** (1) **Recordatorios de cobranza por email**
+  (Resend integrado y dominio verificado) antes que WhatsApp. (2) **WhatsApp**: piloto con una escuela;
+  paga por mensaje de plantilla y exige número verificado, plantillas aprobadas y consentimiento de Habeas
+  Data. (3) **Pasarela PSE/Wompi**: espera a la empresa constituida y a definir si recauda la plataforma o
+  cada escuela. (4) **Modo offline**: primero confirmar con los DTs que ocurre; empezar por un borrador
+  local del formulario, no por un offline completo. Consultar al contador por la DIAN antes de llamar
+  factura al comprobante de pago que ya existe.
 - **Countdown al iniciar sesión.** Cortado (§56). Si se retoma, que sea de 1
   segundo y salteable.
 
@@ -546,9 +483,7 @@ carta nueva) ya están corregidos. Queda:
 - [ ] Sesiones cerradas antes del 2026-12-23: quienes el DT no tocó no tienen asistencia guardada,
       aunque el cierre los mostró presentes. Se corrige a mano desde "Pasar lista" del evento.
 - [ ] Familia con 4G lenta: pantalla en blanco 2,4 s y carga completa 5,9 s (servidor local).
-- [ ] Sin recorrer: escuela (alta, solicitudes, cobros) y super admin.
-- [ ] Los manuales todavía dicen "Iniciar sesión" para el Modo Sesión: ahora es
-      "Empezar entrenamiento" o "Empezar partido" (textos y capturas).
+- [ ] Sin recorrer a mano: alta de una escuela, solicitudes de ingreso y la sesión de soporte.
 
 Límites conocidos de la sincronización de asistencia: dos pestañas abiertas en el mismo evento
 pueden pisarse la cola; "Pasar lista" no limpia `justificado` al marcar presente.
@@ -568,22 +503,14 @@ familia se corrigieron (ver `TRAZABILIDAD.md` §65). Lo que sigue abierto:
       cargarlos) y cierre de mes. Validar la lista con el contador de una escuela.
 - [ ] Informe de progreso: el super admin no lo tiene (ni en sesión de soporte), y la familia
       bloqueada por mora no lo ve. Confirmar si ambas cosas están bien.
-- [ ] Los manuales por módulo de cobranza (`docs/manuales/`) describen el desplegable de estados
+- [ ] Los manuales de cobranza de la escuela (`docs/manuales/`) describen el desplegable de estados
       anterior: hay que actualizarlos y recapturar.
-- [ ] Morosos: sin contacto ni recordatorio a la familia; solo permite bloquear.
+- [ ] Morosos: sin recordatorio a la familia (el contacto se ve en Reportes → Cartera por edades).
 - [ ] La plataforma no registra lo que cada escuela paga por usarla (plan, vencimiento).
 
-**Menores**
+## Mantenibilidad que quedó (issues #36 y #37)
 
-- [ ] Sin recorrer: alta de eventos, anuncios, branding, descuentos, guardar un egreso.
-- [ ] Capas: `categoria.service` y `entrenador.service` todavía usan Prisma directo; su escritura va
-      en el repositorio, como ya se hizo con la evaluación.
-- [ ] Nombres en inglés: la familia `resetPassword*` (servicios, acciones, `ResetPasswordButton` y «Resetear
-      contraseña» en pantalla) pasa a «reiniciar», toda junta en una entrega propia. El código de
-      auditoría `RESET_PASSWORD_USUARIO` no se cambia: ya está escrito en registros históricos.
-- [ ] Un filtro repetido en la URL (`?q=a&q=b`) llega como lista y puede dar error 500 en leads,
-      escuelas, jugadores y cuotas. Auditoría y usuarios ya usan `primerValor`.
-- [ ] Escuelas (super admin): una página que no existe muestra «Aún no hay escuelas».
-- [ ] `UpcomingList` es el único componente de eventos con nombre en inglés: renombrarlo.
-- [ ] Los listados paginados mezclan idiomas (`items`, `page`, `totalPages`); auditoría y eventos ya
-      usan `registros`, `pagina` y `totalPaginas`.
+- `jugador.repository.ts` (unas 850 líneas) y `evento.repository.ts` (unas 790) siguen grandes. El servicio
+  de eventos ya se dividió; los repositorios son listas de consultas y se dividen cuando estorben.
+- Queda repetición en los formularios en ventana de escuela y administración, y entre los servicios de
+  jugador y de membresía. Las descargas en Excel ya comparten una sola pieza.

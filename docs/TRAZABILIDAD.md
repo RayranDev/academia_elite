@@ -3202,6 +3202,34 @@ Antes eran 22 recuadros del mismo tamaño, muchos en cero, sin decir qué hacer 
 - El marcador en vivo y los penales vuelven a comprobar la escuela del partido antes de escribir, además del
   control que ya hacía el servicio.
 - El gráfico semanal, la lista de cifras y «Por atender» son compartidos por los inicios (`components/panel/`).
+- **Manuales y videos (2026-12-27):** los capítulos de los tres inicios se reescribieron con capturas nuevas de la
+  base de pruebas, y ocho videos que mostraban las pantallas anteriores se rehicieron con las actuales, sin grabar voz.
+
+## 95. Barrido de pendientes (2026-12-28)
+
+- **Seguridad:** un cambio de rol o de escuela cierra la sesión vigente; el ingreso tarda lo mismo exista o no
+  la cuenta y deja rastro de los fallidos; se auditan las altas de DT y de personal, los códigos de invitación,
+  el escudo, la marca, la landing, el antes y el después al editar un usuario y el tope de intentos de vincular
+  un hijo; `/api/salir` redirige en relativo; una evaluación repetida del mismo jugador se frena; aviso si la
+  cabecera de IP configurada no llega.
+- **Lo que la gente nota:** un filtro repetido en la URL ya no da error; cada pantalla tiene su título; la
+  bienvenida usa el mismo diálogo que el resto y no tapa los avisos; «Revisar pagos» llega a la lista; el menú
+  «Más» cierra con Escape; el buscador de jugadores se puede usar con teclado; un comentario rechazado explica
+  por qué; publicar un anuncio y agregar precio, concepto o descuento confirman el resultado; Morosos enlaza al
+  contacto de cada familia.
+- **Vínculos:** la familia recibe un correo al confirmarse (sin el nombre del niño) y la dirección se entera
+  cuando quien pide un vínculo verifica su correo.
+- **Carga por Excel:** admite pie hábil y escribe todo de una vez. Estatura y peso quedan fuera a propósito:
+  son datos de salud y piden autorización de la familia.
+- **Rendimiento:** índices para el historial de la plataforma y las cuotas por período (medidos en local: 41 ms
+  a 0,3 ms y 16 ms a 6 ms), `sharp` se carga solo al procesar fotos y el cron de MEN lee las curvas en dos
+  consultas.
+- **Mantenibilidad:** el servicio de eventos (1.200 líneas) se dividió por caso de uso; las ocho descargas en
+  Excel comparten una pieza; categorías y entrenadores escriben desde el repositorio; `resetPassword` pasa a
+  «reiniciar»; los listados paginados usan `registros`, `pagina` y `totalPaginas`.
+- **Documentación:** `VARIABLES-DE-ENTORNO.md` (con prueba que avisa si falta una), plan de salida de
+  `unsafe-eval` en `SEGURIDAD.md` y manuales de reportes, recibos e informe; reescritos los de pagos de la
+  familia y eventos del entrenador. Las 65 pantallas tienen ficha (los manuales todavía no se versionan).
 
 ---
 
