@@ -1,4 +1,3 @@
-import sharp from "sharp";
 import { ValidationError } from "@/lib/errors";
 
 // Alineado con serverActions.bodySizeLimit (4mb) y el tope duro de Vercel (4.5 MB).
@@ -13,11 +12,16 @@ const MAX_LADO = 800;
  */
 export const MAX_PIXELES = 50_000_000;
 
+type Imagen = ReturnType<(typeof import("sharp"))["default"]>;
+
 /** Abre, transforma y devuelve la imagen; si no se puede, lo dice sin tecnicismos. */
 async function procesar(
   buf: Buffer,
-  pasos: (imagen: ReturnType<typeof sharp>) => ReturnType<typeof sharp>,
+  pasos: (imagen: Imagen) => Imagen,
 ): Promise<Buffer> {
+  // `sharp` es nativo y pesado: se carga al procesar, no al importar el módulo
+  // (los layouts lo arrastraban a través de `escuela.service`).
+  const { default: sharp } = await import("sharp");
   try {
     return await pasos(sharp(buf, { limitInputPixels: MAX_PIXELES })).toBuffer();
   } catch (e) {

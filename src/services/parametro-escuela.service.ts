@@ -10,6 +10,7 @@ import { listarParametrosPorPrefijo } from "@/repositories/parametro.repository"
 import { obtenerEscuela } from "@/repositories/escuela.repository";
 import {
   listarOverrides,
+  listarOverridesDeEscuelas,
   upsertOverride,
   eliminarOverride,
 } from "@/repositories/parametro-escuela.repository";
@@ -202,13 +203,10 @@ export async function listarMetricasCurvaEscuelaAdmin(
   return resolverParametros([...CLAVES_CURVA_OVERRIDEABLE], global, override);
 }
 
-/**
- * Objeto CURVA completo (10 keys) con los 5 overrideables resueltos para esta
- * escuela — para el cron y cualquier cálculo per-escuela. Las otras 5 quedan
- * en su valor hardcodeado (nunca son overrideables por escuela).
- */
-export async function resolverCurvaEscuela(escuelaId: string): Promise<Curva> {
-  const { global, override } = await cargarValoresCurva(escuelaId);
+function curvaDesde(
+  global: Record<string, number>,
+  override: Record<string, number>,
+): Curva {
   const efectivo = mezclarParametros(global, override);
   return {
     ...CURVA,
@@ -218,4 +216,40 @@ export async function resolverCurvaEscuela(escuelaId: string): Promise<Curva> {
     TOPE_RENDIMIENTO_BONUS: efectivo.CURVA_TOPE_RENDIMIENTO_BONUS,
     UMBRAL_AUSENCIAS: efectivo.CURVA_UMBRAL_AUSENCIAS,
   };
+}
+
+/**
+ * Objeto CURVA completo (10 keys) con los 5 overrideables resueltos para esta
+ * escuela. Las otras 5 quedan en su valor hardcodeado (nunca son overrideables
+ * por escuela).
+ */
+export async function resolverCurvaEscuela(escuelaId: string): Promise<Curva> {
+  const { global, override } = await cargarValoresCurva(escuelaId);
+  return curvaDesde(global, override);
+}
+
+/** Lo mismo para varias escuelas, con dos consultas en total (cron diario). */
+export async function resolverCurvasEscuelas(
+  escuelaIds: string[],
+): Promise<Map<string, Curva>> {
+  if (escuelaIds.length === 0) return new Map();
+  const [curvaGlobal, overrides] = await Promise.all([
+    listarParametrosPorPrefijo("CURVA_"),
+    listarOverridesDeEscuelas(escuelaIds),
+  ]);
+  const global = {
+    ...PARAMETROS_DEFECTO,
+    ...Object.fromEntries(curvaGlobal.map((p) => [p.clave, p.valor])),
+  };
+  return new Map(
+    escuelaIds.map((escuelaId) => [
+      escuelaId,
+      curvaDesde(
+        global,
+        Object.fromEntries(
+          overrides.filter((o) => o.escuelaId === escuelaId).map((o) => [o.clave, o.valor]),
+        ),
+      ),
+    ]),
+  );
 }

@@ -20,7 +20,10 @@ vi.mock("@/repositories/evento.repository", () => ({
   asistenciasRecientesGlobal: m.asistencias,
   estadisticasRecientesGlobal: m.estadisticas,
 }));
-vi.mock("@/services/parametro-escuela.service", () => ({ resolverCurvaEscuela: m.curva }));
+vi.mock("@/services/parametro-escuela.service", () => ({
+  resolverCurvasEscuelas: async (ids: string[]) =>
+    new Map(await Promise.all(ids.map(async (id) => [id, await m.curva(id)] as const))),
+}));
 
 import { CURVA } from "@/lib/curva";
 import { recalcularMenDiario } from "@/services/curva.service";

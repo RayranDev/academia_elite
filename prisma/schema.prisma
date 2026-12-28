@@ -780,6 +780,7 @@ model AuditLog {
   createdAt DateTime @default(now())
 
   @@index([escuelaId, createdAt])
+  @@index([createdAt]) // historial de toda la plataforma
 }
 
 // Catálogo de conceptos de cobro DE CADA ESCUELA. Mezcla dos poblaciones:
@@ -850,6 +851,7 @@ model Membresia {
   @@unique([escuelaId, jugadorId, periodo, conceptoId])
   @@index([escuelaId])
   @@index([conceptoId])
+  @@index([periodo, estado]) // métricas de la plataforma por período
 }
 
 // Lista de precios de la escuela. Sin esto no hay forma de generar la cobranza

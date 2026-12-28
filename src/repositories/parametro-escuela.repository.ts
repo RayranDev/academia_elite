@@ -9,6 +9,14 @@ export function listarOverrides(escuelaId: string) {
   });
 }
 
+/** Los overrides de varias escuelas en una sola consulta (cron diario). */
+export function listarOverridesDeEscuelas(escuelaIds: string[]) {
+  return db.parametroEscuela.findMany({
+    where: { escuelaId: { in: escuelaIds } },
+    select: { escuelaId: true, clave: true, valor: true },
+  });
+}
+
 export function upsertOverride(escuelaId: string, clave: string, valor: number) {
   return db.parametroEscuela.upsert({
     where: { escuelaId_clave: { escuelaId, clave } },

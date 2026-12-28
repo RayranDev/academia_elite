@@ -12,9 +12,8 @@ import {
   calcularRendimientoBonus,
   inicioVentanaCurva,
   CURVA,
-  type Curva,
 } from "@/lib/curva";
-import { resolverCurvaEscuela } from "@/services/parametro-escuela.service";
+import { resolverCurvasEscuelas } from "@/services/parametro-escuela.service";
 
 /** Jugadores por escritura: acota los parámetros de cada consulta. */
 const TAMANO_LOTE = 1000;
@@ -45,18 +44,10 @@ export async function recalcularMenDiario(): Promise<{ actualizados: number }> {
   const insumos = agregarInsumosPorJugador(asistencias, estadisticas);
 
   // Agrupamos los jugadores activos por escuela para resolver la curva
-  // (global + override) una sola vez por escuela, no por jugador.
-  const escuelaIds = [...new Set(activos.map((j) => j.escuelaId))];
-  const curvasPorEscuela = new Map(
-    await Promise.all(
-      escuelaIds.map(
-        async (escuelaId): Promise<[string, Curva]> => [
-          escuelaId,
-          await resolverCurvaEscuela(escuelaId),
-        ],
-      ),
-    ),
-  );
+  // (global + override) de todas las escuelas juntas, no una por una.
+  const curvasPorEscuela = await resolverCurvasEscuelas([
+    ...new Set(activos.map((j) => j.escuelaId)),
+  ]);
 
   const idsPorBonus = new Map<number, string[]>();
   for (const j of activos) {
