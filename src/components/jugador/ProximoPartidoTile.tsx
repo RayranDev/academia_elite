@@ -3,7 +3,7 @@ import { Card } from "@/components/ui/Card";
 import { FechaLocal } from "@/components/ui/FechaLocal";
 import { RespuestaConvocatoria } from "@/components/eventos/RespuestaConvocatoria";
 import { juegaDeLocal } from "@/lib/eventos/localia";
-import type { ProximoEventoDTO } from "@/services/evento.service";
+import type { ProximoEventoDTO } from "@/services/evento-jugador.service";
 
 export function ProximoPartidoTile({
   evento,

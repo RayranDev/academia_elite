@@ -3,9 +3,9 @@ import { startOfMonth, endOfMonth, addMonths } from "date-fns";
 import { requireAuthContext } from "@/lib/auth/session";
 import {
   listarCalendarioDt,
-  listarCanchasDt,
   type EventoCalendarioDTO,
-} from "@/services/evento.service";
+} from "@/services/evento-agenda.service";
+import { listarCanchasDt } from "@/services/evento.service";
 import {
   listarCategoriasDelDt,
   listarActivosDt,
@@ -16,6 +16,8 @@ import { Card } from "@/components/ui/Card";
 import { FechaLocal } from "@/components/ui/FechaLocal";
 import { ETIQUETA_TIPO, FONDO_TIPO } from "@/components/calendar/tipos";
 import type { TipoEvento } from "@/types";
+
+export const metadata = { title: "Calendario" };
 
 function proximosEventos(
   eventos: EventoCalendarioDTO[],

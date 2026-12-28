@@ -21,7 +21,7 @@ import { TEXTO_TIPO, ETIQUETA_TIPO, ICONO_TIPO } from "@/components/calendar/tip
 import { FechaLocal } from "@/components/ui/FechaLocal";
 import { Badge } from "@/components/ui/Badge";
 import { cn } from "@/lib/cn";
-import type { EventoCalendarioDTO } from "@/services/evento.service";
+import type { EventoCalendarioDTO } from "@/services/evento-agenda.service";
 import type { TipoEvento } from "@/types";
 
 export function MonthGrid({

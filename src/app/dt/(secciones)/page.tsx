@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { CheckCircle2 } from "lucide-react";
 import { requireAuthContext } from "@/lib/auth/session";
-import { listarProximosEventosDt, obtenerEventosDeHoyDt } from "@/services/evento.service";
+import {
+  listarProximosEventosDt,
+  obtenerEventosDeHoyDt,
+} from "@/services/evento-agenda.service";
 import { listarPlantillaDt, listarSolicitudesDt } from "@/services/jugador.service";
 import { AgendaDt } from "@/components/dt/AgendaDt";
 import { EventoHoyCard } from "@/components/dt/EventoHoyCard";
@@ -12,6 +15,8 @@ import { eventoDestacadoId } from "@/lib/eventos/hoy";
 import { ZONA_ESCUELA } from "@/lib/fecha-calendario";
 import { jugadoresParaEvaluar } from "@/lib/panel-dt";
 import { plural } from "@/lib/plural";
+
+export const metadata = { title: "Hoy" };
 
 /** "miércoles 30 de septiembre" en el día de la ESCUELA (no el del servidor). */
 function diaLegible(): string {

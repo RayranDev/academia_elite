@@ -21,7 +21,7 @@ vi.mock("@/lib/db", () => ({ db: {} }));
 vi.mock("@/lib/auth/session", () => ({ requireAuthContext: async () => ({}) }));
 vi.mock("@/lib/auth/cookie-hijo-activo", () => ({ leerHijoActivo: async () => null }));
 vi.mock("@/services/hijo-activo.service", () => ({ resolverHijoActivo: async () => null }));
-vi.mock("@/services/evento.service", () => ({
+vi.mock("@/services/evento-agenda.service", () => ({
   listarEventosDt: m.listarEventosDt,
   listarEventosJugador: m.listarEventosJugador,
 }));

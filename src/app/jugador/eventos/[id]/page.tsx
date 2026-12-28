@@ -3,12 +3,14 @@ import { notFound } from "next/navigation";
 import { juegaDeLocal, marcadorPropio } from "@/lib/eventos/localia";
 import { requireAuthContext } from "@/lib/auth/session";
 import { leerHijoActivo } from "@/lib/auth/cookie-hijo-activo";
-import { obtenerDetalleEventoJugador } from "@/services/evento.service";
+import { obtenerDetalleEventoJugador } from "@/services/evento-detalle.service";
 import { DomainError } from "@/lib/errors";
 import { Card } from "@/components/ui/Card";
 import { FechaLocal } from "@/components/ui/FechaLocal";
 import { RespuestaConvocatoria } from "@/components/eventos/RespuestaConvocatoria";
 import { ETIQUETA_TIPO, ICONO_TIPO, TEXTO_TIPO } from "@/components/calendar/tipos";
+
+export const metadata = { title: "Evento" };
 
 export default async function EventoJugadorPage({
   params,

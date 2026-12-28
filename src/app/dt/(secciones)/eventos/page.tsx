@@ -1,17 +1,24 @@
 import { requireAuthContext } from "@/lib/auth/session";
-import { listarEventosDt } from "@/services/evento.service";
+import { listarEventosDt } from "@/services/evento-agenda.service";
 import { EventosListado } from "@/components/eventos/EventosListado";
 import { ESTADOS_EVENTO, TIPOS_EVENTO } from "@/types";
-import { enteroPositivo, opcionValida } from "@/lib/parametros-url";
+import {
+  enteroPositivo,
+  opcionValida,
+  primerValor,
+  type Parametro,
+} from "@/lib/parametros-url";
 import { rangoDeFiltro } from "@/lib/fecha-calendario";
+
+export const metadata = { title: "Eventos" };
 
 interface PageProps {
   searchParams: Promise<{
     tipo?: string;
     estado?: string;
-    desde?: string;
-    hasta?: string;
-    page?: string;
+    desde?: Parametro;
+    hasta?: Parametro;
+    page?: Parametro;
   }>;
 }
 
@@ -22,7 +29,7 @@ export default async function EventosDtPage({ searchParams }: PageProps) {
   const res = await listarEventosDt(ctx, {
     tipo: opcionValida(params.tipo, TIPOS_EVENTO),
     estado: opcionValida(params.estado, ESTADOS_EVENTO),
-    ...rangoDeFiltro(params.desde, params.hasta),
+    ...rangoDeFiltro(primerValor(params.desde), primerValor(params.hasta)),
     pagina: enteroPositivo(params.page),
   });
 

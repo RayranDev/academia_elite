@@ -32,7 +32,7 @@ import {
   crearObservacion as crearObservacionRepo,
   listarObservacionesDeJugador,
 } from "@/repositories/observacion.repository";
-import { publicarResultadoYNotificar } from "@/services/evento.service";
+import { publicarResultadoYNotificar } from "@/services/evento-resultados.service";
 import { exigirParticipantesDelEvento } from "@/services/participantes-evento";
 import { juegaDeLocal } from "@/lib/eventos/localia";
 import type { Confirmacion, TipoEvento } from "@/types";

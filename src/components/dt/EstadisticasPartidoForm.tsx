@@ -4,7 +4,7 @@ import { guardarEstadisticasAction } from "@/actions/evento.actions";
 import { Button } from "@/components/ui/Button";
 import { MensajeAccion } from "@/components/ui/MensajeAccion";
 import { useEnvioAccion } from "@/components/ui/useEnvioAccion";
-import type { EstadisticaJugadorDTO } from "@/services/evento.service";
+import type { EstadisticaJugadorDTO } from "@/services/evento-detalle.service";
 
 const numInput =
   "w-16 rounded-lg border border-subtle bg-surface-2 px-2 py-1.5 text-sm tabular outline-none focus:border-brand";

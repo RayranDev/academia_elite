@@ -37,7 +37,7 @@ vi.mock("@/actions/staff.actions", () => ({
   editarStaffAction: async () => ({ ok: true }),
   eliminarStaffAction: async () => ({ ok: true }),
 }));
-vi.mock("@/services/evento.service", async (original) => ({
+vi.mock("@/services/evento-resultados.service", async (original) => ({
   ...(await original<object>()),
   publicarResultadoYNotificar: m.publicar,
 }));
@@ -52,7 +52,7 @@ import { guardarEstadisticasAction } from "@/actions/evento.actions";
 import { EstadisticasPartidoForm } from "@/components/dt/EstadisticasPartidoForm";
 import { enteroPositivo, opcionValida, PAGINA_MAXIMA } from "@/lib/parametros-url";
 import { porcentajeDeTope } from "@/lib/dt-perfil";
-import { cargarEstadisticasDt } from "@/services/evento.service";
+import { cargarEstadisticasDt } from "@/services/evento-resultados.service";
 import { cerrarSesion } from "@/services/sesion.service";
 import { FilaProgresoMen } from "@/components/dt/PerfilDt";
 import { StaffPanel } from "@/components/escuela/StaffPanel";

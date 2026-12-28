@@ -4,8 +4,10 @@ import { requireAuthContext } from "@/lib/auth/session";
 import { leerHijoActivo } from "@/lib/auth/cookie-hijo-activo";
 import { resolverHijoActivo } from "@/services/hijo-activo.service";
 import { ViendoA } from "@/components/jugador/ViendoA";
-import { listarCalendarioJugador } from "@/services/evento.service";
+import { listarCalendarioJugador } from "@/services/evento-agenda.service";
 import { MonthGrid } from "@/components/calendar/MonthGrid";
+
+export const metadata = { title: "Calendario" };
 
 export default async function CalendarioJugadorPage() {
   const ctx = await requireAuthContext();

@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/Card";
 import { FechaLocal } from "@/components/ui/FechaLocal";
 import { cn } from "@/lib/cn";
 import { juegaDeLocal } from "@/lib/eventos/localia";
-import type { ProximoEventoDtDTO } from "@/services/evento.service";
+import type { ProximoEventoDtDTO } from "@/services/evento-agenda.service";
 
 /** Lo que viene después de hoy: cada renglón lleva a su evento. */
 export function AgendaDt({ eventos }: { eventos: ProximoEventoDtDTO[] }) {

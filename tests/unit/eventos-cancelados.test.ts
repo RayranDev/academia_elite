@@ -77,14 +77,18 @@ import * as deportiva from "@/repositories/gestion-deportiva.repository";
 import { asistenciaPorEvento } from "@/repositories/dashboard-escuela.repository";
 import {
   cancelarEventoDt,
+  confirmarConvocatoria,
+  pasarListaDt,
+} from "@/services/evento.service";
+import {
   cargarEstadisticasDt,
   cargarResultadoDt,
-  confirmarConvocatoria,
+} from "@/services/evento-resultados.service";
+import {
   listarCalendarioDt,
   listarCalendarioJugador,
   listarEventosJugador,
-  pasarListaDt,
-} from "@/services/evento.service";
+} from "@/services/evento-agenda.service";
 import { iniciarSesion } from "@/services/sesion.service";
 import { EventoDelDia } from "@/components/calendar/MonthGrid";
 import EventoDetallePage from "@/app/dt/eventos/[id]/page";

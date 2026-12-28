@@ -11,7 +11,7 @@ import { FechaLocal } from "@/components/ui/FechaLocal";
 import { TEXTO_TIPO, ETIQUETA_TIPO, ICONO_TIPO } from "@/components/calendar/tipos";
 import { TIPOS_EVENTO, ESTADOS_EVENTO, type EstadoEvento } from "@/types";
 import { juegaDeLocal, marcadorPropio } from "@/lib/eventos/localia";
-import type { EventoListadoDTO } from "@/services/evento.service";
+import type { EventoListadoDTO } from "@/services/evento-agenda.service";
 
 const ETIQUETA_ESTADO: Record<EstadoEvento, string> = {
   PROGRAMADO: "Programado",

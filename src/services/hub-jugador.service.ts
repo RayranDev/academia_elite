@@ -18,7 +18,7 @@ import {
   type ProximoEventoDTO,
   type UltimoPartidoDTO,
   type ResumenPartidosDTO,
-} from "@/services/evento.service";
+} from "@/services/evento-jugador.service";
 import { aPlayerCardData, cartaInicialBronce } from "@/lib/mappers/player-card";
 import { aHistoriaCarta, type HistoriaCartaItemDTO } from "@/lib/mappers/historia-carta";
 import { obtenerFondo } from "@/repositories/fondo.repository";

@@ -32,7 +32,7 @@ import { NotFoundError } from "@/lib/errors";
 import {
   obtenerDetalleEventoDt,
   obtenerDetalleEventoJugador,
-} from "@/services/evento.service";
+} from "@/services/evento-detalle.service";
 
 const dt: AuthContext = { userId: "u-dt", rol: "DT", escuelaId: "esc1", entrenadorId: "dt1" };
 const familia: AuthContext = { userId: "fam", rol: "JUGADOR", escuelaId: "esc1" };

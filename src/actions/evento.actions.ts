@@ -24,12 +24,14 @@ import {
   crearEventoDt,
   confirmarConvocatoria,
   pasarListaDt,
-  cargarResultadoDt,
-  cargarEstadisticasDt,
   editarConvocatoriaDt,
   editarEventoDt,
   cancelarEventoDt,
 } from "@/services/evento.service";
+import {
+  cargarResultadoDt,
+  cargarEstadisticasDt,
+} from "@/services/evento-resultados.service";
 
 function primerError(issues: { message: string }[]): string {
   return issues[0]?.message ?? "Datos inválidos.";

@@ -19,12 +19,14 @@ import { OnboardingBienvenida } from "@/components/jugador/OnboardingBienvenida"
 import { ProximoPartidoTile } from "@/components/jugador/ProximoPartidoTile";
 import { EvolutionChart } from "@/components/charts/EvolutionChart";
 import { HistoriaCarta } from "@/components/cards/HistoriaCarta";
-import { UpcomingList } from "@/components/calendar/UpcomingList";
+import { ProximosEventos } from "@/components/calendar/ProximosEventos";
 import { FechaLocal } from "@/components/ui/FechaLocal";
 import { NoticiasList } from "@/components/jugador/NoticiasList";
 import { Card } from "@/components/ui/Card";
 import { primerValor, type Parametro } from "@/lib/parametros-url";
 import { plural } from "@/lib/plural";
+
+export const metadata = { title: "Inicio" };
 
 /** Aviso de un segundo vínculo sin confirmar: solo el código que escribió la cuenta. */
 function AvisoVinculoEnEspera({ codigos }: { codigos: string[] }) {
@@ -135,7 +137,7 @@ export default async function JugadorHubPage({
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <Encabezado icon={CalendarClock} titulo="Agenda" />
-          <UpcomingList eventos={agenda} jugadorId={hub.jugadorId} />
+          <ProximosEventos eventos={agenda} jugadorId={hub.jugadorId} />
         </Card>
 
         <Card>

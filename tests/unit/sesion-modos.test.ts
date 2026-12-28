@@ -73,7 +73,7 @@ vi.mock("@/services/dt-scope", () => ({
   })),
 }));
 
-vi.mock("@/services/evento.service", () => ({ publicarResultadoYNotificar }));
+vi.mock("@/services/evento-resultados.service", () => ({ publicarResultadoYNotificar }));
 
 import type { AuthContext } from "@/lib/auth/context";
 import { NotFoundError, ValidationError } from "@/lib/errors";

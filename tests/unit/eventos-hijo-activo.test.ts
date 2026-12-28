@@ -30,8 +30,8 @@ import type { AuthContext } from "@/lib/auth/context";
 import {
   listarCalendarioJugador,
   listarEventosJugador,
-  obtenerDetalleEventoJugador,
-} from "@/services/evento.service";
+} from "@/services/evento-agenda.service";
+import { obtenerDetalleEventoJugador } from "@/services/evento-detalle.service";
 
 const familia: AuthContext = { userId: "fam", rol: "JUGADOR", escuelaId: "e1" };
 const hijos = [

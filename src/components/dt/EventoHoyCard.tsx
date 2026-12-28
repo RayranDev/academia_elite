@@ -12,7 +12,7 @@ import {
   hrefPasarLista,
   type FaseSesionHoy,
 } from "@/lib/eventos/hoy";
-import type { EventoHoyDTO } from "@/services/evento.service";
+import type { EventoHoyDTO } from "@/services/evento-agenda.service";
 
 const ETIQUETA_FASE: Record<FaseSesionHoy, string> = {
   POR_INICIAR: "Por iniciar",

@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAuthContext } from "@/lib/auth/session";
 import { Check, X, CircleHelp } from "lucide-react";
-import { obtenerDetalleEventoDt, listarCanchasDt } from "@/services/evento.service";
+import { obtenerDetalleEventoDt } from "@/services/evento-detalle.service";
+import { listarCanchasDt } from "@/services/evento.service";
 import { DomainError } from "@/lib/errors";
 import { Card } from "@/components/ui/Card";
 import { buttonVariants } from "@/components/ui/Button";
@@ -20,6 +21,8 @@ import { MENSAJE_CONVOCATORIA_CERRADA } from "@/lib/eventos/convocatoria";
 import { accionPrincipalHoy, faseSesionHoy } from "@/lib/eventos/hoy";
 import { juegaDeLocal, marcadorPropio } from "@/lib/eventos/localia";
 import { ETIQUETA_TIPO, ICONO_TIPO, TEXTO_TIPO } from "@/components/calendar/tipos";
+
+export const metadata = { title: "Evento" };
 
 export default async function EventoDetallePage({
   params,
