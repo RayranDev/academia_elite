@@ -13,7 +13,16 @@ import { ImportarEvaluacionesDialog } from "@/components/dt/ImportarEvaluaciones
 import { EntrarSoporteDialog } from "@/components/admin/EntrarSoporteDialog";
 import { Card } from "@/components/ui/Card";
 import { FILTROS_EVALUACION } from "@/lib/evaluacion";
-import { enteroPositivo, opcionValida } from "@/lib/parametros-url";
+import {
+  enteroPositivo,
+  opcionValida,
+  primerValor,
+  type Parametro,
+} from "@/lib/parametros-url";
+
+export const metadata = { title: "Ficha de escuela" };
+// La carga por Excel corre desde esta pantalla: hasta 500 filas.
+export const maxDuration = 60;
 
 export default async function EscuelaDetalleAdminPage({
   params,
@@ -21,12 +30,12 @@ export default async function EscuelaDetalleAdminPage({
 }: {
   params: Promise<{ id: string }>;
   searchParams: Promise<{
-    page?: string;
-    q?: string;
-    categoriaId?: string;
-    estado?: string;
-    bloqueado?: string;
-    evaluacion?: string;
+    page?: Parametro;
+    q?: Parametro;
+    categoriaId?: Parametro;
+    estado?: Parametro;
+    bloqueado?: Parametro;
+    evaluacion?: Parametro;
   }>;
 }) {
   const { id } = await params;
@@ -42,20 +51,20 @@ export default async function EscuelaDetalleAdminPage({
   try {
     const [escuela, categorias] = await Promise.all([
       obtenerEscuelaAdmin(ctx, id),
-      listarCategoriasAdmin(ctx, id),
+      enSoporte ? listarCategoriasAdmin(ctx, id) : [],
     ]);
     const jugadores = enSoporte
       ? await listarJugadoresGestion(ctx, {
           escuelaId: id,
-          page,
+          pagina: page,
           limit: 20,
-          search: q,
-          categoriaId,
-          estado,
-          bloqueado: bloqueado === "1",
+          search: primerValor(q),
+          categoriaId: primerValor(categoriaId),
+          estado: primerValor(estado),
+          bloqueado: primerValor(bloqueado) === "1",
           evaluacion: opcionValida(evaluacion, FILTROS_EVALUACION),
         })
-      : { items: [], total: 0, page: 1, limit: 20, totalPages: 0 };
+      : { registros: [], total: 0, pagina: 1, limit: 20, totalPaginas: 0 };
     datos = { escuela, jugadores, categorias };
   } catch (e) {
     if (e instanceof DomainError) notFound();

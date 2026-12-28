@@ -1,7 +1,14 @@
-import { db } from "@/lib/db";
 import type { AuthContext } from "@/lib/auth/context";
-import { requireRole, requireEscuela, requirePermiso } from "@/lib/auth/guards";
-import { listarCategorias } from "@/repositories/categoria.repository";
+import {
+  requireRole,
+  requireEscuela,
+  requirePermiso,
+  assertTenant,
+} from "@/lib/auth/guards";
+import {
+  crearCategoriaConRangos,
+  listarCategorias,
+} from "@/repositories/categoria.repository";
 import { resolverParametrosEscuela } from "@/services/parametro-escuela.service";
 import {
   grupoEdadSemilla,
@@ -34,12 +41,16 @@ export async function listarCategoriasEscuela(
   }));
 }
 
-/** Categorías de una escuela concreta para el panel global (Súper Admin). */
+/**
+ * Categorías de una escuela concreta para el panel global (Súper Admin). Son datos
+ * de la escuela: piden una sesión de soporte para ella.
+ */
 export async function listarCategoriasAdmin(
   ctx: AuthContext,
   escuelaId: string,
 ): Promise<CategoriaDTO[]> {
   requirePermiso(ctx, "GESTIONAR_ESCUELAS");
+  assertTenant(ctx, escuelaId);
   const rows = await listarCategorias(escuelaId);
   return rows.map((c) => ({
     id: c.id,
@@ -68,12 +79,5 @@ export async function crearCategoriaEscuela(
   const valoresEfectivos = await resolverParametrosEscuela(escuelaId);
   const rangos = rangosDesdeParametros(valoresEfectivos, grupo);
 
-  await db.$transaction(async (tx) => {
-    const categoria = await tx.categoria.create({
-      data: { escuelaId, ...data },
-    });
-    await tx.categoriaRangoFisico.create({
-      data: { escuelaId, categoriaId: categoria.id, ...filaDesdeRangos(rangos) },
-    });
-  });
+  await crearCategoriaConRangos(escuelaId, data, filaDesdeRangos(rangos));
 }
