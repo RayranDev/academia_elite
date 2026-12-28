@@ -6,7 +6,8 @@ const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 test("la escuela importa la plantilla y ve el resultado o el motivo del rechazo", async ({
   page,
 }) => {
-  await login(page, "escuela@demo.app", "Demo1234!");
+  // La segunda escuela demo: a esta altura la primera agotó el tope de ingresos.
+  await login(page, "elite-admin@demo.app", "Demo1234!");
   await page.goto("/escuela/jugadores");
   const plantilla = await page.request.get("/api/plantilla-jugadores");
   expect(plantilla.status()).toBe(200);
