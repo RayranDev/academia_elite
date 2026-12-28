@@ -4,6 +4,9 @@ import { listarRangosCategoriasEscuela } from "@/services/categoria-rango.servic
 import { Card } from "@/components/ui/Card";
 import { CategoriasPanel } from "@/components/escuela/CategoriasPanel";
 import { CrearCategoriaForm } from "@/components/escuela/CrearCategoriaForm";
+import { hoyISO } from "@/lib/fecha-calendario";
+
+export const metadata = { title: "Categorías" };
 
 export default async function CategoriasPage() {
   const ctx = await requireAuthContext();
@@ -25,7 +28,7 @@ export default async function CategoriasPage() {
           {/* El año lo resuelve el server y viaja como prop: calcularlo dentro
               del client component correría también en el SSR (server en UTC) y
               podría no coincidir con el del navegador (AGENTS.md §6). */}
-          <CrearCategoriaForm anioActual={new Date().getFullYear()} />
+          <CrearCategoriaForm anioActual={Number(hoyISO().slice(0, 4))} />
         </Card>
       </div>
     </div>

@@ -1,6 +1,8 @@
 ﻿import { requireAuthContext } from "@/lib/auth/session";
 import { CambiarPasswordForm } from "@/components/cuenta/CambiarPasswordForm";
 
+export const metadata = { title: "Mi cuenta" };
+
 export default async function CuentaPage() {
   await requireAuthContext();
   return (

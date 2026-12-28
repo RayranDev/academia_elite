@@ -10,19 +10,27 @@ import {
   LABEL_ESTADO_LEAD,
 } from "@/components/admin/EstadoLeadBadge";
 import { ESTADOS_LEAD } from "@/types";
-import { enteroPositivo, opcionValida } from "@/lib/parametros-url";
+import {
+  enteroPositivo,
+  opcionValida,
+  primerValor,
+  type Parametro,
+} from "@/lib/parametros-url";
+
+export const metadata = { title: "Leads" };
 
 export default async function LeadsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ estado?: string; page?: string; q?: string }>;
+  searchParams: Promise<{ estado?: Parametro; page?: Parametro; q?: Parametro }>;
 }) {
   const ctx = await requireAuthContext();
-  const { estado, page: pageStr, q } = await searchParams;
+  const { estado, page: pageStr, q: busqueda } = await searchParams;
   const page = enteroPositivo(pageStr);
+  const q = primerValor(busqueda);
   const filtro = opcionValida(estado, ESTADOS_LEAD);
 
-  const res = await listarLeads(ctx, { page, limit: 10, search: q, estado: filtro });
+  const res = await listarLeads(ctx, { pagina: page, limit: 10, search: q, estado: filtro });
 
   // Construcción de URLs preservando la query de búsqueda
   const qParam = q ? `q=${encodeURIComponent(q)}` : "";
@@ -73,7 +81,7 @@ export default async function LeadsPage({
       </div>
 
       <Card className="overflow-x-auto p-0">
-        {res.items.length === 0 ? (
+        {res.registros.length === 0 ? (
           <p className="p-6 text-sm text-muted">
             {q
               ? "No se encontraron leads con ese criterio de búsqueda."
@@ -93,7 +101,7 @@ export default async function LeadsPage({
                 </tr>
               </thead>
               <tbody>
-                {res.items.map((l) => (
+                {res.registros.map((l) => (
                   <tr
                     key={l.id}
                     className="border-b border-subtle/50 hover:bg-surface-2"
@@ -127,7 +135,7 @@ export default async function LeadsPage({
               </tbody>
             </table>
 
-            <Paginacion page={res.page} totalPages={res.totalPages} totalItems={res.total} />
+            <Paginacion page={res.pagina} totalPages={res.totalPaginas} totalItems={res.total} />
           </div>
         )}
       </Card>

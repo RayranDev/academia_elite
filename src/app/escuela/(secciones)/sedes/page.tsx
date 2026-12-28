@@ -6,6 +6,8 @@ import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { contar } from "@/lib/plural";
 
+export const metadata = { title: "Sedes y canchas" };
+
 export default async function SedesPage() {
   const ctx = await requireAuthContext();
   const sedes = await listarSedesEscuela(ctx);

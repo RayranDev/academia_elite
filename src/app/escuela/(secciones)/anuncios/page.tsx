@@ -5,6 +5,8 @@ import { PublicarAnuncioForm } from "@/components/messages/PublicarAnuncioForm";
 import { ListaAnuncios } from "@/components/messages/ListaAnuncios";
 import { Card } from "@/components/ui/Card";
 
+export const metadata = { title: "Anuncios" };
+
 export default async function AnunciosPage() {
   const ctx = await requireAuthContext();
   const [anuncios, categorias] = await Promise.all([

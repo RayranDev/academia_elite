@@ -27,6 +27,8 @@ import {
   type PruebaFisica,
 } from "@/lib/stats-engine";
 
+export const metadata = { title: "Parámetros" };
+
 const UMBRALES_UI: { clave: string; etiqueta: string; ayuda: string }[] = [
   { clave: CLAVE_UMBRAL.plata, etiqueta: "Plata", ayuda: `OVR mínimo para Plata (def. ${UMBRALES_DEFECTO.plata}).` },
   { clave: CLAVE_UMBRAL.oro, etiqueta: "Oro", ayuda: `OVR mínimo para Oro (def. ${UMBRALES_DEFECTO.oro}).` },

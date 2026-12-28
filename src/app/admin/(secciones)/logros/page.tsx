@@ -2,6 +2,8 @@ import { requireAuthContext } from "@/lib/auth/session";
 import { listarCatalogoAdmin } from "@/services/logro.service";
 import { LogrosAdmin } from "@/components/logros/LogrosAdmin";
 
+export const metadata = { title: "Logros" };
+
 export default async function LogrosAdminPage() {
   const ctx = await requireAuthContext();
   const logros = await listarCatalogoAdmin(ctx);

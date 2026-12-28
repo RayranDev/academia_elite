@@ -5,6 +5,8 @@ import { NotFoundError } from "@/lib/errors";
 import { Recibo } from "@/components/reportes/Recibo";
 import { BotonImprimir } from "@/components/reportes/BotonImprimir";
 
+export const metadata = { title: "Recibo de pago" };
+
 export default async function ReciboEscuelaPage({
   params,
 }: {

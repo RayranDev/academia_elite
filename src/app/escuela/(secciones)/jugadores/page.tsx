@@ -7,19 +7,28 @@ import { AltaJugadorDialog } from "@/components/jugadores/AltaJugadorDialog";
 import { VinculosPorConfirmar } from "@/components/gestion/VinculosPorConfirmar";
 import { listarVinculosPorConfirmar } from "@/services/vinculo.service";
 import { FILTROS_EVALUACION } from "@/lib/evaluacion";
-import { enteroPositivo, opcionValida } from "@/lib/parametros-url";
+import {
+  enteroPositivo,
+  opcionValida,
+  primerValor,
+  type Parametro,
+} from "@/lib/parametros-url";
+
+export const metadata = { title: "Jugadores" };
+// La carga por Excel corre desde esta pantalla: hasta 500 filas.
+export const maxDuration = 60;
 
 export default async function JugadoresEscuelaPage({
   searchParams,
 }: {
   searchParams: Promise<{
-    page?: string;
-    q?: string;
-    categoriaId?: string;
-    estado?: string;
-    jugadorId?: string;
-    bloqueado?: string;
-    evaluacion?: string;
+    page?: Parametro;
+    q?: Parametro;
+    categoriaId?: Parametro;
+    estado?: Parametro;
+    jugadorId?: Parametro;
+    bloqueado?: Parametro;
+    evaluacion?: Parametro;
   }>;
 }) {
   const ctx = await requireAuthContext();
@@ -29,13 +38,13 @@ export default async function JugadoresEscuelaPage({
 
   const [res, categorias, vinculos] = await Promise.all([
     listarJugadoresGestion(ctx, {
-      page,
+      pagina: page,
       limit: 20,
-      search: q,
-      categoriaId,
-      estado,
-      id: jugadorId,
-      bloqueado: bloqueado === "1",
+      search: primerValor(q),
+      categoriaId: primerValor(categoriaId),
+      estado: primerValor(estado),
+      id: primerValor(jugadorId),
+      bloqueado: primerValor(bloqueado) === "1",
       evaluacion: opcionValida(evaluacion, FILTROS_EVALUACION),
     }),
     listarCategoriasEscuela(ctx),
@@ -75,7 +84,7 @@ export default async function JugadoresEscuelaPage({
       </div>
       <p className="text-sm text-muted">
         Edita datos, inactiva/reactiva, bloquea el acceso de la familia y
-        resetea contraseñas. Todas las acciones quedan auditadas.
+        reinicia contraseñas. Todas las acciones quedan auditadas.
       </p>
       <VinculosPorConfirmar pendientes={vinculos} />
       <JugadoresGestion

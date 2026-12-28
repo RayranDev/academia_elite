@@ -10,6 +10,8 @@ import { SelectorSimulador } from "@/components/admin/SelectorSimulador";
 import { EntrarSoporteDialog } from "@/components/admin/EntrarSoporteDialog";
 import { Card } from "@/components/ui/Card";
 
+export const metadata = { title: "Simulador de carta" };
+
 export default async function SimuladorPage({
   searchParams,
 }: {

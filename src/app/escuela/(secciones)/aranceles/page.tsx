@@ -5,6 +5,8 @@ import { listarCategoriasEscuela } from "@/services/categoria.service";
 import { listarConceptosEscuela } from "@/services/concepto-cobro.service";
 import { ArancelesPanel } from "@/components/escuela/ArancelesPanel";
 
+export const metadata = { title: "Precios" };
+
 export default async function ArancelesPage() {
   const ctx = await requireAuthContext();
   const [aranceles, categorias, conceptos] = await Promise.all([

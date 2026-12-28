@@ -8,6 +8,8 @@ import { periodoDe } from "@/lib/cobranza";
 import { EgresosPanel } from "@/components/escuela/EgresosPanel";
 import { SelectorMes } from "@/components/reportes/SelectorMes";
 
+export const metadata = { title: "Egresos" };
+
 /** Egresos / caja de la escuela: gastos operativos y el neto contra la cobranza. */
 export default async function EgresosPage({
   searchParams,

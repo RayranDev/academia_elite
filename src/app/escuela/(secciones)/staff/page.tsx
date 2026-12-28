@@ -2,6 +2,8 @@ import { requireAuthContext } from "@/lib/auth/session";
 import { listarStaffEscuela } from "@/services/staff.service";
 import { StaffPanel } from "@/components/escuela/StaffPanel";
 
+export const metadata = { title: "Staff" };
+
 export default async function StaffPage() {
   const ctx = await requireAuthContext();
   const staff = await listarStaffEscuela(ctx);

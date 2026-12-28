@@ -16,7 +16,14 @@ import { MembresiasPanel } from "@/components/escuela/MembresiasPanel";
 import { GenerarCuotasCard } from "@/components/escuela/GenerarCuotasCard";
 import { FiltroJugadorMembresias } from "@/components/escuela/FiltroJugadorMembresias";
 import { Paginacion } from "@/components/ui/Paginacion";
-import { enteroPositivo, opcionValida } from "@/lib/parametros-url";
+import {
+  enteroPositivo,
+  opcionValida,
+  primerValor,
+  type Parametro,
+} from "@/lib/parametros-url";
+
+export const metadata = { title: "Membresías" };
 
 const FILTRO_BASE =
   "rounded-lg border px-3 py-1.5 text-sm font-semibold transition-colors";
@@ -45,14 +52,17 @@ export default async function MembresiasPage({
 }: {
   // Next 16: las APIs de request son asíncronas (AGENTS.md §2).
   searchParams: Promise<{
-    estado?: string;
-    periodo?: string;
-    jugadorId?: string;
-    page?: string;
+    estado?: Parametro;
+    periodo?: Parametro;
+    jugadorId?: Parametro;
+    page?: Parametro;
   }>;
 }) {
   const ctx = await requireAuthContext();
-  const { estado, periodo: periodoParam, jugadorId, page: pageStr } = await searchParams;
+  const query = await searchParams;
+  const { estado, page: pageStr } = query;
+  const jugadorId = primerValor(query.jugadorId);
+  const periodoParam = primerValor(query.periodo);
   // Solo se acepta un estado conocido: el resto se ignora en vez de devolver
   // una lista vacía y hacer creer que no hay cuotas.
   const filtro = opcionValida(estado, ESTADOS_MEMBRESIA);
@@ -62,7 +72,7 @@ export default async function MembresiasPage({
   const page = enteroPositivo(pageStr);
 
   const [res, contadores, jugadoresRes, aranceles, conceptos] = await Promise.all([
-    listarMembresiasEscuela(ctx, { periodo, jugadorId, estado: filtro, page, limit: 20 }),
+    listarMembresiasEscuela(ctx, { periodo, jugadorId, estado: filtro, pagina: page, limit: 20 }),
     contarMembresiasPorPestana(ctx, { periodo, jugadorId }),
     // Solo id/nombre/apellido para el combo: `listarJugadoresGestion` además
     // cruza las cuotas impagas de TODOS los jugadores y calcula la mora de cada
@@ -209,11 +219,11 @@ export default async function MembresiasPage({
 
       <GenerarCuotasCard preciosActivos={preciosActivos} conceptos={conceptos} />
       <MembresiasPanel
-        membresias={res.items}
+        membresias={res.registros}
         jugadores={jugadoresParaFiltro}
         conceptos={conceptos}
       />
-      <Paginacion page={res.page} totalPages={res.totalPages} totalItems={res.total} />
+      <Paginacion page={res.pagina} totalPages={res.totalPaginas} totalItems={res.total} />
     </div>
   );
 }

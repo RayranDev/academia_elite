@@ -3,6 +3,8 @@ import { requireAuthContext } from "@/lib/auth/session";
 import { listarConceptosConUso } from "@/services/concepto-cobro.service";
 import { ConceptosPanel } from "@/components/escuela/ConceptosPanel";
 
+export const metadata = { title: "Conceptos de cobro" };
+
 export default async function ConceptosPage() {
   const ctx = await requireAuthContext();
   const conceptos = await listarConceptosConUso(ctx);

@@ -10,6 +10,8 @@ import { LeadEditarForm } from "@/components/admin/LeadEditarForm";
 import { AgregarNotaForm } from "@/components/admin/AgregarNotaForm";
 import { ConvertirLeadDialog } from "@/components/admin/ConvertirLeadDialog";
 
+export const metadata = { title: "Ficha de lead" };
+
 export default async function LeadDetallePage({
   params,
 }: {

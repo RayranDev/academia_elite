@@ -3,6 +3,8 @@ import { listarFondosAdmin } from "@/services/fondo.service";
 import { listarCatalogoAdmin } from "@/services/logro.service";
 import { FondosAdmin } from "@/components/admin/FondosAdmin";
 
+export const metadata = { title: "Fondos" };
+
 export default async function FondosAdminPage() {
   const ctx = await requireAuthContext();
   const [fondos, logros] = await Promise.all([

@@ -8,6 +8,8 @@ import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { FechaLocal } from "@/components/ui/FechaLocal";
 
+export const metadata = { title: "Códigos de invitación" };
+
 export default async function CodigosPage() {
   const ctx = await requireAuthContext();
   const [codigos, categorias] = await Promise.all([
@@ -52,6 +54,7 @@ export default async function CodigosPage() {
               <p className="mt-2 text-xs text-muted">{c.categoriaNombre}</p>
               <p className="text-xs text-muted">
                 Usos {c.usos}/{c.usosMaximos} · Expira{" "}
+                {/* Instante (momento de creación + N días), no un día de almanaque. */}
                 <FechaLocal iso={c.expiraEn} formato="d MMM yyyy" />
               </p>
               {c.vigente && <EnviarCodigoForm codigoId={c.id} />}

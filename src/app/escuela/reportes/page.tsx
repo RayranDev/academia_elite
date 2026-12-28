@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { NotFoundError } from "@/lib/errors";
+import { primerValor, type Parametro } from "@/lib/parametros-url";
 import { requireAuthContext } from "@/lib/auth/session";
 import {
   carteraPorEdades,
@@ -16,6 +17,8 @@ import { EstadoDeCuenta } from "@/components/reportes/EstadoDeCuenta";
 import { SelectorMes } from "@/components/reportes/SelectorMes";
 import { BotonImprimir } from "@/components/reportes/BotonImprimir";
 
+export const metadata = { title: "Reportes" };
+
 const VISTAS = [
   { id: "caja", titulo: "Libro de caja" },
   { id: "cartera", titulo: "Cartera por edades" },
@@ -29,13 +32,13 @@ const BOTON =
 export default async function ReportesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ vista?: string; mes?: string; jugadorId?: string }>;
+  searchParams: Promise<{ vista?: Parametro; mes?: Parametro; jugadorId?: Parametro }>;
 }) {
   const ctx = await requireAuthContext();
   const params = await searchParams;
   const vista = VISTAS.find((v) => v.id === params.vista)?.id ?? "caja";
-  const mes = mesPedido(params.mes);
-  const jugadorId = vista === "cuenta" ? params.jugadorId : undefined;
+  const mes = mesPedido(primerValor(params.mes));
+  const jugadorId = vista === "cuenta" ? primerValor(params.jugadorId) : undefined;
 
   const [libro, cartera, jugadores, cuenta] = await Promise.all([
     vista === "caja" ? libroDeCaja(ctx, mes) : null,

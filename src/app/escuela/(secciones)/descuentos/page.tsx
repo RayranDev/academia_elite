@@ -7,6 +7,8 @@ import { listarCategoriasEscuela } from "@/services/categoria.service";
 import { listarJugadoresGestion } from "@/services/gestion-jugadores.service";
 import { DescuentosPanel } from "@/components/escuela/DescuentosPanel";
 
+export const metadata = { title: "Descuentos" };
+
 export default async function DescuentosPage() {
   const ctx = await requireAuthContext();
   const [reglas, categorias, jugadoresRes] = await Promise.all([
@@ -38,7 +40,7 @@ export default async function DescuentosPage() {
       <DescuentosPanel
         reglas={reglas}
         categorias={categorias.map((c) => ({ id: c.id, nombre: c.nombre }))}
-        jugadores={jugadoresRes.items.map((j) => ({
+        jugadores={jugadoresRes.registros.map((j) => ({
           id: j.id,
           nombre: j.nombre,
           apellido: j.apellido,

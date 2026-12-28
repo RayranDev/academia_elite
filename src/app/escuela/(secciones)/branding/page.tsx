@@ -7,6 +7,8 @@ import { EscudoUpload } from "@/components/escuela/EscudoUpload";
 import { LandingForm } from "@/components/escuela/LandingForm";
 import { Card } from "@/components/ui/Card";
 
+export const metadata = { title: "Branding" };
+
 export default async function BrandingPage() {
   const ctx = await requireAuthContext();
   const escuela = await obtenerMiEscuela(ctx);

@@ -7,17 +7,20 @@ import { Button } from "@/components/ui/Button";
 import { NuevaEscuelaDialog } from "@/components/admin/NuevaEscuelaDialog";
 import { Paginacion } from "@/components/ui/Paginacion";
 import { contar } from "@/lib/plural";
-import { enteroPositivo } from "@/lib/parametros-url";
+import { enteroPositivo, primerValor, type Parametro } from "@/lib/parametros-url";
+
+export const metadata = { title: "Escuelas" };
 
 export default async function EscuelasPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string; q?: string }>;
+  searchParams: Promise<{ page?: Parametro; q?: Parametro }>;
 }) {
   const ctx = await requireAuthContext();
-  const { page: pageStr, q } = await searchParams;
+  const { page: pageStr, q: busqueda } = await searchParams;
   const page = enteroPositivo(pageStr);
-  const res = await listarEscuelasPaginado(ctx, { page, limit: 9, search: q });
+  const q = primerValor(busqueda);
+  const res = await listarEscuelasPaginado(ctx, { pagina: page, limit: 9, search: q });
 
   return (
     <div className="space-y-4">
@@ -47,7 +50,17 @@ export default async function EscuelasPage({
         </form>
       </div>
 
-      {res.items.length === 0 ? (
+      {res.registros.length === 0 && res.total > 0 ? (
+        <Card>
+          <p className="text-muted">Esta página no existe.</p>
+          <Link
+            href={q ? `/admin/escuelas?q=${encodeURIComponent(q)}` : "/admin/escuelas"}
+            className="mt-2 inline-block text-sm font-semibold text-brand hover:underline"
+          >
+            Volver a la primera página
+          </Link>
+        </Card>
+      ) : res.registros.length === 0 ? (
         <Card>
           <p className="text-muted">
             {q
@@ -58,7 +71,7 @@ export default async function EscuelasPage({
       ) : (
         <div className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {res.items.map((e) => (
+            {res.registros.map((e) => (
               <Card key={e.id}>
                 <div className="flex items-center justify-between">
                   <h2 className="text-lg font-bold">{e.nombre}</h2>
@@ -91,7 +104,7 @@ export default async function EscuelasPage({
             ))}
           </div>
 
-          <Paginacion page={res.page} totalPages={res.totalPages} totalItems={res.total} />
+          <Paginacion page={res.pagina} totalPages={res.totalPaginas} totalItems={res.total} />
         </div>
       )}
     </div>

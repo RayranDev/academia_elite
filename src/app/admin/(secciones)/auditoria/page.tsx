@@ -12,6 +12,8 @@ import {
   leerFiltrosAuditoria,
 } from "@/lib/auditoria";
 
+export const metadata = { title: "Auditoría" };
+
 export default async function AuditoriaPage({
   searchParams,
 }: {

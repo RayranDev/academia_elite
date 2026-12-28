@@ -10,6 +10,8 @@ import {
 } from "@/lib/parametros-url";
 import { ROLES } from "@/types";
 
+export const metadata = { title: "Usuarios" };
+
 interface PageProps {
   searchParams: Promise<{
     page?: Parametro;
@@ -32,7 +34,7 @@ export default async function UsuariosAdminPage({ searchParams }: PageProps) {
       rol: opcionValida(params.rol, ROLES),
       escuelaId: primerValor(params.escuelaId),
       busqueda: primerValor(params.q),
-      page,
+      pagina: page,
       limit,
     }),
     listarEscuelasParaSelector(ctx),
@@ -46,10 +48,10 @@ export default async function UsuariosAdminPage({ searchParams }: PageProps) {
         Todas las acciones quedan auditadas.
       </p>
       <UsuariosGestion
-        usuarios={res.items}
+        usuarios={res.registros}
         escuelas={escuelas}
-        page={res.page}
-        totalPages={res.totalPages}
+        page={res.pagina}
+        totalPages={res.totalPaginas}
         totalItems={res.total}
         limit={limit}
       />

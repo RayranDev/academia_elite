@@ -12,6 +12,8 @@ import { etiquetaAccion, etiquetaEntidad } from "@/lib/auditoria";
 import { asuntosPorAtender } from "@/lib/panel-plataforma";
 import { contar } from "@/lib/plural";
 
+export const metadata = { title: "Salud de la plataforma" };
+
 // Inicio del SUPER_ADMIN, en el orden en que se decide: qué espera una acción suya, si
 // las escuelas usan la plataforma y, al final, el detalle. Solo métricas agregadas y de
 // lectura: para el detalle de una escuela hay que abrir una sesión de soporte.

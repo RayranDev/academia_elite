@@ -7,6 +7,8 @@ import { DatosPagoForm } from "@/components/escuela/DatosPagoForm";
 import { RegistrarPagoEscuelaForm } from "@/components/escuela/RegistrarPagoEscuelaForm";
 import { enteroPositivo, opcionValida } from "@/lib/parametros-url";
 
+export const metadata = { title: "Pagos" };
+
 /**
  * Bandeja de validación de pagos. `REPORTADO` es la cola de trabajo real de la
  * escuela; el resto de las pestañas son historial de lo ya resuelto.
@@ -23,7 +25,7 @@ export default async function PagosPage({
   const page = enteroPositivo(pageStr);
 
   const [pagos, jugadoresRes, datosPago] = await Promise.all([
-    listarPagosEscuela(ctx, { estado, page, limit: 20 }),
+    listarPagosEscuela(ctx, { estado, pagina: page, limit: 20 }),
     listarJugadoresParaSelector(ctx),
     datosPagoEscuela(ctx),
   ]);
