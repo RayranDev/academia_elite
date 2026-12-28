@@ -92,6 +92,18 @@ export async function crearEvaluacionAction(
     if (!parsed.success) {
       throw new ValidationError(primerError(parsed.error.issues));
     }
+    // Una evaluación no se edita y consume los bonus pendientes: un envío
+    // repetido del mismo jugador en pocos segundos no crea una segunda.
+    const repetida = await rateLimit(
+      `evaluacion:${ctx.userId}:${parsed.data.jugadorId}`,
+      1,
+      10 * 1000,
+    );
+    if (!repetida.ok) {
+      throw new ValidationError(
+        "Acabas de enviar una evaluación de este jugador. Revisa su carta antes de repetirla.",
+      );
+    }
     const resultado = await crearEvaluacion(ctx, parsed.data);
     revalidatePath(`/dt/jugadores/${parsed.data.jugadorId}`);
     revalidatePath("/dt");

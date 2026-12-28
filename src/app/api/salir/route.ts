@@ -19,7 +19,12 @@ import {
  * sesión sobrevive (ver `cookies-sesion.ts`).
  */
 export async function GET(req: Request) {
-  const res = NextResponse.redirect(new URL("/login?expirada=1", req.url));
+  // Redirección relativa: detrás de un proxy inverso, `req.url` trae el host
+  // interno y una URL absoluta mandaría ahí al navegador.
+  const res = new NextResponse(null, {
+    status: 307,
+    headers: { Location: "/login?expirada=1" },
+  });
   for (const nombre of nombresDeCookies(req.headers.get("cookie"))) {
     if (esCookieDeAuth(nombre)) {
       res.cookies.set(nombre, "", opcionesDeBorrado(nombre));

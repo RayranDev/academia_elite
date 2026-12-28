@@ -9,6 +9,14 @@ type HeadersLegibles = { get(name: string): string | null };
 /** Forma mínima de una IPv4/IPv6 (sin validar rangos): descarta basura y cadenas largas. */
 const FORMA_DE_IP = /^[0-9a-fA-F:.]{2,45}$/;
 
+/** Un aviso por proceso y por motivo: no llenar el log en cada petición. */
+const avisados = new Set<string>();
+function avisar(motivo: string, mensaje: string) {
+  if (avisados.has(motivo)) return;
+  avisados.add(motivo);
+  console.warn(`[ip-cliente] ${mensaje}`);
+}
+
 /**
  * Resuelve la IP del cliente para usarla como clave de `rateLimit`.
  *
@@ -46,6 +54,12 @@ export function ipCliente(headers: HeadersLegibles): string {
     // cadena arbitraria serviría de clave y cada cliente tendría su propio balde.
     const valor = headers.get(headerConfiable)?.split(",")[0]?.trim();
     if (valor && FORMA_DE_IP.test(valor)) return valor;
+    avisar("sin-cabecera", `falta una IP válida en "${headerConfiable}"; revisa el proxy.`);
+  } else if (process.env.NODE_ENV === "production" && !process.env.VERCEL_ENV) {
+    avisar(
+      "sin-configurar",
+      "fuera de Vercel hay que definir IP_CLIENTE_HEADER: sin ella la IP se puede falsificar.",
+    );
   }
 
   const xff = headers.get("x-forwarded-for");

@@ -41,7 +41,7 @@ export function obtenerVinculoPendiente(
       id: true,
       nombre: true,
       apellido: true,
-      padre: { select: { emailVerificado: true } },
+      padre: { select: { nombre: true, email: true, emailVerificado: true } },
     },
   });
 }

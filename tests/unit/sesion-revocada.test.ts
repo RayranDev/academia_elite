@@ -60,6 +60,7 @@ function estado(
     activo: boolean;
     bloqueado: boolean;
     rol: string;
+    escuelaId: string | null;
     huellaPassword: string;
     debeCambiarClave: boolean;
     vinculoEnEspera: boolean;
@@ -70,6 +71,7 @@ function estado(
     escuelaActiva: true,
     bloqueado: false,
     rol: "ESCUELA_ADMIN",
+    escuelaId: "esc1",
     huellaPassword: HUELLA,
     debeCambiarClave: false,
     ...parcial,
@@ -95,6 +97,13 @@ describe("getAuthContext", () => {
     auth.mockResolvedValue(null);
     await expect(getAuthContext()).resolves.toBeNull();
     expect(obtenerEstadoDeSesion).not.toHaveBeenCalled();
+  });
+
+  it("devuelve null si el rol o la escuela del token ya no son los de la cuenta", async () => {
+    obtenerEstadoDeSesion.mockResolvedValue(estado({ rol: "DT" }));
+    await expect(getAuthContext()).resolves.toBeNull();
+    obtenerEstadoDeSesion.mockResolvedValue(estado({ escuelaId: "esc2" }));
+    await expect(getAuthContext()).resolves.toBeNull();
   });
 
   it("devuelve null si el usuario ya no existe", async () => {

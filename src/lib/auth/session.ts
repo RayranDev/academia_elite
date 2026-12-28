@@ -24,17 +24,21 @@ type EstadoDeSesion = NonNullable<Awaited<ReturnType<typeof obtenerEstadoDeSesio
 /**
  * ¿La sesión (JWT) sigue valiendo? Exige que el usuario exista, esté activo, que
  * su escuela (si tiene) siga activa y que la huella de contraseña del token
- * coincida con la actual. Un token sin huella (emitido antes de esta revocación)
- * NO vale: obliga a iniciar sesión de nuevo. Cambiar o resetear la contraseña
+ * coincida con la actual, y que el rol y la escuela del token sigan siendo los de
+ * la base. Un token sin huella (emitido antes de esta revocación)
+ * NO vale: obliga a iniciar sesión de nuevo. Cambiar o reiniciar la contraseña
  * invalida así todas las sesiones anteriores; desactivar la escuela las suspende
  * hasta que se reactive.
  */
 function sesionVigente(
   estado: EstadoDeSesion | null,
-  huellaDelToken: string | undefined,
+  token: Session["user"],
 ): estado is EstadoDeSesion {
   if (!estado || !estado.activo || !estado.escuelaActiva) return false;
-  return !!huellaDelToken && huellaDelToken === estado.huellaPassword;
+  if (estado.rol !== token.rol || estado.escuelaId !== (token.escuelaId ?? null)) {
+    return false;
+  }
+  return !!token.huellaPassword && token.huellaPassword === estado.huellaPassword;
 }
 
 /** Pantalla obligada mientras la cuenta tenga una contraseña temporal. */
@@ -102,7 +106,7 @@ export async function getAuthContext(): Promise<AuthContext | null> {
   const session = await auth();
   if (!session?.user?.id) return null;
   const estado = await estadoDeUsuario(session.user.id);
-  if (!sesionVigente(estado, session.user.huellaPassword)) return null;
+  if (!sesionVigente(estado, session.user)) return null;
   if (estado.debeCambiarClave || estado.vinculoEnEspera) return null;
   return contextoDe(session);
 }
@@ -114,7 +118,7 @@ async function exigirSesionVigente() {
   const user = await estadoDeUsuario(session.user.id);
   // Usuario inexistente/desactivado o sesión revocada (cambió la contraseña): se
   // limpia la cookie en /api/salir; ir a /login nos devolvería al panel (bucle).
-  if (!sesionVigente(user, session.user.huellaPassword)) redirect("/api/salir");
+  if (!sesionVigente(user, session.user)) redirect("/api/salir");
   return { session, user };
 }
 
@@ -190,7 +194,7 @@ export async function requirePanelUser(
   const user = await estadoDeUsuario(session.user.id);
   // Redirige a un endpoint que limpia la cookie (si fuéramos a /login el proxy
   // nos reenviaría al panel y entraríamos en bucle).
-  if (!sesionVigente(user, session.user.huellaPassword)) redirect("/api/salir");
+  if (!sesionVigente(user, session.user)) redirect("/api/salir");
   if (user.debeCambiarClave) redirect(RUTA_CAMBIAR_CLAVE);
   if (user.vinculoEnEspera) redirect(RUTA_ESPERA);
   // Familia bloqueada por la escuela → pantalla con el motivo (G2), salvo

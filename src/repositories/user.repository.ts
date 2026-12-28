@@ -5,7 +5,9 @@ import { esperaConfirmacion } from "@/lib/vinculo";
 import { datosDeAuditoria, type CrearAuditInput } from "@/repositories/audit.repository";
 import { gastarCodigo, type CodigoValidado } from "@/repositories/token-auth.repository";
 
-// Repositorio de usuarios (Capa 4). Nunca expone passwordHash hacia arriba.
+// Repositorio de usuarios (Capa 4). El hash de la contraseña solo sale por las tres
+// consultas que lo comparan en el servidor (`obtenerPasswordHash`,
+// `buscarCredencialesPorEmail` y `buscarCuentaPorCorreo`); ningún DTO lo lleva.
 
 const SELECT_SEGURO = {
   id: true,
@@ -229,10 +231,10 @@ export function obtenerPasswordHash(id: string) {
 }
 
 /**
- * Credenciales para el provider de login (`src/auth.ts`). Es la ÚNICA función del
- * repositorio que devuelve `passwordHash`, y existe para que la capa de auth no
- * arme queries Prisma por su cuenta (regla de capas §4). No usar fuera del flujo
- * de autenticación: el resto de la app se sirve con `obtenerUserSeguro`.
+ * Credenciales para el provider de login (`src/auth.ts`); existe para que la capa de
+ * auth no arme queries Prisma por su cuenta (regla de capas §4). Devuelve
+ * `passwordHash`: no usar fuera del flujo de autenticación, el resto de la app se
+ * sirve con `obtenerUserSeguro`.
  */
 // tenant-global: lookup por clave única (email) durante el login; en ese momento
 // todavía no hay sesión ni tenant con el cual acotar.
@@ -254,6 +256,7 @@ export function buscarCredencialesPorEmail(email: string) {
 }
 
 /** Lo que el registro necesita para saber si un correo se puede reusar. */
+// tenant-global: lookup por clave única (email); el registro aún no tiene sesión.
 export function buscarCuentaPorCorreo(email: string) {
   return db.user.findUnique({
     where: { email },
@@ -283,6 +286,7 @@ export async function obtenerEstadoDeSesion(id: string) {
       activo: true,
       bloqueado: true,
       rol: true,
+      escuelaId: true,
       passwordHash: true,
       debeCambiarClave: true,
       escuela: { select: { activa: true } },
@@ -300,6 +304,7 @@ export async function obtenerEstadoDeSesion(id: string) {
     escuelaActiva: user.escuela?.activa ?? true,
     bloqueado: user.bloqueado,
     rol: user.rol,
+    escuelaId: user.escuelaId,
     huellaPassword: huellaDePassword(user.passwordHash),
     debeCambiarClave: user.debeCambiarClave,
     // Con un hijo ya confirmado (o siendo la cuenta propia de un jugador) la

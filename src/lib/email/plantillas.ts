@@ -146,6 +146,23 @@ export function codigoInvitacion(
   };
 }
 
+/**
+ * La escuela confirmó el vínculo de una familia. Sin el nombre del menor: el
+ * correo sale de la plataforma y no hace falta para avisar.
+ */
+export function vinculoConfirmado(nombre: string, escuela: string, url: string): Plantilla {
+  return {
+    subject: `${escuela} confirmó tu vínculo — Academia Élite`,
+    html: layout(
+      `Hola ${escapar(nombre)}, ya puedes entrar`,
+      `<p><strong>${escapar(escuela)}</strong> confirmó tu vínculo. Ya puedes ver a tu jugador en tu cuenta.</p>
+       ${boton("Ingresar", url)}
+       ${enlaceCrudo(url)}`,
+    ),
+    text: `Hola ${nombre}, ${escuela} confirmó tu vínculo. Ya puedes ver a tu jugador en tu cuenta.\nIngresa aquí: ${url}`,
+  };
+}
+
 /** Acuse al interesado que dejó sus datos en el formulario de contacto. */
 export function confirmacionLead(nombre: string): Plantilla {
   return {

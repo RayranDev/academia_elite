@@ -62,7 +62,8 @@ describe("/api/salir: atributos del borrado de cookies", () => {
   it("no toca cookies ajenas a Auth.js y redirige al login con el aviso", async () => {
     const { res, porNombre } = await borrar("otra=1; authjs.session-token=abc");
     expect(porNombre["otra"]).toBeUndefined();
-    expect(res.headers.get("location")).toBe("https://app.example/login?expirada=1");
+    expect(res.status).toBe(307);
+    expect(res.headers.get("location")).toBe("/login?expirada=1");
     expect(res.headers.get("cache-control")).toBe("no-store");
   });
 });
