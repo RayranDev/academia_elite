@@ -103,20 +103,20 @@ export async function crearLead(input: LeadInput): Promise<{ id: string }> {
 }
 
 export interface PaginatedLeadsDTO {
-  items: LeadDTO[];
+  registros: LeadDTO[];
   total: number;
-  page: number;
+  pagina: number;
   limit: number;
-  totalPages: number;
+  totalPaginas: number;
 }
 
 /** Listar leads paginados y filtrados por estado/búsqueda (solo con permiso de leads). */
 export async function listarLeads(
   ctx: AuthContext,
-  opts?: { page?: number; limit?: number; search?: string; estado?: EstadoLead }
+  opts?: { pagina?: number; limit?: number; search?: string; estado?: EstadoLead }
 ): Promise<PaginatedLeadsDTO> {
   requirePermiso(ctx, "GESTIONAR_LEADS");
-  const page = Math.max(1, opts?.page ?? 1);
+  const page = Math.max(1, opts?.pagina ?? 1);
   const limit = Math.max(1, opts?.limit ?? 10);
   const skip = (page - 1) * limit;
 
@@ -140,11 +140,11 @@ export async function listarLeads(
   const items = rows.map((r) => mapLead(r, nombres));
 
   return {
-    items,
+    registros: items,
     total,
-    page,
+    pagina: page,
     limit,
-    totalPages: Math.ceil(total / limit),
+    totalPaginas: Math.ceil(total / limit),
   };
 }
 

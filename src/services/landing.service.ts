@@ -10,6 +10,7 @@ import {
 import { leerFoto } from "@/lib/foto/storage";
 import { aLandingPublicaDTO, type LandingPublicaDTO } from "@/lib/mappers/landing-publica";
 import type { LandingInput } from "@/lib/validators/landing";
+import { registrarAuditoria } from "@/services/audit.service";
 
 /**
  * Estado público de la landing de una escuela (`/e/[slug]`), sin sesión:
@@ -113,6 +114,13 @@ export async function actualizarLandingEscuela(
     contactoWhatsapp: data.whatsapp,
     contactoEmail: data.email,
     contactoInstagram: data.instagram,
+  });
+  await registrarAuditoria(ctx, {
+    accion: "EDITAR_PAGINA_PUBLICA",
+    entidad: "Escuela",
+    entidadId: escuelaId,
+    escuelaId,
+    motivo: data.publicada ? "Publicada" : "Sin publicar",
   });
   return { slug: escuela.slug };
 }

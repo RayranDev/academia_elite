@@ -47,6 +47,16 @@ export async function enviarCodigoCambioEmail(
   await enviarEmail({ to, ...plantillas.cambioEmail(codigo) });
 }
 
+/** Aviso a la familia de que la escuela ya confirmó su vínculo. */
+export async function enviarVinculoConfirmado(
+  to: string,
+  nombre: string,
+  escuela: string,
+  url: string,
+): Promise<void> {
+  await enviarEmail({ to, ...plantillas.vinculoConfirmado(nombre, escuela, url) });
+}
+
 /** Envío de un código de invitación a una familia. */
 export async function enviarCodigoInvitacion(
   to: string,

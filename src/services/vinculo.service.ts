@@ -10,6 +10,7 @@ import { requireEscuela, requireRole } from "@/lib/auth/guards";
 import { NotFoundError, ValidationError } from "@/lib/errors";
 import { DECLARACION_ACUDIENTE_VERSION } from "@/lib/legal";
 import { rateLimit } from "@/lib/rate-limit";
+import { registrarAuditoria } from "@/services/audit.service";
 import { acudienteConfirmado } from "@/lib/vinculo";
 import { listarHijos, obtenerJugadorPorCodigo } from "@/repositories/jugador.repository";
 import {
@@ -29,6 +30,9 @@ import {
   solicitarVinculoDeCuentaExistente,
 } from "@/repositories/vinculo.repository";
 import { armarNotificaciones } from "@/services/notificacion.service";
+import { enviarVinculoConfirmado } from "@/services/email.service";
+import { obtenerEscuela } from "@/repositories/escuela.repository";
+import { urlPublicaBase } from "@/lib/url-publica";
 
 export interface VinculoPendienteDTO {
   jugadorId: string;
@@ -141,6 +145,23 @@ export async function confirmarVinculo(
     }),
   });
   if (!res.ok) throw new NotFoundError(YA_NO_ESTA);
+  await avisarPorCorreo(escuelaId, jugador.padre);
+}
+
+/** El vínculo ya quedó confirmado: un correo que falla no lo deshace. */
+async function avisarPorCorreo(escuelaId: string, familia: { email: string; nombre: string }) {
+  try {
+    const escuela = await obtenerEscuela(escuelaId);
+    if (!escuela) return;
+    await enviarVinculoConfirmado(
+      familia.email,
+      familia.nombre,
+      escuela.nombre,
+      `${urlPublicaBase()}/login`,
+    );
+  } catch (e) {
+    console.error("[vinculo] no se envió el aviso:", e instanceof Error ? e.message : e);
+  }
 }
 
 export async function rechazarVinculo(
@@ -287,6 +308,16 @@ export async function solicitarVinculoDeOtroHijo(
     rateLimit(`sumarhijo:ip:${ip}`, INTENTOS_POR_IP_HORA, HORA),
   ]);
   if (limites.some((l) => !l.ok)) {
+    // Un rastro por hora basta para detectar sondeos sin llenar el historial.
+    const anotar = await rateLimit(`sumarhijo:rastro:${ctx.userId}`, 1, HORA);
+    if (anotar.ok) {
+      await registrarAuditoria(ctx, {
+        accion: "TOPE_DE_INTENTOS_VINCULO",
+        entidad: "User",
+        entidadId: ctx.userId,
+        escuelaId,
+      });
+    }
     throw new ValidationError("Demasiados intentos. Inténtalo más tarde.");
   }
 

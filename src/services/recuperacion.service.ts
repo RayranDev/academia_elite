@@ -5,7 +5,10 @@ import {
   obtenerPasswordHash,
   verificarEmailConCodigo,
   aplicarPasswordConCodigo,
+  listarPersonalDeJugador,
 } from "@/repositories/user.repository";
+import { listarEsperasDeCuenta } from "@/repositories/vinculo.repository";
+import { notificar } from "@/services/notificacion.service";
 import {
   emitirTokenAuth,
   buscarTokenVigenteDe,
@@ -206,7 +209,32 @@ export async function verificarMiEmailConCodigo(
   }
   await auditar("VERIFICAR_EMAIL");
   await auditar("CAMBIAR_PASSWORD");
+  await avisarVinculoListo(user.id, user.escuelaId);
   return { claveCambiada: true };
+}
+
+/**
+ * Si la familia tenía un vínculo esperando, la dirección se entera de que ya puede
+ * confirmarlo (antes solo lo veía al entrar a Jugadores). Un aviso que falla no
+ * deshace la verificación.
+ */
+async function avisarVinculoListo(userId: string, escuelaId: string | null) {
+  if (!escuelaId) return;
+  try {
+    if ((await listarEsperasDeCuenta(userId)).length === 0) return;
+    const direccion = (await listarPersonalDeJugador(escuelaId, ""))
+      .filter((u) => u.rol === "ESCUELA_ADMIN")
+      .map((u) => u.id);
+    await notificar(direccion, {
+      tipo: "SISTEMA",
+      titulo: "Ya puedes confirmar un vínculo",
+      cuerpo: "Una familia verificó su correo y está esperando tu confirmación.",
+      url: "/escuela/jugadores",
+      prioridad: "alta",
+    });
+  } catch (e) {
+    console.error("[vinculo] no se avisó a la dirección:", e instanceof Error ? e.message : e);
+  }
 }
 
 /**

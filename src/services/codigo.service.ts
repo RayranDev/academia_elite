@@ -1,6 +1,7 @@
 import type { AuthContext } from "@/lib/auth/context";
 import { requireRole, requireEscuela } from "@/lib/auth/guards";
 import { ValidationError } from "@/lib/errors";
+import { registrarAuditoria } from "@/services/audit.service";
 import {
   listarCodigos,
   crearCodigo,
@@ -49,6 +50,16 @@ export async function listarCodigosEscuela(
   }));
 }
 
+/** El rastro nunca lleva el código: con él se puede inscribir alguien. */
+function rastro(ctx: AuthContext, accion: string, codigoId: string, escuelaId: string) {
+  return registrarAuditoria(ctx, {
+    accion,
+    entidad: "CodigoInvitacion",
+    entidadId: codigoId,
+    escuelaId,
+  });
+}
+
 export async function crearCodigoEscuela(
   ctx: AuthContext,
   data: { categoriaId: string; usosMaximos: number; diasValidez: number },
@@ -63,12 +74,13 @@ export async function crearCodigoEscuela(
 
   const expiraEn = new Date(Date.now() + data.diasValidez * 24 * 60 * 60 * 1000);
   const codigo = generarCodigoInvitacion();
-  await crearCodigo(escuelaId, {
+  const creado = await crearCodigo(escuelaId, {
     categoriaId: data.categoriaId,
     codigo,
     usosMaximos: data.usosMaximos,
     expiraEn,
   });
+  await rastro(ctx, "CREAR_CODIGO_INVITACION", creado.id, escuelaId);
   return { codigo };
 }
 
@@ -78,7 +90,8 @@ export async function desactivarCodigoEscuela(
 ): Promise<void> {
   requireRole(ctx, ["ESCUELA_ADMIN"]);
   const escuelaId = requireEscuela(ctx);
-  await desactivarCodigo(escuelaId, id);
+  const { count } = await desactivarCodigo(escuelaId, id);
+  if (count > 0) await rastro(ctx, "DESACTIVAR_CODIGO_INVITACION", id, escuelaId);
 }
 
 /** Envía un código de invitación de la escuela al correo de una familia. */
@@ -100,4 +113,5 @@ export async function enviarCodigoPorCorreo(
     codigo.escuela.nombre,
     categoriaNombre,
   );
+  await rastro(ctx, "ENVIAR_CODIGO_INVITACION", codigoId, escuelaId);
 }

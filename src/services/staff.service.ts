@@ -1,6 +1,7 @@
 import type { AuthContext } from "@/lib/auth/context";
 import { requireRole, requireEscuela } from "@/lib/auth/guards";
 import { NotFoundError } from "@/lib/errors";
+import { registrarAuditoria } from "@/services/audit.service";
 import {
   listarStaff,
   crearStaff,
@@ -30,18 +31,19 @@ export async function listarStaffEscuela(ctx: AuthContext): Promise<StaffDTO[]> 
   }));
 }
 
-/**
- * Alta de un miembro del staff. Sin `registrarAuditoria`: es un dato
- * administrativo (libreta de contactos del cuerpo técnico) sin impacto
- * financiero ni de acceso, a diferencia de Arancel/Membresía.
- */
+/** Deja rastro de un cambio en la libreta del cuerpo técnico. */
+function rastro(ctx: AuthContext, accion: string, staffId: string, escuelaId: string) {
+  return registrarAuditoria(ctx, { accion, entidad: "Staff", entidadId: staffId, escuelaId });
+}
+
+/** Alta de un miembro del staff (auditada). */
 export async function crearStaffEscuela(
   ctx: AuthContext,
   input: StaffInput,
 ): Promise<void> {
   requireRole(ctx, ["ESCUELA_ADMIN"]);
   const escuelaId = requireEscuela(ctx);
-  await crearStaff(escuelaId, {
+  const creado = await crearStaff(escuelaId, {
     cargo: input.cargo,
     nombre: input.nombre,
     // `telefonoOpcional` es `.nullish()` (permite no enviar el campo): se
@@ -50,6 +52,7 @@ export async function crearStaffEscuela(
     telefono: input.telefono ?? null,
     email: input.email ?? null,
   });
+  await rastro(ctx, "CREAR_STAFF", creado.id, escuelaId);
 }
 
 /** Edita un miembro del staff existente (cargo, nombre, teléfono, email). */
@@ -66,6 +69,7 @@ export async function editarStaffEscuela(
     email: input.email ?? null,
   });
   if (count === 0) throw new NotFoundError("Staff no encontrado.");
+  await rastro(ctx, "EDITAR_STAFF", input.id, escuelaId);
 }
 
 /** Borrado físico: sin relaciones entrantes de otra tabla, no hace falta baja lógica. */
@@ -77,4 +81,5 @@ export async function eliminarStaffEscuela(
   const escuelaId = requireEscuela(ctx);
   const { count } = await eliminarStaff(escuelaId, id);
   if (count === 0) throw new NotFoundError("Staff no encontrado.");
+  await rastro(ctx, "ELIMINAR_STAFF", id, escuelaId);
 }

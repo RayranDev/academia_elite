@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { AuthContext } from "@/lib/auth/context";
 import { requireRole, requireEscuela, requirePermiso } from "@/lib/auth/guards";
 import { NotFoundError, ValidationError } from "@/lib/errors";
+import { registrarAuditoria } from "@/services/audit.service";
 import { hashPassword, generarPasswordTemporal } from "@/lib/auth/password";
 import { detectarTipoImagen, procesarEscudo } from "@/lib/foto/process";
 import { guardarFoto, borrarFoto } from "@/lib/foto/storage";
@@ -91,6 +92,12 @@ export async function subirEscudo(
   const nombre = `escudo-${randomUUID()}.png`;
   await guardarFoto(nombre, procesado);
   await actualizarBrandingEscuela(escuelaId, { logoUrl: nombre });
+  await registrarAuditoria(ctx, {
+    accion: "SUBIR_ESCUDO",
+    entidad: "Escuela",
+    entidadId: escuelaId,
+    escuelaId,
+  });
   // El escudo anterior queda huérfano en el bucket: se borra best-effort.
   if (anterior && anterior !== nombre) {
     await borrarFoto(anterior);
@@ -108,6 +115,12 @@ export async function actualizarBranding(
     nombre: data.nombre,
     colorPrimario: data.colorPrimario,
     frecuenciaEvaluacionDias: data.frecuenciaEvaluacionDias,
+  });
+  await registrarAuditoria(ctx, {
+    accion: "EDITAR_MARCA",
+    entidad: "Escuela",
+    entidadId: escuelaId,
+    escuelaId,
   });
 }
 
@@ -153,19 +166,19 @@ export async function listarEscuelas(ctx: AuthContext): Promise<EscuelaDTO[]> {
 }
 
 export interface PaginatedEscuelasDTO {
-  items: EscuelaDTO[];
+  registros: EscuelaDTO[];
   total: number;
-  page: number;
+  pagina: number;
   limit: number;
-  totalPages: number;
+  totalPaginas: number;
 }
 
 export async function listarEscuelasPaginado(
   ctx: AuthContext,
-  opts?: { page?: number; limit?: number; search?: string }
+  opts?: { pagina?: number; limit?: number; search?: string }
 ): Promise<PaginatedEscuelasDTO> {
   requirePermiso(ctx, "GESTIONAR_ESCUELAS");
-  const page = Math.max(1, opts?.page ?? 1);
+  const page = Math.max(1, opts?.pagina ?? 1);
   const limit = Math.max(1, opts?.limit ?? 10);
   const skip = (page - 1) * limit;
 
@@ -187,11 +200,11 @@ export async function listarEscuelasPaginado(
   }));
 
   return {
-    items,
+    registros: items,
     total,
-    page,
+    pagina: page,
     limit,
-    totalPages: Math.ceil(total / limit),
+    totalPaginas: Math.ceil(total / limit),
   };
 }
 

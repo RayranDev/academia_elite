@@ -37,6 +37,7 @@ vi.mock("@/repositories/vinculo.repository", () => ({
 }));
 vi.mock("@/lib/rate-limit", () => ({ rateLimit: m.rateLimit }));
 vi.mock("@/lib/db", () => ({ db: {} }));
+vi.mock("@/services/audit.service", () => ({ registrarAuditoria: vi.fn() }));
 
 import type { AuthContext } from "@/lib/auth/context";
 import { DECLARACION_ACUDIENTE_VERSION } from "@/lib/legal";

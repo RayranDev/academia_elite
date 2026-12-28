@@ -50,6 +50,7 @@ vi.mock("next-auth/providers/credentials", () => ({
 vi.mock("@/lib/rate-limit", () => ({ rateLimit }));
 vi.mock("@/repositories/user.repository", () => ({ buscarCredencialesPorEmail }));
 vi.mock("@/lib/auth/password", () => ({ verifyPassword }));
+vi.mock("@/services/rastro-ingreso", () => ({ anotarIngreso: vi.fn() }));
 vi.mock("@/services/otp.service", () => ({
   verificarOtp,
   rolPorEmail: vi.fn(async () => "DT"),

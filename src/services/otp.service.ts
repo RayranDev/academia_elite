@@ -10,6 +10,7 @@ import {
 } from "@/repositories/token-auth.repository";
 import { generarOtp, hashCodigo, mismoHash, MAX_INTENTOS_CODIGO } from "@/lib/tokens";
 import { enviarOtp } from "@/services/email.service";
+import { anotarIngreso } from "@/services/rastro-ingreso";
 
 /**
  * Login con código de un solo uso (OTP) por correo (Capa 3).
@@ -79,6 +80,7 @@ export async function verificarOtp(
 
   if (!mismoHash(registro.tokenHash, hashCodigo(user.id, codigo))) {
     await incrementarIntentos(registro.id);
+    await anotarIngreso(user, false);
     return null;
   }
 
@@ -87,6 +89,7 @@ export async function verificarOtp(
 
   // Dos ingresos a la vez con el mismo código: entra uno solo.
   if (!(await consumirCodigo({ id: registro.id, userId: user.id, tipo: "OTP" }))) return null;
+  if (estado.escuelaActiva) await anotarIngreso(user, true);
   return {
     id: user.id,
     email: user.email,
