@@ -2,7 +2,7 @@
 
 import { motion } from "framer-motion";
 import { fadeUp } from "@/lib/motion-presets";
-import { useMovimientoReducido } from "@/lib/use-movimiento-reducido";
+import { useMovimientoReducido } from "@/lib/useMovimientoReducido";
 
 /** Aparición on-scroll. Si el usuario prefiere menos movimiento, no anima. */
 export function Reveal({

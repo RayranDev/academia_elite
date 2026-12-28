@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { prefiereMovimientoReducido } from "@/lib/use-movimiento-reducido";
+import { prefiereMovimientoReducido } from "@/lib/useMovimientoReducido";
 
 /**
  * Cuenta ascendente de un número. Con reveal=false muestra el valor final.

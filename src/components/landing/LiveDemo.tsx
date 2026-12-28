@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { PlayerCard } from "@/components/cards/PlayerCard";
 import { cartaDemo, NIVELES_ORDEN } from "@/lib/carta-demo";
 import { colorNivel, etiquetaNivel } from "@/lib/nivel";
-import { useMovimientoReducido } from "@/lib/use-movimiento-reducido";
+import { useMovimientoReducido } from "@/lib/useMovimientoReducido";
 
 const MS_AUTOPLAY = 1500;
 

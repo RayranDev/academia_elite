@@ -2,7 +2,7 @@
 
 import { useRef } from "react";
 import { cn } from "@/lib/cn";
-import { useMovimientoReducido } from "@/lib/use-movimiento-reducido";
+import { useMovimientoReducido } from "@/lib/useMovimientoReducido";
 import { CountUp } from "@/components/cards/CountUp";
 import { PlayerAvatar } from "@/components/avatar/PlayerAvatar";
 import { capasDeEfecto, suprimeNivel } from "@/lib/cartas/efectos";

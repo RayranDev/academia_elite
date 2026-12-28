@@ -8,7 +8,7 @@ import { PlayerCard } from "@/components/cards/PlayerCard";
 import { Button } from "@/components/ui/Button";
 import { capturarCarta } from "@/lib/cartas/mascara-foto";
 import { SITIO } from "@/lib/seo";
-import { prefiereMovimientoReducido } from "@/lib/use-movimiento-reducido";
+import { prefiereMovimientoReducido } from "@/lib/useMovimientoReducido";
 import type { PlayerCardData } from "@/types";
 
 // Marca de agua que se inyecta SOLO en la imagen descargada (no en la web).
