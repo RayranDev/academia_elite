@@ -3,6 +3,8 @@ import { obtenerProgresoPlantillaDt } from "@/services/progreso.service";
 import { listarCategoriasDelDt } from "@/services/jugador.service";
 import { ProgresoMasivo } from "@/components/dt/ProgresoMasivo";
 
+export const metadata = { title: "Progreso" };
+
 export default async function ProgresoDtPage() {
   const ctx = await requireAuthContext();
   const [plantilla, categorias] = await Promise.all([

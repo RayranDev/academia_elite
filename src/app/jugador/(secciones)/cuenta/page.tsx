@@ -6,6 +6,8 @@ import { CambiarPasswordForm } from "@/components/cuenta/CambiarPasswordForm";
 import { SumarOtroHijo } from "@/components/cuenta/SumarOtroHijo";
 import { estadoParaSumarHijo } from "@/services/vinculo.service";
 
+export const metadata = { title: "Mi cuenta" };
+
 export default async function CuentaPage() {
   const ctx = await requireAuthContext();
   const [cuenta, jugadores, sumar] = await Promise.all([

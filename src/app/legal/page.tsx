@@ -3,7 +3,7 @@ import { ArrowLeft } from "lucide-react";
 import { TextoPolitica, NotaVersionPolitica } from "@/components/legal/TextoPolitica";
 
 export const metadata = {
-  title: "Tratamiento de Datos y Habeas Data — Academia Élite",
+  title: "Tratamiento de Datos y Habeas Data",
   description:
     "Política de Tratamiento de Datos Personales y Habeas Data de Academia Élite.",
   alternates: { canonical: "/legal" },

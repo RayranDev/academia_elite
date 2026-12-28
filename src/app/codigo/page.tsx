@@ -1,6 +1,6 @@
 import { OtpLoginForm } from "@/components/auth/OtpLoginForm";
 
-export const metadata = { title: "Entrar con código — Academia Élite" };
+export const metadata = { title: "Entrar con código" };
 
 export default function CodigoPage() {
   return <OtpLoginForm />;

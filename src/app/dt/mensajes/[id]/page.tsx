@@ -5,6 +5,8 @@ import { obtenerConversacionDetalle } from "@/services/mensaje.service";
 import { DomainError } from "@/lib/errors";
 import { ThreadView } from "@/components/messages/ThreadView";
 
+export const metadata = { title: "Conversación" };
+
 export default async function DtThreadPage({
   params,
 }: {

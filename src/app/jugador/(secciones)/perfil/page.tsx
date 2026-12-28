@@ -15,6 +15,8 @@ import {
   type SaludFamiliaDTO,
 } from "@/services/salud-familia.service";
 
+export const metadata = { title: "Perfil" };
+
 async function cargarPerfil(): Promise<{
   hub: HubDTO;
   cuenta: MiCuentaDTO;

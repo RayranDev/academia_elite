@@ -7,6 +7,8 @@ import {
 import { MensajesDtFiltro } from "@/components/messages/MensajesDtFiltro";
 import { NuevaConversacionDialog } from "@/components/messages/NuevaConversacionDialog";
 
+export const metadata = { title: "Mensajes" };
+
 // Los anuncios se movieron a su propia sección (/dt/anuncios): esta pantalla
 // queda solo para las conversaciones.
 export default async function DtMensajesPage() {

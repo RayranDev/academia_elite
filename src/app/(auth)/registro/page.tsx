@@ -3,6 +3,8 @@ import { Card } from "@/components/ui/Card";
 import { VincularHijoForm } from "@/components/VincularHijoForm";
 import { IrARegistroCodigo } from "@/components/IrARegistroCodigo";
 
+export const metadata = { title: "Registro de familia" };
+
 /**
  * Punto de entrada del registro de familias. Dos caminos:
  *  - El padre se vincula a un hijo YA creado por la escuela (código de escuela

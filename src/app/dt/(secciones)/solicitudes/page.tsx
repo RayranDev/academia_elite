@@ -2,6 +2,8 @@ import { requireAuthContext } from "@/lib/auth/session";
 import { listarSolicitudesDt } from "@/services/jugador.service";
 import { SolicitudesLista } from "@/components/dt/SolicitudesLista";
 
+export const metadata = { title: "Solicitudes" };
+
 export default async function SolicitudesPage() {
   const ctx = await requireAuthContext();
   const solicitudes = await listarSolicitudesDt(ctx);

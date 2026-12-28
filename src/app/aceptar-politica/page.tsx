@@ -6,7 +6,7 @@ import { TextoPolitica, NotaVersionPolitica } from "@/components/legal/TextoPoli
 import { AceptarPoliticaForm } from "@/components/auth/AceptarPoliticaForm";
 
 export const metadata = {
-  title: "Acepta la Política de Datos — Academia Élite",
+  title: "Acepta la Política de Datos",
   robots: { index: false, follow: false },
 };
 

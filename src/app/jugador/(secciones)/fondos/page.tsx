@@ -6,6 +6,8 @@ import { DomainError } from "@/lib/errors";
 import { Card } from "@/components/ui/Card";
 import { FondosGaleria } from "@/components/jugador/FondosGaleria";
 
+export const metadata = { title: "Fondos de carta" };
+
 export default async function FondosPage() {
   const ctx = await requireAuthContext();
   let datos;

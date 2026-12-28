@@ -5,6 +5,8 @@ import { obtenerDetalleJugadorDt } from "@/services/jugador.service";
 import { DomainError } from "@/lib/errors";
 import { EvaluationForm } from "@/components/dt/EvaluationForm";
 
+export const metadata = { title: "Evaluación" };
+
 export default async function EvaluarPage({
   params,
 }: {

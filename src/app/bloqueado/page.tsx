@@ -8,6 +8,8 @@ import { logoutAction } from "@/actions/auth.actions";
 import { Button } from "@/components/ui/Button";
 import type { Rol } from "@/types";
 
+export const metadata = { title: "Cuenta bloqueada" };
+
 /**
  * Pantalla que ve la familia con el acceso suspendido (G2). Requiere sesión
  * vigente; si el usuario no está bloqueado lo devuelve a su panel.

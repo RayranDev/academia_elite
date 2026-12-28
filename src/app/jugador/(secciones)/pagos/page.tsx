@@ -7,6 +7,8 @@ import { EstadoDeCuenta } from "@/components/reportes/EstadoDeCuenta";
 import { ReportarPagoForm } from "@/components/jugador/ReportarPagoForm";
 import { HistorialPagos } from "@/components/jugador/HistorialPagos";
 
+export const metadata = { title: "Pagos" };
+
 /**
  * Estado de cuenta y reporte de pagos. Accesible incluso con el acceso
  * bloqueado por mora (permitirBloqueado, igual que /jugador/mensajes): es

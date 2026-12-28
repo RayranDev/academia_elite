@@ -8,6 +8,8 @@ import { DomainError } from "@/lib/errors";
 import { ThreadView } from "@/components/messages/ThreadView";
 import { AvisoAccesoLimitado } from "@/components/messages/AvisoAccesoLimitado";
 
+export const metadata = { title: "Conversación" };
+
 export default async function JugadorThreadPage({
   params,
 }: {

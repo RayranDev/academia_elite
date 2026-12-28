@@ -3,6 +3,8 @@ import { obtenerMiCuenta } from "@/services/cuenta.service";
 import { DatosCuentaForm } from "@/components/cuenta/DatosCuentaForm";
 import { CambiarPasswordForm } from "@/components/cuenta/CambiarPasswordForm";
 
+export const metadata = { title: "Mi cuenta" };
+
 export default async function CuentaPage() {
   const ctx = await requireAuthContext();
   const cuenta = await obtenerMiCuenta(ctx);

@@ -4,7 +4,7 @@ import { obtenerSesionDt } from "@/services/sesion.service";
 import { DomainError, EventoCanceladoError } from "@/lib/errors";
 import { ModoSesion } from "@/components/dt/sesion/ModoSesion";
 
-export const metadata = { title: "Sesión — Academia Élite" };
+export const metadata = { title: "Sesión" };
 
 /**
  * Modo Sesión full-screen (PLAN-UX-DT PR-3 §3.2). El guard de rol del layout de

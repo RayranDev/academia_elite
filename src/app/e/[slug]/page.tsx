@@ -80,7 +80,8 @@ export async function generateMetadata({
   const url = `/e/${slug}`;
 
   return {
-    title: titulo,
+    // La página pública de la escuela lleva su propio título, sin el del sitio.
+    title: { absolute: titulo },
     description: resumen,
     alternates: { canonical: url },
     openGraph: { ...OPEN_GRAPH_BASE, title: titulo, description: resumen, url },

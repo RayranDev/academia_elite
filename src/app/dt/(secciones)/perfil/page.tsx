@@ -2,6 +2,8 @@ import { requireAuthContext } from "@/lib/auth/session";
 import { obtenerPerfilDt, type PeriodoPerfilDt } from "@/services/dt-perfil.service";
 import { PerfilDt } from "@/components/dt/PerfilDt";
 
+export const metadata = { title: "Mi perfil" };
+
 export default async function PerfilDtPage({
   searchParams,
 }: {

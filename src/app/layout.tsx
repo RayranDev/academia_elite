@@ -19,7 +19,8 @@ const archivoBlack = Archivo_Black({
 export const metadata: Metadata = {
   // Base de las URL relativas (canonical, imágenes de vista previa).
   metadataBase: new URL(urlPublicaBase()),
-  title: SITIO.nombre,
+  // Cada pantalla pone su nombre; el del sitio va detrás.
+  title: { default: SITIO.nombre, template: `%s — ${SITIO.nombre}` },
   description: SITIO.descripcion,
   openGraph: OPEN_GRAPH_BASE,
   twitter: { card: "summary_large_image" },

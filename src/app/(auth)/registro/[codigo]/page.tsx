@@ -1,5 +1,7 @@
 import { RegistroForm } from "@/components/RegistroForm";
 
+export const metadata = { title: "Registro de familia" };
+
 export default async function RegistroPage({
   params,
 }: {

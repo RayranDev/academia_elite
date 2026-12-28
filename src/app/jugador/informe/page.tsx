@@ -5,16 +5,22 @@ import { leerHijoActivo } from "@/lib/auth/cookie-hijo-activo";
 import { resolverHijoActivo } from "@/services/hijo-activo.service";
 import { listarHijosParaInforme, obtenerInforme } from "@/services/informe.service";
 import { DomainError } from "@/lib/errors";
+import { primerValor, type Parametro } from "@/lib/parametros-url";
 import { VistaInforme } from "@/components/informe/VistaInforme";
 import { Card } from "@/components/ui/Card";
 import { ViendoA } from "@/components/jugador/ViendoA";
 
+export const metadata = { title: "Informe de progreso" };
+
 export default async function InformeFamiliaPage({
   searchParams,
 }: {
-  searchParams: Promise<{ jugadorId?: string; desde?: string; hasta?: string }>;
+  searchParams: Promise<{ jugadorId?: Parametro; desde?: Parametro; hasta?: Parametro }>;
 }) {
-  const { jugadorId, desde, hasta } = await searchParams;
+  const query = await searchParams;
+  const jugadorId = primerValor(query.jugadorId);
+  const desde = primerValor(query.desde);
+  const hasta = primerValor(query.hasta);
   const ctx = await requireAuthContext();
   const hijos = await listarHijosParaInforme(ctx);
   // Sin `?jugadorId=`, el informe es del hijo que la familia está mirando.

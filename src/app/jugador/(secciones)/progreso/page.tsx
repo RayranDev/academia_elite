@@ -13,6 +13,8 @@ import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FechaCalendario } from "@/components/ui/FechaCalendario";
 
+export const metadata = { title: "Progreso personal" };
+
 async function cargar(): Promise<ProgresoPersonalDTO | null> {
   const ctx = await requireAuthContext();
   try {

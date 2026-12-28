@@ -6,6 +6,8 @@ import { DomainError } from "@/lib/errors";
 import { LogrosVitrina } from "@/components/jugador/LogrosVitrina";
 import { Card } from "@/components/ui/Card";
 
+export const metadata = { title: "Logros" };
+
 async function cargarHub(): Promise<HubDTO | null> {
   const ctx = await requireAuthContext();
   try {

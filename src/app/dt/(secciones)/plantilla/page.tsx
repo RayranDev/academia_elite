@@ -8,6 +8,10 @@ import { ImportarEvaluacionesDialog } from "@/components/dt/ImportarEvaluaciones
 import { PlantillaGrid } from "@/components/dt/PlantillaGrid";
 import { opcionValida, type Parametro } from "@/lib/parametros-url";
 
+export const metadata = { title: "Plantilla" };
+// La carga por Excel corre desde esta pantalla: hasta 500 filas.
+export const maxDuration = 60;
+
 /**
  * Plantilla del DT. Vivía en `/dt`, pero ese lugar pasó a ser el home "Hoy":
  * al abrir la app el DT necesita su evento del día, no la grilla (PR-2 · B1).

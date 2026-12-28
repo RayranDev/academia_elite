@@ -8,6 +8,8 @@ import { ThreadList } from "@/components/messages/ThreadList";
 import { NuevaConversacionDialog } from "@/components/messages/NuevaConversacionDialog";
 import { AvisoAccesoLimitado } from "@/components/messages/AvisoAccesoLimitado";
 
+export const metadata = { title: "Mensajes" };
+
 export default async function JugadorMensajesPage() {
   // permitirBloqueado: mensajes es la única página de /jugador accesible
   // para una familia bloqueada por mora (ver layout.tsx).

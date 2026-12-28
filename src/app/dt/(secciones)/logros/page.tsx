@@ -3,6 +3,8 @@ import { listarCatalogoDt } from "@/services/logro.service";
 import { listarPlantillaDt } from "@/services/jugador.service";
 import { LogrosDt } from "@/components/logros/LogrosDt";
 
+export const metadata = { title: "Logros" };
+
 export default async function LogrosDtPage() {
   const ctx = await requireAuthContext();
   const [logros, plantilla] = await Promise.all([
