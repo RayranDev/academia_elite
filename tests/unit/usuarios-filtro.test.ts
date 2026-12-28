@@ -35,7 +35,7 @@ describe("filtros de usuarios del súper admin", () => {
 describe("tope de página en el servicio", () => {
   it("ningún llamador puede pedir todas las cuentas de una vez", async () => {
     const ctx = { userId: "sup1", rol: "SUPER_ADMIN" as const, escuelaId: null };
-    await listarUsuariosAdmin(ctx, { page: 2, limit: 1_000_000 });
+    await listarUsuariosAdmin(ctx, { pagina: 2, limit: 1_000_000 });
     expect(user.findMany).toHaveBeenCalledWith(expect.objectContaining({ skip: 100, take: 100 }));
   });
 });

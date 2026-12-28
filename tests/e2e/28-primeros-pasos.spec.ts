@@ -25,7 +25,7 @@ async function cerrarAvisos(page: Page) {
   await page.addLocatorHandler(avisos, async () => {
     await avisos.getByRole("button", { name: "Aceptar" }).click();
   });
-  const bienvenida = page.getByRole("dialog", { name: "Bienvenida" });
+  const bienvenida = page.getByRole("dialog", { name: /la bienvenida/i });
   await page.addLocatorHandler(bienvenida, async () => {
     await bienvenida.getByRole("button", { name: "Lo hago después" }).click();
   });
