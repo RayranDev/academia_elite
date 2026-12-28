@@ -75,6 +75,11 @@ jobs:
       - name: npm audit (producción, nivel crítico)
         run: npm audit --omit=dev --audit-level=critical
 
+      # Informa las altas sin frenar la entrega, para que no se acumulen en silencio.
+      - name: npm audit (producción, altas, solo informa)
+        continue-on-error: true
+        run: npm audit --omit=dev --audit-level=high
+
   navegador:
     name: build · pruebas de navegador
     runs-on: ubuntu-latest
