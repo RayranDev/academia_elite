@@ -1,6 +1,6 @@
 import { requireAuthContext } from "@/lib/auth/session";
 import Link from "next/link";
-import { cuotasReportables, datosPagoEscuela, misPagos } from "@/services/pago.service";
+import { listarCuotasReportables, leerDatosPagoEscuela, listarMisPagos } from "@/services/pago.service";
 import { Card } from "@/components/ui/Card";
 import { estadosDeCuentaFamilia } from "@/services/reportes.service";
 import { EstadoDeCuenta } from "@/components/reportes/EstadoDeCuenta";
@@ -18,9 +18,9 @@ export const metadata = { title: "Pagos" };
 export default async function PagosPage() {
   const ctx = await requireAuthContext({ permitirBloqueado: true });
   const [cuotas, pagos, datosPago, cuentas] = await Promise.all([
-    cuotasReportables(ctx),
-    misPagos(ctx),
-    datosPagoEscuela(ctx),
+    listarCuotasReportables(ctx),
+    listarMisPagos(ctx),
+    leerDatosPagoEscuela(ctx),
     estadosDeCuentaFamilia(ctx),
   ]);
 

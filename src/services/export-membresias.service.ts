@@ -9,8 +9,9 @@ import { obtenerEscuela } from "@/repositories/escuela.repository";
 import { registrarAuditoria } from "@/services/audit.service";
 import { estadoEfectivo } from "@/lib/cobranza";
 import { diaDeISO, hoyISO } from "@/lib/fecha-calendario";
-import { datosDelCobro } from "@/services/membresia.service";
+import { resolverDatosDelCobro } from "@/services/membresia.service";
 import { ESTADOS_MEMBRESIA } from "@/lib/validators/membresia";
+import { aNumero } from "@/lib/mappers/decimal";
 
 /**
  * Exporta la cobranza (cuotas / mora) a Excel: es el listado que el dueño usa
@@ -35,11 +36,6 @@ const CABECERAS = [
   "Referencia",
   "Acceso",
 ] as const;
-
-/** `Decimal` de Prisma → número plano para la celda de Excel. */
-function aNumero(valor: { toString(): string } | null): number | null {
-  return valor == null ? null : Number(valor.toString());
-}
 
 function escuelaObjetivo(ctx: AuthContext, escuelaId?: string): string {
   requireRole(ctx, ["ESCUELA_ADMIN", "SUPER_ADMIN"]);
@@ -118,7 +114,7 @@ export async function exportarMembresias(
     const descuento = aNumero(m.descuento);
     const neto = monto == null ? null : monto - (descuento ?? 0);
     if (neto != null) totalNeto += neto;
-    const cobro = datosDelCobro(m);
+    const cobro = resolverDatosDelCobro(m);
     ws.addRow([
       protegerCelda(j ? `${j.apellido}, ${j.nombre}` : "—"),
       protegerCelda(j?.categoria.nombre ?? "—"),

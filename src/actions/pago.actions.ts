@@ -25,7 +25,7 @@ import {
   aprobarPagosEscuela,
   rechazarPagoEscuela,
   anularPagoEscuela,
-  cuotasReportablesJugador,
+  listarCuotasReportablesDeJugador,
   guardarDatosPagoEscuela,
   type CuotaReportableDTO,
   type AprobacionLoteDTO,
@@ -99,7 +99,7 @@ export async function cuotasReportablesEscuelaAction(
 ): Promise<ActionResult<CuotaReportableDTO[]>> {
   try {
     const ctx = await requireAuthContext();
-    const data = await cuotasReportablesJugador(ctx, jugadorId);
+    const data = await listarCuotasReportablesDeJugador(ctx, jugadorId);
     return { ok: true, data };
   } catch (e) {
     return mapError(e);
@@ -198,6 +198,7 @@ export async function anularPagoAction(
   }
 }
 
+// La respuesta la muestra `DatosPagoForm` (`useEnvioAccion` + `MensajeAccion`).
 export async function guardarDatosPagoAction(formData: FormData): Promise<ActionResult> {
   try {
     const ctx = await requireAuthContext();

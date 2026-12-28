@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { ValidationError } from "@/lib/errors";
 import { revalidatePath } from "next/cache";
 import { requireAuthContext } from "@/lib/auth/session";
 import { mapError, type ActionResult } from "@/lib/action-result";
@@ -13,6 +14,18 @@ import * as sesion from "@/services/sesion.service";
  * actions reciben un OBJETO TIPADO en vez de FormData: se invocan desde
  * componentes cliente con `startTransition`, no desde un <form>.
  */
+
+/**
+ * Valida con `safeParse` y lanza `ValidationError`: un `ZodError` lo oculta
+ * `mapError`, y así a la persona le llega el mensaje del validador.
+ */
+function validar<T>(schema: z.ZodType<T>, input: unknown): T {
+  const resultado = schema.safeParse(input);
+  if (!resultado.success) {
+    throw new ValidationError(resultado.error.issues[0]?.message ?? "Datos inválidos.");
+  }
+  return resultado.data;
+}
 
 const idsSchema = z.object({
   eventoId: z.string().min(1),
@@ -31,7 +44,7 @@ export async function marcarAsistenciaAction(
 ): Promise<ActionResult<{ vigente: sesion.MarcaVigente | null }>> {
   try {
     const ctx = await requireAuthContext();
-    const datos = marcarSchema.parse(input);
+    const datos = validar(marcarSchema, input);
     const vigente = await sesion.marcarAsistenciaUnitaria(ctx, datos);
     revalidatePath(`/dt/eventos/${datos.eventoId}`);
     return { ok: true, data: { vigente } };
@@ -45,7 +58,7 @@ export async function iniciarSesionAction(
 ): Promise<ActionResult> {
   try {
     const ctx = await requireAuthContext();
-    const { eventoId } = z.object({ eventoId: z.string().min(1) }).parse(input);
+    const { eventoId } = validar(z.object({ eventoId: z.string().min(1) }), input);
     await sesion.iniciarSesion(ctx, eventoId);
     revalidatePath(`/dt/eventos/${eventoId}`);
     return { ok: true };
@@ -65,7 +78,7 @@ export async function reprogramarEIniciarSesionAction(
 ): Promise<ActionResult> {
   try {
     const ctx = await requireAuthContext();
-    const { eventoId } = z.object({ eventoId: z.string().min(1) }).parse(input);
+    const { eventoId } = validar(z.object({ eventoId: z.string().min(1) }), input);
     await sesion.reprogramarEIniciarSesion(ctx, eventoId);
     // La fecha cambió: el detalle, el home "Hoy" y el calendario la leen.
     revalidatePath(`/dt/eventos/${eventoId}`);
@@ -87,7 +100,7 @@ export async function cerrarSesionAction(
 ): Promise<ActionResult> {
   try {
     const ctx = await requireAuthContext();
-    const datos = cerrarSchema.parse(input);
+    const datos = validar(cerrarSchema, input);
     await sesion.cerrarSesion(ctx, datos);
     revalidatePath(`/dt/eventos/${datos.eventoId}`);
     revalidatePath("/dt");
@@ -102,7 +115,7 @@ export async function agregarConvocadoAction(
 ): Promise<ActionResult> {
   try {
     const ctx = await requireAuthContext();
-    const datos = idsSchema.parse(input);
+    const datos = validar(idsSchema, input);
     await sesion.agregarConvocadoEnCancha(ctx, datos);
     revalidatePath(`/dt/eventos/${datos.eventoId}`);
     return { ok: true };
@@ -123,7 +136,7 @@ export async function crearObservacionAction(
 ): Promise<ActionResult> {
   try {
     const ctx = await requireAuthContext();
-    const datos = observacionSchema.parse(input);
+    const datos = validar(observacionSchema, input);
     await sesion.crearObservacion(ctx, datos);
     return { ok: true };
   } catch (e) {
@@ -144,7 +157,7 @@ export async function registrarGolAction(
 ): Promise<ActionResult<{ local: number; visitante: number }>> {
   try {
     const ctx = await requireAuthContext();
-    const datos = golSchema.parse(input);
+    const datos = validar(golSchema, input);
     const marcador = await sesion.registrarGolVivo(ctx, datos);
     revalidatePath(`/dt/eventos/${datos.eventoId}`);
     return { ok: true, data: marcador };
@@ -164,7 +177,7 @@ export async function avanzarPeriodoAction(
 ): Promise<ActionResult<{ periodo: Periodo; periodoIniciadoAt: string | null }>> {
   try {
     const ctx = await requireAuthContext();
-    const datos = periodoSchema.parse(input);
+    const datos = validar(periodoSchema, input);
     const res = await sesion.avanzarPeriodoPartido(ctx, datos);
     revalidatePath(`/dt/eventos/${datos.eventoId}`);
     return { ok: true, data: res };
@@ -184,7 +197,7 @@ export async function registrarPenalAction(
 ): Promise<ActionResult<{ local: number; visitante: number }>> {
   try {
     const ctx = await requireAuthContext();
-    const datos = penalSchema.parse(input);
+    const datos = validar(penalSchema, input);
     const marcador = await sesion.registrarPenalVivo(ctx, datos);
     revalidatePath(`/dt/eventos/${datos.eventoId}`);
     return { ok: true, data: marcador };
@@ -203,7 +216,7 @@ export async function fijarTarjetasAction(
 ): Promise<ActionResult> {
   try {
     const ctx = await requireAuthContext();
-    const datos = tarjetaSchema.parse(input);
+    const datos = validar(tarjetaSchema, input);
     await sesion.fijarTarjetasJugador(ctx, datos);
     revalidatePath(`/dt/eventos/${datos.eventoId}`);
     return { ok: true };

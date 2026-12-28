@@ -26,7 +26,7 @@ const DESHABILITADO = "disabled:pointer-events-none disabled:opacity-50";
 /**
  * Respuesta de la familia a una convocatoria: estado actual + botones para
  * responder o rectificar (la respuesta nunca queda fija). Compartido por
- * ProximoPartidoTile, UpcomingList y el detalle de evento del jugador.
+ * ProximoPartidoTile, ProximosEventos y el detalle de evento del jugador.
  *
  * Es UN solo componente cliente para todos los estados (pendiente, confirmado,
  * rechazado): al revalidar la página el estado cambia pero el componente sigue

@@ -9,6 +9,7 @@ import {
 import { ConceptoSelect } from "@/components/escuela/ConceptoSelect";
 import type { ConceptoCobroDTO } from "@/services/concepto-cobro.service";
 import { Card } from "@/components/ui/Card";
+import { MensajeAccion } from "@/components/ui/MensajeAccion";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { useConfirmacion } from "@/components/ui/useConfirmacion";
@@ -34,6 +35,7 @@ export function ArancelesPanel({
   const { confirmar, dialogo } = useConfirmacion();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [exito, setExito] = useState<string | null>(null);
   const [editando, setEditando] = useState<ArancelDTO | null>(null);
 
   // El alta va por onSubmit (no `action={formAction}` de useActionState) porque
@@ -44,6 +46,7 @@ export function ArancelesPanel({
     e.preventDefault();
     const form = e.currentTarget;
     const fd = new FormData(form);
+    setExito(null);
 
     const categoriaId = (fd.get("categoriaId") as string) || null;
     const conceptoId = fd.get("conceptoId") as string;
@@ -82,6 +85,7 @@ export function ArancelesPanel({
       const res = await crearArancelAction(undefined, fd);
       if (res.ok) {
         setError(null);
+        setExito(esProgramado ? "Precio programado." : "Precio agregado.");
         form.reset();
         router.refresh();
       } else {
@@ -152,9 +156,7 @@ export function ArancelesPanel({
             </Button>
           </div>
         </form>
-        {error && (
-          <p className="mt-2 text-sm text-alerta" role="alert">{error}</p>
-        )}
+        <MensajeAccion className="mt-2" exito={exito} error={error} />
         <p className="mt-2 text-xs text-muted">
           El precio de una categoría gana sobre el general. Si dejas la fecha
           vacía rige desde hoy; con una fecha futura queda programado y no se

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { marcarLeidaAction } from "@/actions/notificacion.actions";
 import { MensajeAccion } from "@/components/ui/MensajeAccion";
 import { Modal } from "@/components/ui/Modal";
+import { marcarAvisoAbierto } from "@/components/shell/useAvisoAbierto";
 import type { NotificacionDTO } from "@/services/notificacion.service";
 import type { Prioridad } from "@/types";
 
@@ -49,6 +50,11 @@ export function AvisoImportante({
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setVisible(true);
   }, [hayAvisos]);
+
+  useEffect(() => {
+    marcarAvisoAbierto(visible && hayAvisos);
+    return () => marcarAvisoAbierto(false);
+  }, [visible, hayAvisos]);
 
   async function abrir(n: NotificacionDTO) {
     setAbriendo(true);

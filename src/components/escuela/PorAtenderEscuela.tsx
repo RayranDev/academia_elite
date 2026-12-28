@@ -15,7 +15,7 @@ const TEXTOS: Record<AsuntoEscuela, Texto> = {
     titulo: (n) => plural(n, "pago por revisar", "pagos por revisar"),
     detalle: "Lo que reportan las familias espera tu aprobación.",
     accion: "Revisar pagos",
-    href: "/escuela/pagos?estado=REPORTADO",
+    href: "/escuela/pagos?estado=REPORTADO#bandeja",
   },
   VINCULO_POR_CONFIRMAR: {
     titulo: (n) =>

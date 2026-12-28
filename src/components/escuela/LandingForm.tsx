@@ -9,6 +9,7 @@ import { cn } from "@/lib/cn";
 import type { ActionResult } from "@/lib/action-result";
 import type { LandingAdminDTO } from "@/services/landing.service";
 import { sinReiniciar } from "@/components/ui/sin-reiniciar";
+import { MensajeAccion } from "@/components/ui/MensajeAccion";
 
 const input =
   "w-full rounded-lg border border-subtle bg-surface-2 px-3 py-2 text-sm outline-none focus:border-brand";
@@ -114,8 +115,10 @@ export function LandingForm({
         </div>
       </div>
 
-      {state && !state.ok && <p className="text-sm text-alerta">{state.error}</p>}
-      {state?.ok && <p className="text-sm text-brand">Landing actualizada.</p>}
+      <MensajeAccion
+        exito={state?.ok && !pending ? "Landing actualizada." : null}
+        error={state && !state.ok ? state.error : null}
+      />
       <Button type="submit" disabled={pending}>
         {pending ? "Guardando…" : "Guardar landing"}
       </Button>

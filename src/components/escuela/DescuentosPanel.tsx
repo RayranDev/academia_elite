@@ -10,6 +10,7 @@ import { TIPOS_DESCUENTO, etiquetaTipoDescuento } from "@/lib/validators/descuen
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
+import { MensajeAccion } from "@/components/ui/MensajeAccion";
 import { useConfirmacion } from "@/components/ui/useConfirmacion";
 import { formatearMonto } from "@/lib/cobranza";
 import { EditarDescuentoReglaModal } from "@/components/escuela/EditarDescuentoReglaModal";
@@ -46,6 +47,7 @@ export function DescuentosPanel({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [exito, setExito] = useState<string | null>(null);
   const [editando, setEditando] = useState<DescuentoReglaDTO | null>(null);
   const [asignando, setAsignando] = useState<DescuentoReglaDTO | null>(null);
 
@@ -53,10 +55,12 @@ export function DescuentosPanel({
     e.preventDefault();
     const form = e.currentTarget;
     const fd = new FormData(form);
+    setExito(null);
     startTransition(async () => {
       const res = await crearDescuentoReglaAction(undefined, fd);
       if (res.ok) {
         setError(null);
+        setExito("Regla agregada.");
         form.reset();
         router.refresh();
       } else {
@@ -130,9 +134,7 @@ export function DescuentosPanel({
             </Button>
           </div>
         </form>
-        {error && (
-          <p className="mt-2 text-sm text-alerta" role="alert">{error}</p>
-        )}
+        <MensajeAccion className="mt-2" exito={exito} error={error} />
         <p className="mt-2 text-xs text-muted">
           Un porcentaje se calcula sobre el precio de la cuota; un monto fijo
           se descuenta tal cual, sin superar el precio. Si un jugador

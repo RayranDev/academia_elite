@@ -25,11 +25,7 @@ import { detectarTipoImagen, procesarComprobante } from "@/lib/foto/process";
 import { guardarFoto } from "@/lib/foto/storage";
 import { registrarAuditoria } from "@/services/audit.service";
 import type { ReportarPagoInput } from "@/lib/validators/pago";
-
-/** `Decimal` de Prisma nunca sale hacia la UI (AGENTS.md §4). */
-function aNumero(valor: { toString(): string } | null): number | null {
-  return valor == null ? null : Number(valor.toString());
-}
+import { aNumero } from "@/lib/mappers/decimal";
 
 export interface CuotaReportableDTO {
   id: string;
@@ -47,7 +43,7 @@ export interface CuotaReportableDTO {
  * impagas, sin un pago ya en revisión encima, y CON monto (una cuota sin
  * precio resuelto no tiene neto que reportar — la completa la escuela primero).
  */
-export async function cuotasReportables(ctx: AuthContext): Promise<CuotaReportableDTO[]> {
+export async function listarCuotasReportables(ctx: AuthContext): Promise<CuotaReportableDTO[]> {
   requireRole(ctx, ["JUGADOR"]);
   const hijos = await listarHijos(ctx.userId);
   if (hijos.length === 0) return [];
@@ -88,11 +84,11 @@ export async function cuotasReportables(ctx: AuthContext): Promise<CuotaReportab
 /**
  * Cuotas reportables de UN jugador de la escuela, para que el ESCUELA_ADMIN
  * arme el registro de un pago cobrado en la cancha. Mismo criterio que
- * `cuotasReportables` (impagas, sin pago activo, con precio resuelto), pero sin
+ * `listarCuotasReportables` (impagas, sin pago activo, con precio resuelto), pero sin
  * la restricción de "solo mis hijos": la escuela puede cobrarle a cualquiera de
  * su tenant.
  */
-export async function cuotasReportablesJugador(
+export async function listarCuotasReportablesDeJugador(
   ctx: AuthContext,
   jugadorId: string,
 ): Promise<CuotaReportableDTO[]> {
@@ -115,7 +111,7 @@ export async function cuotasReportablesJugador(
       monto,
       descuento: aNumero(m.descuento),
     });
-    // Mismo motivo que en `cuotasReportables`: una beca total (neto 0) no
+    // Mismo motivo que en `listarCuotasReportables`: una beca total (neto 0) no
     // tiene nada que cobrar.
     if (neto == null || neto <= 0) continue;
     items.push({
@@ -215,7 +211,7 @@ function aPagoDTO(p: {
 }
 
 /** Historial de pagos reportados por el tutor (cualquier estado). */
-export async function misPagos(ctx: AuthContext): Promise<PagoDTO[]> {
+export async function listarMisPagos(ctx: AuthContext): Promise<PagoDTO[]> {
   requireRole(ctx, ["JUGADOR"]);
   const hijos = await listarHijos(ctx.userId);
   if (hijos.length === 0) return [];
@@ -460,21 +456,21 @@ export async function registrarPagoEscuela(
 }
 
 export interface PaginatedPagosDTO {
-  items: PagoDTO[];
+  registros: PagoDTO[];
   total: number;
-  page: number;
+  pagina: number;
   limit: number;
-  totalPages: number;
+  totalPaginas: number;
 }
 
 /** Bandeja de pagos de la escuela, filtrable por estado. */
 export async function listarPagosEscuela(
   ctx: AuthContext,
-  filtros: { estado?: string; page?: number; limit?: number } = {},
+  filtros: { estado?: string; pagina?: number; limit?: number } = {},
 ): Promise<PaginatedPagosDTO> {
   requireRole(ctx, ["ESCUELA_ADMIN"]);
   const escuelaId = requireEscuela(ctx);
-  const page = Math.max(1, filtros.page ?? 1);
+  const page = Math.max(1, filtros.pagina ?? 1);
   const limit = Math.max(1, filtros.limit ?? 20);
   const skip = (page - 1) * limit;
 
@@ -488,11 +484,11 @@ export async function listarPagosEscuela(
     ids.length > 0 ? await obtenerJugadoresMinimos(escuelaId, ids) : [],
   );
   return {
-    items: rows.map((p) => aPagoDTO(p, nombres)),
+    registros: rows.map((p) => aPagoDTO(p, nombres)),
     total,
-    page,
+    pagina: page,
     limit,
-    totalPages: Math.max(1, Math.ceil(total / limit)),
+    totalPaginas: Math.max(1, Math.ceil(total / limit)),
   };
 }
 
@@ -606,6 +602,10 @@ export async function anularPagoEscuela(
  * Resuelve si `ctx` puede leer el comprobante de un `PagoMedio`: el tutor que
  * reportó el pago, o el ESCUELA_ADMIN del tenant. Usado por la ruta que sirve
  * el archivo — nunca es un estático público (AGENTS.md §5).
+ *
+ * No usa un guard de `guards.ts` porque ninguno expresa "quien lo reportó o la
+ * administración de esa escuela". Cualquier otro recibe `null`, que la ruta
+ * responde como inexistente; el SUPER_ADMIN no tiene acceso.
  */
 export async function puedeVerComprobante(
   ctx: AuthContext,
@@ -626,7 +626,7 @@ export async function puedeVerComprobante(
  * Cómo pagarle a la escuela. Lo leen sus familias y su administrador; nadie de
  * afuera (no entra en la landing pública).
  */
-export async function datosPagoEscuela(ctx: AuthContext): Promise<string | null> {
+export async function leerDatosPagoEscuela(ctx: AuthContext): Promise<string | null> {
   requireRole(ctx, ["ESCUELA_ADMIN", "JUGADOR"]);
   const escuela = await obtenerDatosPagoEscuela(requireEscuela(ctx));
   return escuela?.datosPago ?? null;

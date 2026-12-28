@@ -8,6 +8,7 @@ import {
   borrarConceptoAction,
 } from "@/actions/concepto-cobro.actions";
 import { Card } from "@/components/ui/Card";
+import { MensajeAccion } from "@/components/ui/MensajeAccion";
 import { Button } from "@/components/ui/Button";
 import { useConfirmacion } from "@/components/ui/useConfirmacion";
 import { Badge } from "@/components/ui/Badge";
@@ -27,6 +28,7 @@ export function ConceptosPanel({
   const { confirmar, dialogo } = useConfirmacion();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [exito, setExito] = useState<string | null>(null);
   const [editandoId, setEditandoId] = useState<string | null>(null);
 
   // `ActionResult` completo y no `{ ok: boolean }`: es una unión discriminada
@@ -37,6 +39,7 @@ export function ConceptosPanel({
     fd: FormData,
     alTerminar?: () => void,
   ) {
+    setExito(null);
     startTransition(async () => {
       const res = await accion(fd);
       if (res.ok) {
@@ -61,7 +64,10 @@ export function ConceptosPanel({
             ejecutar(
               (fd) => crearConceptoAction(undefined, fd),
               new FormData(form),
-              () => form.reset(),
+              () => {
+                form.reset();
+                setExito("Concepto agregado.");
+              },
             );
           }}
           className="flex flex-wrap items-end gap-3"
@@ -83,11 +89,7 @@ export function ConceptosPanel({
             {pending ? "Guardando…" : "Agregar"}
           </Button>
         </form>
-        {error && (
-          <p role="alert" className="mt-3 text-sm text-alerta">
-            {error}
-          </p>
-        )}
+        <MensajeAccion className="mt-3" exito={exito} error={error} />
       </Card>
 
       <Card>

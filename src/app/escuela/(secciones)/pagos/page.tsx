@@ -1,5 +1,5 @@
 import { requireAuthContext } from "@/lib/auth/session";
-import { datosPagoEscuela, listarPagosEscuela } from "@/services/pago.service";
+import { leerDatosPagoEscuela, listarPagosEscuela } from "@/services/pago.service";
 import { listarJugadoresParaSelector } from "@/services/gestion-jugadores.service";
 import { ESTADOS_PAGO } from "@/lib/validators/pago";
 import { BandejaPagos } from "@/components/escuela/BandejaPagos";
@@ -27,7 +27,7 @@ export default async function PagosPage({
   const [pagos, jugadoresRes, datosPago] = await Promise.all([
     listarPagosEscuela(ctx, { estado, pagina: page, limit: 20 }),
     listarJugadoresParaSelector(ctx),
-    datosPagoEscuela(ctx),
+    leerDatosPagoEscuela(ctx),
   ]);
 
   const jugadores = jugadoresRes.map((j) => ({

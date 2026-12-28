@@ -287,7 +287,7 @@ function AccionesCuota({ cuota }: { cuota: MembresiaDTO }) {
 
   if (cuota.cobro?.estado === "REPORTADO") {
     return (
-      <Link href="/escuela/pagos?estado=REPORTADO" className="text-xs font-semibold text-brand hover:underline">
+      <Link href="/escuela/pagos?estado=REPORTADO#bandeja" className="text-xs font-semibold text-brand hover:underline">
         Revisar en Pagos
       </Link>
     );

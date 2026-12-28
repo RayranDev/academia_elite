@@ -38,7 +38,17 @@ export function ComboboxJugador({
   }, [texto, jugadores]);
 
   return (
-    <div className="relative">
+    // Se cierra cuando el foco sale del conjunto, no del campo: con teclado se
+    // pasa a las opciones con Tab.
+    <div
+      className="relative"
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setAbierto(false);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") setAbierto(false);
+      }}
+    >
       <input type="hidden" name="jugadorId" value={elegido?.id ?? ""} />
       <input
         id={inputId}
@@ -51,8 +61,6 @@ export function ComboboxJugador({
           setAbierto(true);
         }}
         onFocus={() => setAbierto(true)}
-        // Cierre diferido: deja que el click en una opción se registre primero.
-        onBlur={() => setTimeout(() => setAbierto(false), 120)}
         placeholder="Busca por nombre o apellido…"
         autoComplete="off"
         className={input}
@@ -63,6 +71,9 @@ export function ComboboxJugador({
             <li key={j.id}>
               <button
                 type="button"
+                // Safari no enfoca botones al hacer clic: sin esto la lista se
+                // cerraría antes de que el clic llegue.
+                onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
                   setElegido(j);
                   onElegir?.(j);

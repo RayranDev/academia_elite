@@ -116,7 +116,8 @@ export function BandejaPagos({
   }
 
   return (
-    <div className="space-y-4">
+    // `id`: los accesos "Revisar pagos" apuntan acá, debajo de los formularios.
+    <div id="bandeja" className="scroll-mt-20 space-y-4">
       <nav className="flex flex-wrap gap-2" aria-label="Filtrar por estado">
         <Link
           href={hrefPestana(undefined)}
@@ -168,13 +169,13 @@ export function BandejaPagos({
         </div>
       )}
 
-      {pagos.items.length === 0 ? (
+      {pagos.registros.length === 0 ? (
         <Card>
           <p className="text-sm text-muted">No hay pagos aquí.</p>
         </Card>
       ) : (
         <div className="space-y-2">
-          {pagos.items.map((p) => {
+          {pagos.registros.map((p) => {
             const detalleAbierto = detalleAbiertoId === p.id;
             const pidiendoMotivo = motivoAbiertoId === p.id;
             return (

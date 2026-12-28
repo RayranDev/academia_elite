@@ -43,14 +43,14 @@ import { ForbiddenError, NotFoundError, ValidationError } from "@/lib/errors";
 import {
   anularCobroEscuela,
   cobrarCuotaEscuela,
-  datosDelCobro,
+  resolverDatosDelCobro,
   registrarMembresiaEscuela,
 } from "@/services/membresia.service";
 import { exportarMembresias } from "@/services/export-membresias.service";
 import type { CobrarCuotaInput } from "@/lib/validators/membresia";
 import ExcelJS from "exceljs";
 import {
-  datosPagoEscuela,
+  leerDatosPagoEscuela,
   guardarDatosPagoEscuela,
   listarPagosEscuela,
 } from "@/services/pago.service";
@@ -323,7 +323,7 @@ describe("lo que muestra la tabla de cuotas", () => {
   const sinColumnas = { pagadaEn: null, medioPago: null, referenciaPago: null };
 
   it("con un pago aprobado, la fecha y el medio salen del libro de pagos", () => {
-    const r = datosDelCobro({
+    const r = resolverDatosDelCobro({
       ...sinColumnas,
       aplicaciones: [
         {
@@ -349,7 +349,7 @@ describe("lo que muestra la tabla de cuotas", () => {
   });
 
   it("sin pago detrás usa lo que la cuota ya tenía guardado", () => {
-    const r = datosDelCobro({
+    const r = resolverDatosDelCobro({
       pagadaEn: new Date("2026-05-02T00:00:00.000Z"),
       medioPago: "EFECTIVO",
       referenciaPago: null,
@@ -386,7 +386,7 @@ describe("la bandeja de pagos dice de quién es cada uno", () => {
 
     const r = await listarPagosEscuela(escuela);
 
-    expect(r.items[0].aplicaciones[0].jugadorNombre).toBe("Thiago Ruiz");
+    expect(r.registros[0].aplicaciones[0].jugadorNombre).toBe("Thiago Ruiz");
     expect(db.jugador.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: expect.objectContaining({ escuelaId: "esc1" }) }),
     );
@@ -397,7 +397,7 @@ describe("datos de pago de la escuela", () => {
   it("la familia los lee de SU escuela", async () => {
     db.escuela.findUnique.mockResolvedValue({ datosPago: "Nequi 300" });
     const familia: AuthContext = { userId: "u-fam", rol: "JUGADOR", escuelaId: "esc1" };
-    await expect(datosPagoEscuela(familia)).resolves.toBe("Nequi 300");
+    await expect(leerDatosPagoEscuela(familia)).resolves.toBe("Nequi 300");
     expect(db.escuela.findUnique).toHaveBeenCalledWith({
       where: { id: "esc1" },
       select: { datosPago: true },

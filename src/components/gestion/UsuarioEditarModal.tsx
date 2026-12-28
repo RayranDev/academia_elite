@@ -34,7 +34,7 @@ export function UsuarioEditarModal({
         <div className="space-y-4">
           <p className="text-sm" role="status">
             La cuenta de {usuario.nombre} quedó activa, pero sin contraseña: la anterior se
-            anuló para que ninguna sesión vieja vuelva. Usa «Resetear contraseña» en su fila
+            anuló para que ninguna sesión vieja vuelva. Usa «Reiniciar contraseña» en su fila
             para entregarle una temporal.
           </p>
           <Button className="w-full" onClick={() => onClose(true)}>

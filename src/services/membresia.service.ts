@@ -46,6 +46,7 @@ import type {
   CobrarCuotaInput,
   AnularCobroInput,
 } from "@/lib/validators/membresia";
+import { aNumero } from "@/lib/mappers/decimal";
 
 export interface MembresiaDTO {
   id: string;
@@ -86,19 +87,10 @@ export interface CobroCuotaDTO {
 }
 
 /**
- * `Decimal` de Prisma nunca sale hacia la UI (AGENTS.md §4: DTOs planos). No se
- * usa `?? null` sobre el valor convertido porque un monto de 0 es legítimo y
- * `0` es falsy: la ausencia se decide sobre el valor original.
- */
-function aNumero(valor: { toString(): string } | null): number | null {
-  return valor == null ? null : Number(valor.toString());
-}
-
-/**
  * Cuándo y cómo se pagó una cuota. Manda el libro de pagos; las columnas propias
  * de la cuota solo cubren lo cobrado antes de que existiera.
  */
-export function datosDelCobro(m: {
+export function resolverDatosDelCobro(m: {
   pagadaEn: Date | null;
   medioPago: string | null;
   referenciaPago: string | null;
@@ -337,11 +329,11 @@ export async function generarCuotasDelPeriodo(
 }
 
 export interface PaginatedMembresiasDTO {
-  items: MembresiaDTO[];
+  registros: MembresiaDTO[];
   total: number;
-  page: number;
+  pagina: number;
   limit: number;
-  totalPages: number;
+  totalPaginas: number;
 }
 
 /**
@@ -356,13 +348,13 @@ export async function listarMembresiasEscuela(
     periodo?: string;
     jugadorId?: string;
     estado?: string;
-    page?: number;
+    pagina?: number;
     limit?: number;
   } = {},
 ): Promise<PaginatedMembresiasDTO> {
   requireRole(ctx, ["ESCUELA_ADMIN"]);
   const escuelaId = requireEscuela(ctx);
-  const page = Math.max(1, filtros.page ?? 1);
+  const page = Math.max(1, filtros.pagina ?? 1);
   const limit = Math.max(1, filtros.limit ?? 20);
   const skip = (page - 1) * limit;
   const hoy = new Date();
@@ -389,7 +381,7 @@ export async function listarMembresiasEscuela(
   ]);
 
   if (rows.length === 0) {
-    return { items: [], total, page, limit, totalPages: Math.max(1, Math.ceil(total / limit)) };
+    return { registros: [], total, pagina: page, limit, totalPaginas: Math.max(1, Math.ceil(total / limit)) };
   }
 
   // Un solo "ahora" para todas las filas: si cada una llamara a `new Date()`, dos
@@ -420,11 +412,11 @@ export async function listarMembresiasEscuela(
         descuento: aNumero(m.descuento),
       }),
       estado: estadoEfectivo(m.estado, m.periodo, hoy),
-      ...datosDelCobro(m),
+      ...resolverDatosDelCobro(m),
     };
   });
 
-  return { items, total, page, limit, totalPages: Math.max(1, Math.ceil(total / limit)) };
+  return { registros: items, total, pagina: page, limit, totalPaginas: Math.max(1, Math.ceil(total / limit)) };
 }
 
 /** Contadores por pestaña de estado, respetando `periodo`/`jugadorId` si están filtrados. */

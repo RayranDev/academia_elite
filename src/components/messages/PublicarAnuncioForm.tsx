@@ -5,6 +5,7 @@ import { publicarAnuncioAction } from "@/actions/mensaje.actions";
 import type { ActionResult } from "@/lib/action-result";
 import { Button } from "@/components/ui/Button";
 import { sinReiniciar } from "@/components/ui/sin-reiniciar";
+import { MensajeAccion } from "@/components/ui/MensajeAccion";
 
 const input =
   "w-full rounded-lg border border-subtle bg-surface-2 px-3 py-2 text-sm outline-none focus:border-brand";
@@ -76,11 +77,10 @@ export function PublicarAnuncioForm({
           Al pasar la fecha deja de verse para las familias. Vacío = no vence.
         </p>
       </div>
-      {state && !state.ok && (
-        <p className="text-sm text-alerta" role="alert">
-          {state.error}
-        </p>
-      )}
+      <MensajeAccion
+        exito={state?.ok && !pending ? "Anuncio publicado." : null}
+        error={state && !state.ok ? state.error : null}
+      />
       <Button type="submit" disabled={pending}>
         {pending ? "Publicando…" : "Publicar anuncio"}
       </Button>

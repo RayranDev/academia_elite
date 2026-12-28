@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { DotsThree, X } from "@phosphor-icons/react";
@@ -24,6 +24,18 @@ export function TabBarMovil({
 }) {
   const pathname = usePathname();
   const [abierto, setAbierto] = useState(false);
+  const botonMas = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!abierto) return;
+    function cerrarConEscape(e: KeyboardEvent) {
+      if (e.key !== "Escape") return;
+      setAbierto(false);
+      botonMas.current?.focus();
+    }
+    document.addEventListener("keydown", cerrarConEscape);
+    return () => document.removeEventListener("keydown", cerrarConEscape);
+  }, [abierto]);
 
   const principales = items.slice(0, CANT_PRINCIPALES);
   const resto = items.slice(CANT_PRINCIPALES);
@@ -65,6 +77,7 @@ export function TabBarMovil({
           />
         ))}
         <button
+          ref={botonMas}
           type="button"
           onClick={() => setAbierto((o) => !o)}
           aria-expanded={abierto}

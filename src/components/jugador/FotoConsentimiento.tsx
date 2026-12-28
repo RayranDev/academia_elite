@@ -74,7 +74,8 @@ export function FotoConsentimiento({
   const [subiendo, startTransition] = useTransition();
   const [recienVerificado, setRecienVerificado] = useState(false);
   const autorizacion = useEnvioAccion(actualizarConsentimientoAction);
-  const avisoAutorizacion = autorizacion.exito?.data
+  // Espera a que termine el guardado: el aviso no se adelanta a la tarjeta.
+  const avisoAutorizacion = !autorizacion.pendiente && autorizacion.exito?.data
     ? autorizacion.exito.data.consiente
       ? "Autorización guardada. La foto se puede mostrar."
       : "Autorización retirada. La foto quedó oculta."
