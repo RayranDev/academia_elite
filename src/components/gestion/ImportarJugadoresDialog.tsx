@@ -1,12 +1,13 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Download, Upload } from "lucide-react";
 import { importarJugadoresAction } from "@/actions/gestion.actions";
 import { Button } from "@/components/ui/Button";
+import { MensajeAccion } from "@/components/ui/MensajeAccion";
 import { Modal } from "@/components/ui/Modal";
-import type { ResultadoImportacion } from "@/services/importacion.service";
+import { useEnvioAccion } from "@/components/ui/useEnvioAccion";
 
 /**
  * Carga masiva de jugadores por Excel (.xlsx). La plantilla se descarga ya con
@@ -17,9 +18,12 @@ import type { ResultadoImportacion } from "@/services/importacion.service";
 export function ImportarJugadoresDialog({ escuelaId }: { escuelaId?: string }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [resultado, setResultado] = useState<ResultadoImportacion | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  // Lo que se corrige antes de enviar; el resto de los errores los trae la acción.
+  const [aviso, setAviso] = useState<string | null>(null);
+  const { enviarFormulario, pendiente, exito, error, limpiar } = useEnvioAccion((fd) =>
+    importarJugadoresAction(undefined, fd),
+  );
+  const resultado = exito?.data ?? null;
   const inputRef = useRef<HTMLInputElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   // Solo el SUPER_ADMIN llega con `escuelaId`: entra a un tenant ajeno por una
@@ -32,8 +36,8 @@ export function ImportarJugadoresDialog({ escuelaId }: { escuelaId?: string }) {
 
   /** Limpia TODO el estado del modal (archivo, errores, mensajes). */
   function resetEstado() {
-    setResultado(null);
-    setError(null);
+    limpiar();
+    setAviso(null);
     formRef.current?.reset();
     if (inputRef.current) inputRef.current.value = "";
     setMotivo("");
@@ -53,31 +57,16 @@ export function ImportarJugadoresDialog({ escuelaId }: { escuelaId?: string }) {
 
   function enviar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const archivo = inputRef.current?.files?.[0];
-    if (!archivo) {
-      setError("Adjunta un archivo Excel (.xlsx).");
+    if (!inputRef.current?.files?.[0]) {
+      setAviso("Adjunta un archivo Excel (.xlsx).");
       return;
     }
     if (escuelaId && !motivo.trim()) {
-      setError("Indica el motivo del soporte: queda en la auditoría.");
+      setAviso("Indica el motivo del soporte: queda en la auditoría.");
       return;
     }
-    const fd = new FormData();
-    if (escuelaId) {
-      fd.set("escuelaId", escuelaId);
-      fd.set("motivo", motivo.trim());
-    }
-    fd.set("archivo", archivo);
-    startTransition(async () => {
-      const res = await importarJugadoresAction(undefined, fd);
-      if (res.ok) {
-        setError(null);
-        setResultado(res.data ?? { creados: 0, omitidos: 0, errores: [] });
-      } else {
-        setResultado(null);
-        setError(res.error);
-      }
-    });
+    setAviso(null);
+    enviarFormulario(e.currentTarget);
   }
 
   return (
@@ -97,16 +86,22 @@ export function ImportarJugadoresDialog({ escuelaId }: { escuelaId?: string }) {
           <p className="text-xs text-muted">
             Rellena la plantilla en Excel y vuelve a subirla. Columnas: nombre,
             apellido, fechaNacimiento (AAAA-MM-DD), posicion (POR/DEF/MED/DEL),
-            dorsal (opcional) y categoria. Se crean solo jugadores; las familias
-            se vinculan luego con su código de invitación.
+            dorsal (opcional), categoria, genero (opcional) y pieHabil (opcional).
+            Se crean solo jugadores; las familias se vinculan luego con su código
+            de invitación.
           </p>
+
+          <MensajeAccion
+            reservarAltura={false}
+            exito={
+              resultado &&
+              `${resultado.creados} creados · ${resultado.omitidos} omitidos · ${resultado.errores.length} con error`
+            }
+            error={resultado ? null : (aviso ?? error)}
+          />
 
           {resultado ? (
             <div className="space-y-2 rounded-lg border border-subtle bg-surface-2 p-4 text-sm">
-              <p className="font-semibold text-brand">
-                {resultado.creados} creados · {resultado.omitidos} omitidos ·{" "}
-                {resultado.errores.length} con error
-              </p>
               {resultado.errores.length > 0 && (
                 <ul className="max-h-40 space-y-1 overflow-y-auto text-xs text-alerta">
                   {resultado.errores.map((er) => (
@@ -128,6 +123,7 @@ export function ImportarJugadoresDialog({ escuelaId }: { escuelaId?: string }) {
                 required
                 className="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-brand file:px-3 file:py-2 file:text-sm file:font-semibold file:text-white"
               />
+              {escuelaId && <input type="hidden" name="escuelaId" value={escuelaId} />}
               {escuelaId && (
                 <div>
                   <label
@@ -138,6 +134,7 @@ export function ImportarJugadoresDialog({ escuelaId }: { escuelaId?: string }) {
                   </label>
                   <input
                     id="motivo-import-jugadores"
+                    name="motivo"
                     value={motivo}
                     onChange={(e) => setMotivo(e.target.value)}
                     maxLength={200}
@@ -147,14 +144,9 @@ export function ImportarJugadoresDialog({ escuelaId }: { escuelaId?: string }) {
                   />
                 </div>
               )}
-              {error && (
-                <p className="text-sm text-alerta" role="alert">
-                  {error}
-                </p>
-              )}
               <div className="flex gap-2">
-                <Button type="submit" className="flex-1" disabled={pending}>
-                  {pending ? "Importando…" : "Importar"}
+                <Button type="submit" className="flex-1" disabled={pendiente}>
+                  {pendiente ? "Importando…" : "Importar"}
                 </Button>
                 <Button type="button" variant="secondary" onClick={cerrar}>
                   Cancelar

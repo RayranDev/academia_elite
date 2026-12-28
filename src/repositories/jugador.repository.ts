@@ -90,29 +90,36 @@ export const obtenerJugador = cache((escuelaId: string, id: string) =>
   }),
 );
 
-export function crearJugador(
-  escuelaId: string,
-  data: {
-    categoriaId: string;
-    nombre: string;
-    apellido: string;
-    fechaNacimiento: Date;
-    posicion: string;
-    dorsal?: number | null;
-    genero?: string | null;
-    estado: string;
-  },
-) {
-  // Cada jugador nace con su código de vinculación (codigoJugador) y su código
-  // humano de referencia para soporte (codigoRef).
-  return db.jugador.create({
-    data: {
-      escuelaId,
-      codigoJugador: generarCodigoInvitacion(),
-      codigoRef: generarCodigoRef("JUG"),
-      ...data,
-    },
-  });
+interface DatosDeJugadorNuevo {
+  categoriaId: string;
+  nombre: string;
+  apellido: string;
+  fechaNacimiento: Date;
+  posicion: string;
+  dorsal?: number | null;
+  genero?: string | null;
+  pieHabil?: string | null;
+  estado: string;
+}
+
+/**
+ * Cada jugador nace con su código de vinculación (codigoJugador) y su código
+ * humano de referencia para soporte (codigoRef).
+ */
+const conCodigos = (escuelaId: string, data: DatosDeJugadorNuevo) => ({
+  escuelaId,
+  codigoJugador: generarCodigoInvitacion(),
+  codigoRef: generarCodigoRef("JUG"),
+  ...data,
+});
+
+export function crearJugador(escuelaId: string, data: DatosDeJugadorNuevo) {
+  return db.jugador.create({ data: conCodigos(escuelaId, data) });
+}
+
+/** La carga por Excel: una sola escritura, entran todos o ninguno. */
+export function crearJugadores(escuelaId: string, jugadores: DatosDeJugadorNuevo[]) {
+  return db.jugador.createMany({ data: jugadores.map((j) => conCodigos(escuelaId, j)) });
 }
 
 /** Cuenta de familia a crear, o ya existente a la que vincular, en el alta completa. */

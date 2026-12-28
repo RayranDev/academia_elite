@@ -111,7 +111,8 @@ export async function plantillaJugadoresXlsx(opts: {
   const ws = wb.addWorksheet("Jugadores");
   ws.addRow(opts.cabeceras);
   ws.getRow(1).font = { bold: true };
-  ws.addRow(opts.ejemplo);
+  // El ejemplo puede traer texto de la escuela (nombre de categoría).
+  ws.addRow(opts.ejemplo.map(protegerCelda));
   ws.columns.forEach((col) => {
     col.width = 18;
   });
@@ -126,7 +127,8 @@ export async function plantillaJugadoresXlsx(opts: {
   guia.addRow([
     "5) Género es OPCIONAL: M = masculino, F = femenino, X = prefiere no decirlo. Déjalo vacío si no se declara.",
   ]);
-  guia.addRow([`6) Categorías válidas de ${opts.escuelaNombre}:`]);
+  guia.addRow(["6) Pie hábil es OPCIONAL: DERECHO, IZQUIERDO o AMBOS."]);
+  guia.addRow([`7) Categorías válidas de ${opts.escuelaNombre}:`]);
   for (const c of opts.categorias) guia.addRow([`    • ${c}`]);
 
   const buf = await wb.xlsx.writeBuffer();
@@ -147,7 +149,8 @@ export async function plantillaXlsx(opts: {
   const ws = wb.addWorksheet(opts.nombreHoja);
   ws.addRow(opts.cabeceras);
   ws.getRow(1).font = { bold: true };
-  ws.addRow(opts.ejemplo);
+  // El ejemplo puede traer texto de la escuela (nombre de categoría).
+  ws.addRow(opts.ejemplo.map(protegerCelda));
   ws.columns.forEach((col) => {
     col.width = 16;
   });

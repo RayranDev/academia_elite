@@ -9,14 +9,15 @@ import {
 import { ValidationError, NotFoundError } from "@/lib/errors";
 import { parseXlsx, plantillaJugadoresXlsx, sinVaciosAlFinal } from "@/lib/xlsx";
 import { jugadorSchema } from "@/lib/validators/jugador";
+import { PIES_HABILES } from "@/types";
+import { diaDeISO } from "@/lib/fecha-calendario";
 import {
-  crearJugador,
+  crearJugadores,
   jugadoresParaDuplicados,
 } from "@/repositories/jugador.repository";
 import { listarCategorias } from "@/repositories/categoria.repository";
 import { obtenerEscuela } from "@/repositories/escuela.repository";
 import { registrarAuditoria } from "@/services/audit.service";
-import { format } from "date-fns";
 
 /**
  * Cabeceras de la plantilla (orden y nombres EXACTOS de la fila 1).
@@ -34,10 +35,11 @@ const CABECERAS = [
   "dorsal",
   "categoria",
   "genero",
+  "pieHabil",
 ] as const;
 
 /** Cuántas cabeceras del final son opcionales (ver `validarCabeceras`). */
-const CABECERAS_OPCIONALES_AL_FINAL = 1; // genero
+const CABECERAS_OPCIONALES_AL_FINAL = 2; // genero, pieHabil
 
 /** Columnas obligatorias (todas menos dorsal). */
 const OBLIGATORIAS: { idx: number; etiqueta: string }[] = [
@@ -69,7 +71,9 @@ function escuelaObjetivo(ctx: AuthContext, escuelaId?: string): string {
 }
 
 function clave(nombre: string, apellido: string, fecha: Date): string {
-  return `${nombre.trim().toLowerCase()}|${apellido.trim().toLowerCase()}|${format(fecha, "yyyy-MM-dd")}`;
+  // El nacimiento es un día de almanaque: se compara tal como se cargó, sin zona.
+  const nacimiento = diaDeISO(fecha.toISOString());
+  return `${nombre.trim().toLowerCase()}|${apellido.trim().toLowerCase()}|${nacimiento}`;
 }
 
 /** Genera la plantilla .xlsx de una escuela (con sus categorías válidas). */
@@ -84,7 +88,7 @@ export async function generarPlantillaJugadores(
 
   const buffer = await plantillaJugadoresXlsx({
     cabeceras: [...CABECERAS],
-    ejemplo: ["Lucas", "García", "2014-03-15", "DEL", "9", categorias[0]?.nombre ?? "", "M"],
+    ejemplo: ["Lucas", "García", "2014-03-15", "DEL", "9", categorias[0]?.nombre ?? "", "M", "DERECHO"],
     escuelaNombre: escuela.nombre,
     categorias: categorias.map((c) => c.nombre),
   });
@@ -122,6 +126,8 @@ function validarCabeceras(fila: string[] | undefined): void {
  * registra el error (con nº de fila y campo) sin detener el resto; ignora filas
  * vacías; mapea la categoría por nombre; omite duplicados; crea los válidos en
  * estado ACTIVO. Acción sensible → auditada con los conteos.
+ *
+ * `motivo` llega saneado con `textoSeguro` desde `importarJugadoresAction`.
  */
 export async function importarJugadores(
   ctx: AuthContext,
@@ -160,7 +166,7 @@ export async function importarJugadores(
   );
 
   const errores: { fila: number; mensaje: string }[] = [];
-  let creados = 0;
+  const nuevos: Parameters<typeof crearJugadores>[1] = [];
   let omitidos = 0;
 
   // Empezamos en 1 para saltar la fila de cabeceras.
@@ -177,9 +183,12 @@ export async function importarJugadores(
       continue;
     }
 
-    // `genero` puede no existir (archivo de una plantilla anterior): la columna
-    // es opcional y va al final, así que `undefined` es un caso normal.
-    const [nombre, apellido, fechaNacimiento, posicion, dorsal, categoria, genero] = cols;
+    // `genero` y `pieHabil` pueden no existir (archivo de una plantilla anterior):
+    // son opcionales y van al final, así que `undefined` es un caso normal.
+    // Estatura y peso NO se importan: son datos de salud y exigen la autorización
+    // de la familia, que un jugador recién cargado todavía no tiene.
+    const [nombre, apellido, fechaNacimiento, posicion, dorsal, categoria, genero, pieHabil] =
+      cols;
     const parsed = jugadorSchema.safeParse({
       nombre,
       apellido,
@@ -189,6 +198,11 @@ export async function importarJugadores(
       dorsal: dorsal ? dorsal : undefined,
       genero: genero ? genero.toUpperCase() : undefined,
     });
+    const pie = pieHabil ? pieHabil.toUpperCase() : null;
+    if (pie && !(PIES_HABILES as readonly string[]).includes(pie)) {
+      errores.push({ fila: numeroFila, mensaje: "Pie hábil: escribe DERECHO, IZQUIERDO o AMBOS." });
+      continue;
+    }
     if (!parsed.success) {
       errores.push({ fila: numeroFila, mensaje: parsed.error.issues[0]?.message ?? "Fila inválida." });
       continue;
@@ -206,7 +220,7 @@ export async function importarJugadores(
       continue;
     }
 
-    await crearJugador(id, {
+    nuevos.push({
       categoriaId,
       nombre: parsed.data.nombre,
       apellido: parsed.data.apellido,
@@ -214,11 +228,14 @@ export async function importarJugadores(
       posicion: parsed.data.posicion,
       dorsal: parsed.data.dorsal ?? null,
       genero: parsed.data.genero ?? null,
+      pieHabil: pie,
       estado: "ACTIVO",
     });
     yaExiste.add(k); // evita duplicados dentro del mismo archivo
-    creados += 1;
   }
+
+  if (nuevos.length > 0) await crearJugadores(id, nuevos);
+  const creados = nuevos.length;
 
   await registrarAuditoria(ctx, {
     accion: "IMPORTAR_JUGADORES",
