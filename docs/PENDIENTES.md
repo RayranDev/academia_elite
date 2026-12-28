@@ -514,3 +514,5 @@ familia se corrigieron (ver `TRAZABILIDAD.md` §65). Lo que sigue abierto:
   de eventos ya se dividió; los repositorios son listas de consultas y se dividen cuando estorben.
 - Queda repetición en los formularios en ventana de escuela y administración, y entre los servicios de
   jugador y de membresía. Las descargas en Excel ya comparten una sola pieza.
+- Cinco servicios (aranceles, descuentos, egresos, reportes y gestión de jugadores) repiten la conversión de
+  montos que ya vive en `lib/mappers/decimal.ts`.
